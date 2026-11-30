@@ -7,15 +7,15 @@
 // F the lower: The Woodwind Fingering Guide's sax_fing page); the left pinky's table on the right, under left
 // 3 (G♯ the topmost, B the inner, C♯ the outer, B♭ the bottommost); the side keys on the left, by the right
 // hand (E, C and B♭ down, the high F♯ key under them: the guide's photo); the right pinky's E♭ and C under right 3. Filled is
-// pressed; keys few fingerings use dashed while up. The key's diagram names them.
+// pressed; keys few fingerings use dashed while up. The guide's diagram names them.
 import type { SaxFingering, SaxKey } from "./notation";
-import { el, text } from "../../views/svg";
+import { el, text } from "../../lib/dom";
 
 const X = 60; // the column
 const LEFT = [42, 76, 106], RIGHT = [168, 198, 228]; // the finger keys' centres, down it
 
-export function saxDiagram(f: SaxFingering, label: string, lowA: boolean, legend = false): SVGSVGElement {
-  const svg = el("svg", { viewBox: legend ? "-62 0 250 262" : "16 4 92 256", class: legend ? "keys tall legend-keys" : "keys tall", role: "img", "aria-label": label });
+export function saxDiagram(f: SaxFingering, label: string, lowA: boolean, named: boolean): SVGSVGElement {
+  const svg = el("svg", { viewBox: named ? "-62 0 250 266" : "16 4 92 256", class: "keys standing", role: "img", "aria-label": label });
   const on = (k: SaxKey) => f.keys.includes(k);
   const key = (name: string, down: boolean, minor = false) => el("g", { class: `key small${down ? " down" : ""}${minor ? " minor" : ""}`, "data-key": name }, svg);
 
@@ -55,7 +55,7 @@ export function saxDiagram(f: SaxFingering, label: string, lowA: boolean, legend
   bar("e-flat", X - 36, 238, 22, 8, on("Eb"));
   bar("low-c", X - 36, 249, 22, 8, on("lowC"));
 
-  if (legend) { // each key named, and what's whose
+  if (named) { // the guide's key: each key named, and what's whose
     const name = (x: number, y: number, t: string, anchor = "start") => text(svg, x, y, t, { class: "key-name", "text-anchor": anchor });
     const call = (x: number, y: number, t: string, anchor = "end") => text(svg, x, y, t, { class: "callout", "text-anchor": anchor });
     name(X + 30, 15, "E♭"); name(X + 44, 30, "D"); name(X + 31, 50, "F");

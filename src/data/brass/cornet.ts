@@ -2,14 +2,14 @@
 // its own parts in brass and concert bands), but fingered like the trumpet at the same pitch.
 import { VALVES_NOTATION } from "../../notations/valves/notation";
 import { define, type Group } from "../instrument";
-import { ALIKE, HARMONICS, THREE, TIP, WIKIPEDIA, YAMAHA, DRAWN } from "./brass";
+import { ALIKE, HARMONICS, THREE, TIP, DRAWN, LIKE_TRUMPET } from "./brass";
 import { LIP, threeValves } from "./three-valves";
 
 export const CORNET: Group = {
   id: "cornet",
   name: "Cornet",
   section: "Brass",
-  sources: `The fingerings and alternatives are from <a href="${YAMAHA}">Yamaha's trumpet fingering chart</a>, as the cornet is fingered like the trumpet; that, and its range, from Wikipedia's ${WIKIPEDIA("Cornet")}.${DRAWN("YCR-6330II cornet", "Yamaha Cornet YCR-6330II.tif")}`,
+  sources: [...LIKE_TRUMPET("cornet", "Cornet"), DRAWN("YCR-6330II cornet", "Yamaha Cornet YCR-6330II.tif")],
   instruments: [
     define({
       id: "cornet", group: "cornet", name: "cornet", kind: "Cornet", title: "The B♭ cornet, sounding a tone lower", clef: "treble", transposition: { steps: -1, semitones: -2 }, options: { ...THREE, bell: "cornet", drawing: "cornet" },

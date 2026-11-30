@@ -6,7 +6,7 @@
 import type { Pitch } from "../data/types";
 import { spellings, staffStep } from "../lib/notes";
 import { ENGRAVING, GLYPHS, type Glyph } from "./glyphs";
-import { el } from "./svg";
+import { el } from "../lib/dom";
 
 const SPACE = ENGRAVING.space, STEP = SPACE / 2;
 const HEAD = GLYPHS.whole, HEAD_W = HEAD.x1 - HEAD.x0;
@@ -29,13 +29,13 @@ export function stepsFor(pitches: Pitch[]): { low: number; high: number } {
   return { low: Math.min(-1, ...steps), high: Math.max(8, ...steps) };
 }
 
-export function staff(p: Pitch, fit: { low: number; high: number }, label: string): SVGSVGElement {
+export function staff(p: Pitch, fit: { low: number; high: number }): SVGSVGElement {
   const parts = spellings(p);
   const clefY = CLEF_LINE * SPACE;
   // y up in the font, down in SVG: the drawing is flipped, so the view box is in -y.
   const top = Math.max(clefY + GLYPHS.clef.y1, stepY(fit.high) + HEAD.y1) + PAD;
   const bottom = Math.min(clefY + GLYPHS.clef.y0, stepY(fit.low) + HEAD.y0) - PAD;
-  const svg = el("svg", { viewBox: `0 ${-top} ${WIDTH} ${top - bottom}`, class: "staff", role: "img", "aria-label": label });
+  const svg = el("svg", { viewBox: `0 ${-top} ${WIDTH} ${top - bottom}`, class: "staff", "aria-hidden": "true" }); // (the note's name is beside it)
   svg.style.height = `${((top - bottom) / SPACE) * SPACE_REM}rem`; // every staff at one scale, however many ledger lines it has room for
   const g = el("g", { transform: "scale(1 -1)" }, svg);
   const line = (x: number, width: number, step: number, thickness: number) => el("rect", { x, y: stepY(step) - thickness / 2, width, height: thickness, class: "line" }, g);

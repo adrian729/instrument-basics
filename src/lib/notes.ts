@@ -17,6 +17,11 @@ const fromSemitone = (n: number): Pitch => {
   return natural ? { letter: natural, sharp: false, octave } : { letter: LETTERS.find((l) => NATURAL[l] === within - 1)!, sharp: true, octave };
 };
 
+// A pitch as a number, a semitone a step (middle C, C4, is 60), and as it's heard: its frequency in hertz (A4 is
+// 440), moved by the instrument's transposition.
+export const midi = (p: Pitch) => (p.octave + 1) * 12 + NATURAL[p.letter] + (p.sharp ? 1 : 0);
+export const hertz = (p: Pitch, semitones = 0) => 440 * 2 ** ((midi(p) + semitones - 69) / 12);
+
 // The pitch's spellings: one for a natural, the sharp and then the flat for the others (C♯ and D♭).
 export function spellings(p: Pitch): Spelling[] {
   if (!p.sharp) return [{ letter: p.letter, accidental: "", octave: p.octave }];
@@ -48,6 +53,14 @@ export function sounding(p: Pitch, t: Transposition): Spelling[] {
   }
   return heard.length ? heard : spellings(fromSemitone(semitone(spellings(p)[0]) + t.semitones)).slice(0, 1);
 }
+
+// The same range as it's heard on a transposing instrument, each end in the usual spelling too.
+export const soundingRange = (low: Pitch, high: Pitch, t: Transposition) => [low, high].map((p) => {
+  const heard = sounding(p, t), s = heard.find((x) => !x.accidental || ["C♯", "E♭", "F♯", "G♯", "B♭"].includes(x.letter + x.accidental)) ?? heard[0];
+  return `${s.letter}${s.accidental}${s.octave}`;
+}).join(" – ");
+// The key it's in: what a written C sounds ("B♭", "C").
+export const keyOf = (t: Transposition) => { const s = sounding({ letter: "C", sharp: false, octave: 4 }, t)[0]; return s.letter + s.accidental; };
 
 const SIMPLE: Record<string, string> = {
   "0,0": "", "1,1": "a semitone", "1,2": "a tone", "2,3": "a minor third", "2,4": "a major third", "3,5": "a fourth", "3,6": "an augmented fourth",

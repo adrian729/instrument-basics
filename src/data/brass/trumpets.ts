@@ -14,7 +14,11 @@ export const TRUMPETS: Group = {
   id: "trumpets",
   name: "Trumpets",
   section: "Brass",
-  sources: `The fingerings and alternatives are from <a href="${YAMAHA}">Yamaha's trumpet fingering chart</a>; the tuning advice, the ranges and the piccolo trumpet's 4th valve from Wikipedia's <a href="https://en.wikipedia.org/wiki/Trumpet">Trumpet</a> and <a href="https://en.wikipedia.org/wiki/Piccolo_trumpet">Piccolo trumpet</a>.${DRAWINGS(["Yamaha Corporation", "YTR-8335LA trumpet", "Yamaha Trumpet YTR-8335LA.tif"], ["Yamaha Corporation", "YTR-9835 piccolo trumpet", "Yamaha Piccolo trumpet YTR-9835.jpg"])}`,
+  sources: [
+    ["Fingerings", `<a href="${YAMAHA}">Yamaha's trumpet fingering chart</a>, standard and alternatives.`],
+    ["Ranges and tuning", `The tuning advice, the ranges and the piccolo trumpet's 4th valve: Wikipedia's <a href="https://en.wikipedia.org/wiki/Trumpet">Trumpet</a> and <a href="https://en.wikipedia.org/wiki/Piccolo_trumpet">Piccolo trumpet</a>.`],
+    DRAWINGS(["Yamaha Corporation", "YTR-8335LA trumpet", "Yamaha Trumpet YTR-8335LA.tif"], ["Yamaha Corporation", "YTR-9835 piccolo trumpet", "Yamaha Piccolo trumpet YTR-9835.jpg"]),
+  ],
   instruments: [
     define({
       id: "bb-trumpet", group: "trumpets", name: "B♭ trumpet", kind: "B♭", title: "The B♭ trumpet, the usual one, sounding a tone lower", clef: "treble", transposition: { steps: -1, semitones: -2 }, options: { ...THREE, drawing: "trumpet" },

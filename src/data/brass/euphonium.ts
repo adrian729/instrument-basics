@@ -9,7 +9,11 @@ export const EUPHONIUM: Group = {
   id: "euphonium",
   name: "Euphonium",
   section: "Brass",
-  sources: `The fingerings are from Micah Everett's <a href="${EVERETT}">chromatic fingering chart for euphonium (treble clef)</a>, University of Mississippi, in its order of preference. The range, and the 4th valve, from Wikipedia's ${WIKIPEDIA("Euphonium")}.${DRAWN("YEP-621 euphonium", "Yamaha Euphonium YEP-621.tif")}`,
+  sources: [
+    ["Fingerings", `Micah Everett's <a href="${EVERETT}">chromatic fingering chart for euphonium (treble clef)</a>, University of Mississippi, in its order of preference.`],
+    ["Range", `Its range and its 4th valve: Wikipedia's ${WIKIPEDIA("Euphonium")}.`],
+    DRAWN("YEP-621 euphonium", "Yamaha Euphonium YEP-621.tif"),
+  ],
   instruments: [
     define({
       id: "euphonium", group: "euphonium", name: "euphonium", kind: "Euphonium", title: "The euphonium, four valves, in B♭ treble clef, sounding a major ninth lower", clef: "treble", transposition: { steps: -8, semitones: -14 },

@@ -13,7 +13,10 @@ export const FLUTES: Group = {
   id: "flutes",
   name: "Flutes",
   section: "Woodwinds",
-  sources: `The fingerings are from <a href="${WFG}">The Woodwind Fingering Guide</a>, their comments adapted: its flute pages (${pages("fl_alt", ["first octave", "second", "third", "fourth"])}) and piccolo pages (${pages("picc_alt", ["first octave", "second", "third"])}).${DRAWINGS(["Yamaha Corporation", "YFL-482H flute", "Yamaha Flute YFL-482H.tif"], ["Yamaha Corporation", "YPC-82 piccolo", "Yamaha Piccolo YPC-82.png"])}`,
+  sources: [
+    ["Fingerings", `<a href="${WFG}">The Woodwind Fingering Guide</a>, its comments adapted. Flute pages: ${pages("fl_alt", ["first octave", "second", "third", "fourth"])}. Piccolo pages: ${pages("picc_alt", ["first octave", "second", "third"])}.`],
+    DRAWINGS(["Yamaha Corporation", "YFL-482H flute", "Yamaha Flute YFL-482H.tif"], ["Yamaha Corporation", "YPC-82 piccolo", "Yamaha Piccolo YPC-82.png"]),
+  ],
   instruments: [
     define({
       id: "flute", group: "flutes", name: "flute", kind: "Flute", title: "The concert flute, in C", clef: "treble", transposition: { steps: 0, semitones: 0 }, options: { foot: true, drawing: "flute" },

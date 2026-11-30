@@ -1,6 +1,7 @@
-// An instrument drawn, for the key above its chart: traced by hand from a photo of it (art/: each drawing's
-// file says whose), every key or valve the diagrams use labelled where it is on the real instrument, so that the
-// cards' simplified diagrams can be read against it.
+// An instrument drawn, for the guide: traced by hand from a photo of it (art/: each drawing's file says whose),
+// every key or valve the diagrams use labelled where it is on the real instrument, so that the cards'
+// simplified diagrams can be read against it. Its labels are keys like the diagrams' (g.key, with the same
+// data-key), so a fingering can be shown on it too: press().
 //
 // A drawing is its parts, back to front, in its photo's pixels: a tube (its centre line and width: drawn as two
 // lines, the page's colour between, so what's in front hides what's behind), a shape (filled with the page's
@@ -10,7 +11,7 @@
 // marks (a key's: its finger's number in a circle, as on the cards, or its name in a pill, with a line to it),
 // notes (words, with a line to what they name, if it isn't plain) and insets (a part of the drawing shown bigger,
 // in a circle, with its own marks), and the box the drawing's shown in. scale makes its pixels the page's.
-import { el, text } from "../views/svg";
+import { el, text } from "../lib/dom";
 
 export type Point = [number, number];
 export type Part = ["tube", string, number] | ["shape", string] | ["open", string] | ["line", string, number?] | ["fill", string] | ["hidden", string];
@@ -26,6 +27,27 @@ export type Art = Labels & {
 
 const LINE = 1.4; // the outline, at the page's size
 const R = 8.5; // a finger's or valve's circle
+let drawn = 0; // (for the insets' clip paths' ids: one per drawing made)
+
+// A fingering shown on a drawing (or on anything holding diagrams): each key named in `keys` pressed (.down; a
+// half-holed one .half, half filled), the others up; and where each pressed key is on the instrument, its
+// label's pin and line, marked (.on).
+export function press(root: Element, keys: Map<string, "down" | "half">) {
+  for (const g of root.querySelectorAll<SVGGElement>(".key[data-key]")) {
+    const state = keys.get(g.dataset.key!);
+    g.classList.toggle("down", state === "down");
+    g.classList.toggle("half", state === "half");
+    g.querySelector(".half-fill")?.remove();
+    const c = g.querySelector("circle");
+    if (state === "half" && c) {
+      const cx = Number(c.getAttribute("cx")), cy = Number(c.getAttribute("cy")), r = Number(c.getAttribute("r"));
+      c.after(el("path", { d: `M${cx} ${cy - r}A${r} ${r} 0 0 1 ${cx} ${cy + r}Z`, class: "half-fill" }));
+    }
+  }
+  for (const e of root.querySelectorAll<SVGElement>("[data-for]")) e.classList.toggle("on", keys.has(e.dataset.for!));
+}
+// The keys a diagram has pressed, as press() takes them.
+export const pressed = (diagram: Element) => new Map([...diagram.querySelectorAll<SVGGElement>(".key.down, .key.half")].map((g) => [g.dataset.key!, g.classList.contains("half") ? "half" as const : "down" as const]));
 
 // The drawing, labelled. A photo taken lying down can be drawn stood up, turned a quarter clockwise (its left
 // end at the top): its parts and its marks' and insets' points are the photo's, turned; its labels', its insets'
@@ -45,14 +67,14 @@ function render(a: Art, l: Labels, turned: boolean, label: string, layout: strin
   const s = a.scale;
   const [x0, y0, x1, y1] = l.box;
   const svg = el("svg", {
-    viewBox: `${x0 * s} ${y0 * s} ${(x1 - x0) * s} ${(y1 - y0) * s}`, class: `keys legend-keys drawing${a.wide && !a.turned ? " wide" : ""}${layout ? ` ${layout}` : ""}`, role: "img", "aria-label": label,
-    style: `width: ${((x1 - x0) * s) / 16}rem`,
+    viewBox: `${x0 * s} ${y0 * s} ${(x1 - x0) * s} ${(y1 - y0) * s}`, class: `keys drawing${a.wide && !a.turned ? " wide" : ""}${layout ? ` ${layout}` : ""}`, role: "img", "aria-label": label,
+    style: `--w: ${Math.round((x1 - x0) * s)}`, // (its natural width, in pixels at the usual text size: the styles size it from it)
   });
   // A point of the drawing's in the layout: turned, a quarter clockwise, (x, y) is (height − y, x).
   const turn = (p: Point): Point => (turned ? [a.height - p[1], p[0]] : p);
   const spin = turned ? ` translate(${a.height} 0) rotate(90)` : "";
   paint(el("g", { transform: `scale(${s})${spin}`, class: "art" }, svg), a.parts, s);
-  const id = `inset-${Math.random().toString(36).slice(2, 8)}`;
+  const id = `inset-${++drawn}`;
   (l.insets ?? []).forEach((inset, i) => {
     const k = s * inset.zoom, [fx, fy] = turn(inset.from), [ax, ay] = inset.at, big = inset.r * inset.zoom;
     // The lens on the drawing, a line to the inset, and the inset: the drawing again, bigger, in a circle.
@@ -87,8 +109,8 @@ function render(a: Art, l: Labels, turned: boolean, label: string, layout: strin
   const marks = (list: Mark[], inset?: Inset) => {
     for (const m of list) { // the lines first, under every label
       const [ax, ay] = place(m.at, inset);
-      el("path", { d: `M${ax} ${ay}L${m.to[0] * s} ${m.to[1] * s}`, class: "leader" }, svg);
-      el("circle", { cx: ax, cy: ay, r: 1.3, class: "pin" }, svg);
+      el("path", { d: `M${ax} ${ay}L${m.to[0] * s} ${m.to[1] * s}`, class: "leader", "data-for": m.key }, svg);
+      el("circle", { cx: ax, cy: ay, r: 1.3, class: "pin", "data-for": m.key }, svg);
     }
     for (const m of list) {
       const [x, y] = [m.to[0] * s, m.to[1] * s];
@@ -110,9 +132,28 @@ function render(a: Art, l: Labels, turned: boolean, label: string, layout: strin
   return svg;
 }
 
+// The drawing alone, small, for the home page's cards: no labels, no insets, nothing of the far side. It's made
+// to fit a picture of ROOM's shape; a long, thin instrument (a clarinet, a flute, a straight saxophone) is laid
+// along its diagonal, the mouthpiece up, where lying flat or standing it would be a hairline.
+const ROOM = { width: 224, height: 168 };
+const TINY = { width: 34, height: 44 }; // (the room over its bar in the home page's chart: a thinner line)
+export function drawSketch(a: Art, tiny = false): SVGSVGElement {
+  const room = tiny ? TINY : ROOM;
+  const shape = a.width / a.height;
+  const angle = shape >= 4 ? 35 : shape <= 1 / 4 ? -55 : 0; // (lying, turned down; standing, turned up to the same slope)
+  const t = (angle * Math.PI) / 180, cos = Math.cos(t), sin = Math.sin(t);
+  const corners = [[0, 0], [a.width, 0], [a.width, a.height], [0, a.height]].map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]);
+  const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+  const k = Math.min(room.width / w, room.height / h), pad = 2 / k;
+  const svg = el("svg", { viewBox: `${x0 - pad} ${y0 - pad} ${w + 2 * pad} ${h + 2 * pad}`, class: "keys sketch", "aria-hidden": "true" });
+  paint(el("g", { transform: `rotate(${angle})`, class: "art" }, svg), a.parts.filter(([kind]) => kind !== "hidden"), k, tiny ? 0.5 : 0.9);
+  return svg;
+}
+
 // The parts, at a scale of k page pixels to the drawing's (the outline the same width at any).
-function paint(g: SVGGElement, parts: Part[], k: number) {
-  const line = LINE / k;
+function paint(g: SVGGElement, parts: Part[], k: number, weight = LINE) {
+  const line = weight / k;
   for (const [kind, path, size] of parts) {
     if (kind === "tube") {
       el("path", { d: path, class: "ink", "stroke-width": size! + 2 * line }, g);

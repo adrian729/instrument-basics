@@ -1,12 +1,14 @@
 // What an instrument is: its data (registers of fingerings, in its notation), how it sounds against what's
-// written, and what's said about it; made here into what the chart shows, each fingering with its diagram and
+// written, and what's said about it; made here into what the page shows, each fingering with its diagram and
 // words, through its notation. A group is the picker's: one instrument in its sizes or keys, shown together
 // (woodwinds/flutes.ts...), or one alone (brass/cornet.ts), in a section (woodwinds, brass); instruments.ts
 // lists them all.
-import type { Notation } from "../notations/types";
+import type { DiagramMode, Notation } from "../notations/types";
 import type { Fingered, Register } from "./types";
 import { ART, type ArtId } from "../notations/art/index";
-import { drawArt } from "../notations/art";
+import { drawArt, drawSketch } from "../notations/art";
+import { midi } from "../lib/notes";
+import { VOICE_OF, tagged, type Voice } from "./voices";
 
 export type InstrumentId =
   | "flute" | "piccolo"
@@ -22,16 +24,17 @@ export type Clef = "treble"; // (only the treble clef is drawn yet)
 // A key; a valved instrument's valves, as the semitones each lowers (the trumpet's [2, 1, 3]), the open horn's
 // lowest harmonic, written (the trumpet's C3), the bell its cards draw (the trumpet's, or the cornet's...), or
 // its valves alone (an upright one's: valvesOnly), and a side 4th valve, the left hand's (as a compensating
-// euphonium has it). And its drawing, for the key above the chart (notations/art/), and what it shows when
-// that is another instrument (drawnAs: the C trumpet's is a B♭ trumpet's).
+// euphonium has it). And its drawing, for the guide (notations/art/), and what it shows when that is another
+// instrument (drawnAs: the C trumpet's is a B♭ trumpet's).
 export type Bell = "trumpet" | "cornet" | "flugelhorn" | "mellophone";
-export type Options = { foot?: boolean; bass?: boolean; lowA?: boolean; valves?: number[]; openHorn?: string; bell?: Bell; valvesOnly?: boolean; sideValve?: boolean; drawing?: ArtId; drawnAs?: string };
+export type Options = { foot?: boolean; bass?: boolean; lowA?: boolean; valves?: number[]; openHorn?: string; bell?: Bell; valvesOnly?: boolean; sideValve?: boolean; drawing: ArtId; drawnAs?: string };
 // How it sounds against what's written: up (or down, negative) so many letters and semitones (the B♭ trumpet
 // −1 and −2: a written C sounds B♭).
 export type Transposition = { steps: number; semitones: number };
 
-// A fingering as the chart shows it.
-export type Shown = { note: string; source: string; words: [string, string][]; label: string; diagram(): SVGSVGElement };
+// A fingering as the page shows it: its comment, its notation, in words, for a screen reader, and drawn (on a
+// card, beside the instrument's drawing with its keys named, or small: notations/types.ts).
+export type Shown = { note: string; source: string; words: [string, string][]; label: string; diagram(mode: DiagramMode): SVGSVGElement };
 
 type About = {
   id: InstrumentId;
@@ -39,43 +42,60 @@ type About = {
   name: string; // as in a sentence: "the flute"
   kind: string; // its name in the picker, beside its group's others: "Flute", "Alto"
   system?: string; // its key system, where its group has more than one (the clarinets' "Boehm" and "German"): a kind's in each
-  title: string; // the picker's tooltip
+  title: string; // what it is, in a line: the picker's tooltip, and the Instrument view's first words
   clef: Clef;
   transposition: Transposition;
   options: Options;
-  facts: string[]; // what to know first, the intro's list (HTML)
-  tip: string; // the footer's advice on the alternatives
+  facts: string[]; // what to know first, the Instrument view's list (HTML)
+  tip: string; // advice on the alternatives, over the Fingerings view (HTML)
 };
-export type Instrument = About & { registers: Register<Shown>[]; legend: string[]; legendDiagram(): SVGSVGElement | HTMLElement };
-// sources: the footer's credits for the group's data (HTML). Its default is its first instrument, unless
-// another is named (the saxophones are listed by size, the alto the usual first).
-export type Group = { id: GroupId; name: string; section: Section; sources: string; instruments: Instrument[]; default?: InstrumentId };
+export type Instrument = About & {
+  registers: Register<Shown>[];
+  blank: Shown; // nothing pressed: beside the instrument's drawing, every key named
+  reading: string[]; // how to read the diagrams (HTML)
+  miniNote?: string; // what's different about the overview's diagrams, if anything (HTML)
+  voice: Voice; // its main register, as its family names it (voices.ts): where the home page puts it
+  voices: Voice[]; // its tags, from high to low: that one, and every register whose whole range it sounds
+  drawing(): SVGSVGElement | HTMLElement; // the instrument itself, its keys named (notations/art.ts)
+  sketch(tiny?: boolean): SVGSVGElement; // the same drawing alone, small (a card's, a view's head's) or tiny (over its bar, in the home page's chart)
+};
+// sources: the footer's credits for the group's data, each a row: what it's for, and where it's from (HTML). Its
+// default is its first instrument, unless another is named (the saxophones are listed by size, the alto the
+// usual first).
+export type Source = [what: string, from: string];
+export type Group = { id: GroupId; name: string; section: Section; sources: Source[]; instruments: Instrument[]; default?: InstrumentId };
 export const defaultOf = (g: Group) => g.default ?? g.instruments[0].id;
 
 // An instrument from its data, read through its notation (typed together here, so that nothing else needs to
 // know which notation a fingering is in). A fingering for other models only is left out, and a note left
 // with none.
 export function define<F extends Fingered>(about: About, notation: Notation<F>, registers: Register<F>[]): Instrument {
-  const show = (f: F): Shown => {
-    const label = notation.label(f);
-    return { note: f.note, source: f.source, words: notation.words(f), label, diagram: () => notation.diagram(f, about.options, label) };
-  };
+  const show = (f: F, label = notation.label(f)): Shown => ({
+    note: f.note, source: f.source, words: notation.words(f), label,
+    diagram: (mode) => {
+      const svg = notation.diagram(f, about.options, label, mode);
+      svg.style.setProperty("--w", svg.getAttribute("viewBox")!.split(" ")[2]); // (its width in its own units: the styles size it from it)
+      return svg;
+    },
+  });
+  const charted = registers
+    .map((r) => ({
+      ...r,
+      notes: r.notes
+        .map((n) => ({ ...n, fingerings: n.fingerings.filter((f) => !f.only || f.only.includes(about.id)).map((f) => show(f)) }))
+        .filter((n) => n.fingerings.length),
+    }))
+    .filter((r) => r.notes.length);
+  const notes = charted.flatMap((r) => r.notes), heard = (n: (typeof notes)[number]) => midi(n.pitch) + about.transposition.semitones;
   return {
     ...about,
-    registers: registers
-      .map((r) => ({
-        ...r,
-        notes: r.notes
-          .map((n) => ({ ...n, fingerings: n.fingerings.filter((f) => !f.only || f.only.includes(about.id)).map(show) }))
-          .filter((n) => n.fingerings.length),
-      }))
-      .filter((r) => r.notes.length),
-    legend: notation.legend(about),
-    legendDiagram: () => {
-      const art = about.options.drawing && ART[about.options.drawing], label = notation.legendLabel(about.options);
-      return art ? drawArt(art, label) : notation.diagram(notation.parse(notation.blank), about.options, label, true);
-    },
+    registers: charted,
+    blank: show(notation.parse(notation.blank), notation.keyLabel(about.options)),
+    reading: notation.reading(about),
+    miniNote: notation.miniNote,
+    voice: VOICE_OF[about.id],
+    voices: tagged(VOICE_OF[about.id], heard(notes[0]), heard(notes.at(-1)!)),
+    drawing: () => drawArt(ART[about.options.drawing], `A drawing of ${about.options.drawnAs ?? `the ${about.name}`}, its keys named`),
+    sketch: (tiny) => drawSketch(ART[about.options.drawing], tiny),
   };
 }
-
-

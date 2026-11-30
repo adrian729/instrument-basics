@@ -3,81 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Instrument Basics | Flute fingering chart</title>
-  <meta name="description" content="Fingering charts for woodwinds and brass (flutes, clarinets, saxophones, trumpets, cornet, flugelhorn, mellophone, tenor horn, baritone horn, euphonium): every note of the usual range, the standard fingering first, then a choice of alternatives, each with what it's for.">
+  <meta name="color-scheme" content="light dark">
+  <title>Instrument Basics | Fingering charts</title>
+  <meta name="description" content="Fingering charts for woodwinds and brass (flutes, clarinets, saxophones, trumpets, cornet, flugelhorn, mellophone, tenor horn, baritone horn, euphonium): each instrument drawn with its keys named, every note of its usual range with the standard fingering first and a choice of alternatives, and an overview of them all at a glance.">
+  <meta property="og:title" content="Instrument Basics | Fingering charts">
+  <meta property="og:description" content="Fingering charts for woodwinds and brass: each instrument drawn with its keys named, every note's fingerings, and an overview at a glance.">
+  <meta property="og:type" content="website">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <!-- Set before the page is drawn: the theme chosen in this browser (light or dark; none: the system's); and,
-       if another instrument than the flute may be shown (the address's or this browser's: src/lib/store.svelte.ts
-       decides), the flute's text below hidden until the chart has put that instrument's in (data-pending). -->
+  <!-- Set before the page is drawn: the theme chosen in this browser (light or dark; none: the system's). -->
   <script>
     try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
-    { let i = new URLSearchParams(location.search).get("instrument"); try { i = i || localStorage.getItem("instrument-basics-instrument"); } catch {} if (i && i !== "flute") document.documentElement.dataset.pending = ""; }
   </script>
   <link rel="preload" href="fonts/DMMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/DMMono-Medium.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <!-- The header, across the window: the site's name (the home page's link); on an instrument's page, its
+       picker and how notes are named (src/controls.ts); the theme's switch. -->
   <header>
-    <nav>
-      <a class="brand" href="#">
-        <img src="favicon.svg" alt="" width="20" height="20">
-        <div><strong>Instrument Basics</strong> <span>| Fingering charts</span></div>
-      </a>
+    <a class="brand" href="./">
+      <img src="favicon.svg" alt="" width="20" height="20">
+      <strong>Instrument Basics</strong>
+    </a>
+    <div class="picker" role="group" aria-label="The instrument shown"></div>
+    <div class="header-end">
       <button type="button" class="theme-switch" aria-label="Dark theme" aria-pressed="false"><svg viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true"><circle r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M 0 -6.5 A 6.5 6.5 0 0 1 0 6.5 Z" fill="currentColor"/></svg></button>
-    </nav>
-  </header>
-
-  <!-- The page's links (the overview, then the registers), floating at the top right (src/views/toc.ts): beside the chart on a wide screen, folded
-       under a button on a narrower one. -->
-  <nav class="toc" aria-label="Registers">
-    <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-links">Contents</button>
-    <div class="toc-links" id="toc-links">
-      <p class="toc-title" aria-hidden="true">Contents</p>
-      <a href="#intro">Overview</a>
-      <a href="#low">1st octave</a>
-      <a href="#middle">2nd</a>
-      <a href="#high">3rd</a>
-      <a href="#extreme">Top</a>
     </div>
-  </nav>
+  </header>
+  <!-- The bar under it (src/views/nav.ts): an instrument's views, and the parts of the one shown. -->
+  <div class="viewbar">
+    <nav class="tabs" aria-label="Views"></nav>
+    <nav class="parts" aria-label="On this page"></nav>
+  </div>
+  <p id="announce" class="visually-hidden" aria-live="polite"></p>
 
-  <main>
-    <!-- The switches first (src/ui/SwitchBar.svelte): the instrument, how notes are named, the alternatives. -->
-    <div id="switches" class="switches"></div>
-    <p id="announce" class="visually-hidden" aria-live="polite"></p>
-    <!-- The instrument's text, the flute's here: the chart (src/views/chart.ts) puts in the instrument's. -->
-    <section class="intro" id="intro" aria-labelledby="intro-title">
-      <h1 id="intro-title">Fingerings for the flute</h1>
-      <p class="lede">Every note of the usual range, from the lowest up: the standard fingering first, then a choice of alternatives, each with what it's for.</p>
-      <ul class="facts">
-        <li><b>The foot joint</b> gives the lowest notes: the right pinky's rollers for low C♯ and C. Most flutes have this C foot; a B foot adds a key for low B, and often the gizmo key, which helps top C.</li>
-        <li><b>It sounds as written.</b> The concert flute is in C: the note on the page is the note you hear.</li>
-        <li><b>The right pinky stays down</b> on the E♭ key for most notes. The diagrams show the few where it's lifted or moved, as for low D, middle D, the foot joint's notes and the top notes from high B♭ up.</li>
-      </ul>
-    </section>
-
-    <section class="legend" id="legend" aria-labelledby="legend-title">
-      <div class="legend-text">
-        <h2 id="legend-title">Reading the diagrams</h2>
-        <ul>
-          <li>Above, the flute as it is, every key named where it is: the embouchure hole (where you blow) in its head joint, the left hand's keys nearer it, the right's further out. Each note's diagram has the same keys simplified, in a row, seen from above as you play it, the embouchure hole on the left.</li>
-          <li><b>Filled is pressed, outlined is up.</b> The numbers are your fingers: 1 the index, 2 the middle, 3 the ring finger.</li>
-          <li>In the diagrams, above the body, the left pinky's <b>G♯</b>; below it, the keys on your side of the instrument: the thumb's two (use <b>B</b>; a few fingerings ask for the <b>B♭</b> lever), the right hand's side lever and trill keys, and the right pinky's <b>E♭</b> with the foot joint's rollers for low <b>C♯</b> and <b>C</b>.</li>
-          <li>The foot joint's <b>B</b> key and <b>giz</b>mo are a B foot's: on a C foot, use the fingerings without them.</li>
-          <li>The dashed <b>D</b> and <b>D♯</b> are the trill keys' touches, between your right-hand fingers, pressed with whichever finger is free. The <b>side</b> B♭ lever, by right 1, is pressed with the side of that finger. Only a few notes use these.</li>
-          <li>Under each diagram the same fingering in words. Open-hole and closed-hole flutes are fingered alike.</li>
-        </ul>
-        <p class="compact-note"></p>
-      </div>
-    </section>
-
-    <div id="chart" class="chart"></div>
+  <!-- The page shown (src/main.ts): the home page's instruments; or an instrument, its fingerings in full, or
+       their overview. -->
+  <main id="main" tabindex="-1">
+    <noscript><p>This page draws its fingering charts with JavaScript: please turn it on to see them.</p></noscript>
   </main>
 
-  <footer>
-    <p class="tip">Most alternatives are for tuning, or for soft and loud playing, or to make a note speak, or for a fast slur. Try them with a tuner, and keep what works on yours.</p>
-    <p class="sources">The fingerings are from <a href="https://www.wfg.woodwind.org/flute/">The Woodwind Fingering Guide</a>, their comments adapted: its flute pages (<a href="https://www.wfg.woodwind.org/flute/fl_alt_1.html">first octave</a>, <a href="https://www.wfg.woodwind.org/flute/fl_alt_2.html">second</a>, <a href="https://www.wfg.woodwind.org/flute/fl_alt_3.html">third</a>, <a href="https://www.wfg.woodwind.org/flute/fl_alt_4.html">fourth</a>) and piccolo pages (<a href="https://www.wfg.woodwind.org/flute/picc_alt_1.html">first octave</a>, <a href="https://www.wfg.woodwind.org/flute/picc_alt_2.html">second</a>, <a href="https://www.wfg.woodwind.org/flute/picc_alt_3.html">third</a>).</p>
-    <p>The music symbols are from <a href="https://github.com/steinbergmedia/bravura">Bravura</a>, the <a href="https://www.smufl.org/">SMuFL</a> reference font.</p>
-  </footer>
+  <!-- Where it's all from (src/main.ts: each instrument family's sources, from its data). -->
+  <footer aria-labelledby="sources-title"></footer>
+
+  <!-- A note's full card, opened from the overview or the instrument's view. -->
+  <dialog id="note"></dialog>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.PORT ?? 8899);
+// The data's tests alone (`pnpm test:data`, which CI runs before it deploys) need no browser and no build.
+const DATA = /data\.spec\.ts/, dataOnly = !!process.env.DATA_ONLY;
 
 export default defineConfig({
   testDir: "tests",
@@ -12,10 +14,11 @@ export default defineConfig({
   snapshotPathTemplate: "tests/screenshots/{projectName}/{arg}{ext}",
   use: { baseURL: `http://127.0.0.1:${PORT}/`, channel: "chrome", colorScheme: "light", deviceScaleFactor: 1 },
   projects: [
-    { name: "desktop", use: { viewport: { width: 1440, height: 1000 } }, grepInvert: /@phone/ },
-    { name: "phone", use: { ...devices["Pixel 7"], channel: "chrome", deviceScaleFactor: 1 }, grep: /@phone/ },
+    { name: "data", testMatch: DATA },
+    { name: "desktop", testIgnore: DATA, use: { viewport: { width: 1440, height: 1000 } }, grepInvert: /@phone/ },
+    { name: "phone", testIgnore: DATA, use: { ...devices["Pixel 7"], channel: "chrome", deviceScaleFactor: 1 }, grep: /@phone/ },
   ],
-  webServer: {
+  webServer: dataOnly ? undefined : {
     command: process.env.SERVE ?? `pnpm exec vite build --logLevel warn && pnpm exec vite preview --port ${PORT} --strictPort --host 127.0.0.1`,
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: false, // (always the build of what's here now)

@@ -2,14 +2,14 @@
 // the trumpet at the same pitch.
 import { VALVES_NOTATION } from "../../notations/valves/notation";
 import { define, type Group } from "../instrument";
-import { ALIKE, THREE, TIP, WIKIPEDIA, YAMAHA, DRAWN } from "./brass";
+import { ALIKE, THREE, TIP, DRAWN, LIKE_TRUMPET } from "./brass";
 import { LIP, threeValves } from "./three-valves";
 
 export const FLUGELHORN: Group = {
   id: "flugelhorn",
   name: "Flugelhorn",
   section: "Brass",
-  sources: `The fingerings and alternatives are from <a href="${YAMAHA}">Yamaha's trumpet fingering chart</a>, as the flugelhorn is fingered like the trumpet; that, and its range, from Wikipedia's ${WIKIPEDIA("Flugelhorn")}.${DRAWN("YFH-8310Z flugelhorn", "Yamaha Flugelhorn YFH-8310Z.tif")}`,
+  sources: [...LIKE_TRUMPET("flugelhorn", "Flugelhorn"), DRAWN("YFH-8310Z flugelhorn", "Yamaha Flugelhorn YFH-8310Z.tif")],
   instruments: [
     define({
       id: "flugelhorn", group: "flugelhorn", name: "flugelhorn", kind: "Flugelhorn", title: "The B♭ flugelhorn, sounding a tone lower", clef: "treble", transposition: { steps: -1, semitones: -2 }, options: { ...THREE, bell: "flugelhorn", drawing: "flugelhorn" },

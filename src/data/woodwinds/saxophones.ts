@@ -19,7 +19,10 @@ export const SAXOPHONES: Group = {
   name: "Saxophones",
   section: "Woodwinds",
   default: "alto-sax",
-  sources: `The fingerings are from <a href="${WFG}">The Woodwind Fingering Guide</a>, their comments adapted: its saxophone pages (basic: <a href="${WFG}sax_bas_1.html">first octave</a>, <a href="${WFG}sax_bas_2.html">second</a>; alternate: <a href="${WFG}sax_alt_1.html">first octave</a>, <a href="${WFG}sax_alt_2.html">second</a>, <a href="${WFG}sax_alt_4.html">lower altissimo</a>). Its altissimo fingerings above F♯ are left out: they differ from one saxophone to another.${DRAWINGS(["Yamaha Corporation", "YSS-875EX soprano", "Yamaha Saxophone YSS-875 EX.jpg"], ["Yamaha Corporation", "YAS-62 alto", "Yamaha Saxophone YAS-62.png"], ["Yamaha Corporation", "YTS-62 tenor", "Yamaha Saxophone YTS-62 (recrop).png"], ["Amati Kraslice", "Amati baritone saxophone", "Baritone Saxophone Amati.png"])}`,
+  sources: [
+    ["Fingerings", `<a href="${WFG}">The Woodwind Fingering Guide</a>, its comments adapted. Basic: <a href="${WFG}sax_bas_1.html">first octave</a>, <a href="${WFG}sax_bas_2.html">second</a>; alternate: <a href="${WFG}sax_alt_1.html">first octave</a>, <a href="${WFG}sax_alt_2.html">second</a>, <a href="${WFG}sax_alt_4.html">lower altissimo</a>. Its altissimo fingerings above F♯ are left out: they differ from one saxophone to another.`],
+    DRAWINGS(["Yamaha Corporation", "YSS-875EX soprano", "Yamaha Saxophone YSS-875 EX.jpg"], ["Yamaha Corporation", "YAS-62 alto", "Yamaha Saxophone YAS-62.png"], ["Yamaha Corporation", "YTS-62 tenor", "Yamaha Saxophone YTS-62 (recrop).png"], ["Amati Kraslice", "Amati baritone saxophone", "Baritone Saxophone Amati.png"]),
+  ],
   instruments: [
     define({
       ...about("soprano-sax", "soprano saxophone", "Soprano", "B♭", -1, -2), options: { drawing: "soprano-sax" },
