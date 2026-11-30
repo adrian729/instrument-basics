@@ -231,11 +231,12 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .tile-what { margin-top: 0.15rem; font-size: 0.75rem; color: var(--muted); }
 .tile .voices { margin-top: auto; padding-top: 0.65rem; }
 /* An instrument's registers, a tag each: its main one filled with the register's colour, each other it covers
-   with a dot of its own. On its card, and beside its name on its page. */
+   with a dot of its own (half a dot: covered in part). On its card, and beside its name on its page. */
 .voices { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .voice { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.05rem 0.55rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.65rem; font-weight: 400; line-height: 1.5; color: var(--muted); white-space: nowrap; }
 .voice::before, .family-name[data-voice]::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--voice); }
 .voice.main { border-color: var(--voice); background: var(--voice); color: var(--on-voice); font-weight: 500; }
+.voice.part::before { border: 1px solid var(--voice); background: linear-gradient(to right, var(--voice) 50%, transparent 50%); }
 .voice.main::before { content: none; }
 .family-name[data-voice] { display: flex; align-items: center; gap: 0.5rem; }
 .view-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }

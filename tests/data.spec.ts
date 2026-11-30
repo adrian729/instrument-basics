@@ -214,24 +214,29 @@ test.describe("what the page says of each instrument", () => {
     expect(hertz(parsePitch("A4"), 12)).toBe(880);
   });
 
-  test("every instrument's registers: its main one, its family's name for it, and each whose whole range it sounds; the registers from high to low, each a voice's two octaves", () => {
+  test("every instrument's registers: its main ones, its family's name for it, and each other it sounds three quarters of or more; the registers from high to low, each a voice's two octaves", () => {
     expect(VOICES.map((v) => v.id)).toEqual(["sopranino", "soprano", "alto", "tenor", "baritone", "bass"]);
     for (const v of VOICES) expect(midi(v.high) - midi(v.low), v.id).toBe(24);
     for (let n = 1; n < VOICES.length; n++) expect(midi(VOICES[n].low), VOICES[n].id).toBeLessThan(midi(VOICES[n - 1].low));
-    // (its tags, from high to low: its main one in capitals)
-    expect(Object.fromEntries(INSTRUMENTS.map((i) => [i.id, i.voices.map((v) => (v === i.voice ? v.toUpperCase() : v)).join(" ")]))).toEqual({
-      "piccolo": "SOPRANINO", "flute": "sopranino SOPRANO",
-      "eb-clarinet": "SOPRANINO soprano", "bb-clarinet": "sopranino SOPRANO alto", "a-clarinet": "sopranino SOPRANO alto", "bass-clarinet": "soprano alto tenor baritone BASS",
-      "eb-clarinet-german": "SOPRANINO soprano", "bb-clarinet-german": "sopranino SOPRANO alto", "a-clarinet-german": "sopranino SOPRANO alto",
-      "soprano-sax": "sopranino SOPRANO", "alto-sax": "ALTO", "tenor-sax": "TENOR baritone", "baritone-sax": "BARITONE bass",
-      "piccolo-trumpet": "SOPRANINO soprano", "c-trumpet": "SOPRANO", "bb-trumpet": "SOPRANO alto", "cornet": "SOPRANO alto", "flugelhorn": "SOPRANO alto",
-      "mellophone": "ALTO tenor", "tenor-horn": "ALTO tenor baritone", "baritone-horn": "TENOR baritone bass", "euphonium": "alto TENOR baritone bass",
+    // (its tags, from high to low: its main ones in capitals)
+    expect(Object.fromEntries(INSTRUMENTS.map((i) => [i.id, i.voices.map((v) => (i.mains.includes(v) ? v.toUpperCase() : v)).join(" ")]))).toEqual({
+      "piccolo": "SOPRANINO", "flute": "sopranino SOPRANO alto",
+      "eb-clarinet": "SOPRANINO soprano alto", "bb-clarinet": "sopranino SOPRANO alto tenor baritone", "a-clarinet": "sopranino SOPRANO alto tenor baritone",
+      "bass-clarinet": "sopranino soprano alto tenor baritone BASS",
+      "eb-clarinet-german": "SOPRANINO soprano alto", "bb-clarinet-german": "sopranino SOPRANO alto tenor baritone", "a-clarinet-german": "sopranino SOPRANO alto tenor baritone",
+      "soprano-sax": "sopranino SOPRANO alto", "alto-sax": "soprano ALTO tenor baritone", "tenor-sax": "alto TENOR baritone bass", "baritone-sax": "tenor BARITONE bass",
+      "piccolo-trumpet": "SOPRANINO soprano alto", "c-trumpet": "sopranino SOPRANO alto tenor",
+      "bb-trumpet": "sopranino SOPRANO alto tenor", "cornet": "sopranino SOPRANO alto tenor", "flugelhorn": "sopranino SOPRANO alto tenor",
+      "mellophone": "ALTO tenor baritone", "tenor-horn": "ALTO tenor baritone bass",
+      "baritone-horn": "TENOR BARITONE bass", "euphonium": "alto TENOR BARITONE bass",
     });
-    // A register is covered when its whole two octaves are among the notes the instrument sounds: none short by a note.
+    // A register that isn't a main one is tagged when the instrument sounds three quarters of its 25 notes or more: 19 or more.
     for (const i of INSTRUMENTS) {
       const notes = i.registers.flatMap((r) => r.notes), low = midi(notes[0].pitch) + i.transposition.semitones, high = midi(notes.at(-1)!.pitch) + i.transposition.semitones;
-      expect(i.voices, i.id).toContain(i.voice);
-      for (const v of VOICES) if (v.id !== i.voice) expect(i.voices.includes(v.id), `${i.id} ${v.id}`).toBe(low <= midi(v.low) && midi(v.high) <= high);
+      expect(i.mains[0], i.id).toBe(i.voice);
+      for (const v of VOICES) if (!i.mains.includes(v.id)) expect(i.voices.includes(v.id), `${i.id} ${v.id}`).toBe(Math.min(high, midi(v.high)) - Math.max(low, midi(v.low)) + 1 >= 19);
+      for (const v of i.mains) expect(i.voices, i.id).toContain(v);
+      for (const v of VOICES) expect(i.whole.includes(v.id), `${i.id} all of ${v.id}`).toBe(low <= midi(v.low) && midi(v.high) <= high);
     }
     // A kind in both key systems is the same register in each; and what sounds lower in a family isn't a higher register.
     for (const g of GROUPS) for (const a of g.instruments) for (const b of g.instruments) {

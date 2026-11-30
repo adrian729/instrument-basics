@@ -95,7 +95,7 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
     return [h("section", { className: "ranges", style: `--low: ${low}; --span: ${top - low + 1}`, attrs: { "aria-labelledby": "ranges-title" } },
       h("h2", { id: "ranges-title", className: "visually-hidden" }, "Every instrument's range, by register"),
       h("div", { className: "ranges-scroll" }, h("div", { className: "ranges-grid" }, lines, voicesPart, scale, h("ol", { className: "ranges-groups" }, ...groups))),
-      h("p", { className: "about" }, "Each instrument's bar runs from the lowest note it sounds to the highest: what's heard, not what's written. The registers are the voices instruments are named for, each over that voice's usual two octaves (the sopranino is the range over the soprano). An instrument is under its main register, its place in its family; its notes reach well past that voice's, and where its bar spans a register's whole bar, it covers that register too."))];
+      h("p", { className: "about" }, "Each instrument's bar runs from the lowest note it sounds to the highest: what's heard, not what's written. The registers are the voices instruments are named for, each over that voice's usual two octaves (the sopranino is the range over the soprano). An instrument is under its main register, its place in its family; its notes reach well past that voice's, and where its bar spans three quarters of a register's or more, it covers that register too."))];
   };
 
   const body = h("div", { className: "home-body" });

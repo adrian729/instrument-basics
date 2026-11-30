@@ -26,13 +26,19 @@ test.describe("the home page", () => {
     expect(await tiles(page).evaluateAll((all) => all.map((a) => (a as HTMLElement).dataset.instrument))).toEqual(
       ["piccolo", "flute", "eb-clarinet", "bb-clarinet", "a-clarinet", "bass-clarinet", "eb-clarinet-german", "bb-clarinet-german", "a-clarinet-german", "soprano-sax", "alto-sax", "tenor-sax", "baritone-sax",
       "piccolo-trumpet", "c-trumpet", "bb-trumpet", "cornet", "flugelhorn", "mellophone", "tenor-horn", "baritone-horn", "euphonium"]);
-    // Its registers, a tag each, from high to low: its main one, filled with the register's colour, and each whose whole range it sounds, a dot of its colour.
-    await expect(tile(page, "bb-clarinet")).toHaveText("B♭ clarinetIn B♭, sounding a tone lowerRegisters: SopraninoSoprano (main)Alto");
-    await expect(tile(page, "eb-clarinet").locator(".voice")).toHaveText(["Sopranino (main)", "Soprano"]);
-    await expect(tile(page, "bass-clarinet").locator(".voice")).toHaveText(["Soprano", "Alto", "Tenor", "Baritone", "Bass (main)"]);
-    await expect(tile(page, "euphonium").locator(".voice")).toHaveText(["Alto", "Tenor (main)", "Baritone", "Bass"]);
+    // Its registers, a tag each, from high to low: its main one (two, where it's described both ways), filled with the register's colour, and each other it sounds three quarters of or more, a dot of its colour.
+    await expect(tile(page, "bb-clarinet")).toHaveText("B♭ clarinetIn B♭, sounding a tone lowerRegisters: SopraninoSoprano (main)AltoTenorBaritone");
+    await expect(tile(page, "eb-clarinet").locator(".voice")).toHaveText(["Sopranino (main)", "Soprano", "Alto"]);
+    await expect(tile(page, "bass-clarinet").locator(".voice")).toHaveText(["Sopranino", "Soprano", "Alto", "Tenor", "Baritone", "Bass (main)"]);
+    await expect(tile(page, "euphonium").locator(".voice")).toHaveText(["Alto", "Tenor (main)", "Baritone (main)", "Bass"]);
+    await expect(tile(page, "baritone-sax").locator(".voice")).toHaveText(["Tenor", "Baritone (main)", "Bass"]);
     await expect(tile(page, "piccolo").locator(".voice")).toHaveText(["Sopranino (main)"]);
-    for (const id of INSTRUMENTS.map((i) => i.id)) await expect(tile(page, id).locator(".voice.main"), id).toHaveCount(1);
+    for (const i of INSTRUMENTS) await expect(tile(page, i.id).locator(".voice.main"), i.id).toHaveCount(i.mains.length);
+    // A register covered in part: half a dot (the bass clarinet's sopranino, three notes short); every note of it: a whole one.
+    await expect(tile(page, "bass-clarinet").locator(".voice.part")).toHaveText(["Sopranino"]);
+    await expect(tile(page, "bb-trumpet").locator(".voice")).toHaveText(["Sopranino", "Soprano (main)", "Alto", "Tenor"]);
+    await expect(tile(page, "bb-trumpet").locator(".voice:not(.part)")).toHaveText(["Soprano (main)", "Alto"]);
+    expect(await tile(page, "bass-clarinet").locator(".voice.part").evaluate((e) => getComputedStyle(e, "::before").backgroundImage)).toContain("linear-gradient");
     const colour = (l: Locator, pseudo?: string) => l.evaluate((e, p) => getComputedStyle(e, p).backgroundColor, pseudo);
     const tag = (id: string, name: string) => tile(page, id).locator(".voice", { hasText: name });
     const filled = await Promise.all(["Sopranino", "Soprano", "Alto", "Tenor", "Baritone", "Bass"].map((name, n) => colour(tag(["piccolo", "flute", "alto-sax", "tenor-sax", "baritone-sax", "bass-clarinet"][n], name))));
@@ -43,7 +49,7 @@ test.describe("the home page", () => {
     // A register's row, among the brass: its colour before its name.
     expect(await colour(page.locator(".family-name", { hasText: "Alto register" }), "::before")).toBe(filled[2]);
     await expect(tile(page, "bb-clarinet-german").locator(".tile-name")).toHaveText("B♭ clarinet"); // (its row says which system)
-    await expect(tile(page, "flute")).toHaveText("FluteIn C, sounding as writtenRegisters: SopraninoSoprano (main)");
+    await expect(tile(page, "flute")).toHaveText("FluteIn C, sounding as writtenRegisters: SopraninoSoprano (main)Alto");
     await expect(tile(page, "euphonium").locator(".tile-name")).toHaveText("Euphonium");
     // The drawing alone: no key named, no inset.
     await expect(tiles(page).locator("svg.sketch")).toHaveCount(INSTRUMENTS.length);
@@ -153,7 +159,7 @@ test.describe("the home page", () => {
     await expect(page.locator(".ranges")).toBeVisible();
     await column("tenor-horn").click();
     await expect(page.locator("h1")).toHaveText("The tenor horn");
-    await expect(page.locator(".view-title .voice")).toHaveText(["Alto (main)", "Tenor", "Baritone"]);
+    await expect(page.locator(".view-title .voice")).toHaveText(["Alto (main)", "Tenor", "Baritone", "Bass"]);
     await brand(page).click();
     await by(page, "By family").click();
     await expect(tiles(page)).toHaveCount(INSTRUMENTS.length);
@@ -199,8 +205,8 @@ test.describe("an instrument's page", () => {
     await expect(diagram(page)).toBeVisible();
     await expect(page.locator(".reading li")).toHaveCount(FLUTE.reading.length);
     await expect(page.locator(".reading")).toContainText("Filled is pressed, outlined is up.");
-    await expect(page.locator(".view-title .voice")).toHaveText(["Sopranino", "Soprano (main)"]);
-    await expect(page.getByRole("list", { name: "Registers" }).getByRole("listitem")).toHaveCount(2);
+    await expect(page.locator(".view-title .voice")).toHaveText(["Sopranino", "Soprano (main)", "Alto"]);
+    await expect(page.getByRole("list", { name: "Registers" }).getByRole("listitem")).toHaveCount(3);
     // Its registers on a line: the whole range, then each where it sits, one after the other, the octaves marked.
     await expect(page.locator(".rung-name")).toHaveText(["Whole range", ...FLUTE.registers.map((r) => r.name)]);
     await expect(page.locator(".rung .range").first()).toHaveText(rangeText(notes[0].pitch, notes.at(-1)!.pitch));

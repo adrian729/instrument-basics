@@ -8,7 +8,7 @@ import type { Fingered, Register } from "./types";
 import { ART, type ArtId } from "../notations/art/index";
 import { drawArt, drawSketch } from "../notations/art";
 import { midi } from "../lib/notes";
-import { VOICE_OF, tagged, type Voice } from "./voices";
+import { VOICE_OF, tagged, whole, type Voice } from "./voices";
 
 export type InstrumentId =
   | "flute" | "piccolo"
@@ -55,7 +55,9 @@ export type Instrument = About & {
   reading: string[]; // how to read the diagrams (HTML)
   miniNote?: string; // what's different about the overview's diagrams, if anything (HTML)
   voice: Voice; // its main register, as its family names it (voices.ts): where the home page puts it
-  voices: Voice[]; // its tags, from high to low: that one, and every register whose whole range it sounds
+  mains: Voice[]; // that one, and another where it's described both ways (the euphonium: tenor and baritone)
+  voices: Voice[]; // its tags, from high to low: its main ones, and every register it sounds three quarters of or more
+  whole: Voice[]; // the registers it sounds every note of (the others of its tags: in part)
   drawing(): SVGSVGElement | HTMLElement; // the instrument itself, its keys named (notations/art.ts)
   sketch(tiny?: boolean): SVGSVGElement; // the same drawing alone, small (a card's, a view's head's) or tiny (over its bar, in the home page's chart)
 };
@@ -93,8 +95,10 @@ export function define<F extends Fingered>(about: About, notation: Notation<F>, 
     blank: show(notation.parse(notation.blank), notation.keyLabel(about.options)),
     reading: notation.reading(about),
     miniNote: notation.miniNote,
-    voice: VOICE_OF[about.id],
+    voice: VOICE_OF[about.id][0],
+    mains: VOICE_OF[about.id],
     voices: tagged(VOICE_OF[about.id], heard(notes[0]), heard(notes.at(-1)!)),
+    whole: whole(heard(notes[0]), heard(notes.at(-1)!)),
     drawing: () => drawArt(ART[about.options.drawing], `A drawing of ${about.options.drawnAs ?? `the ${about.name}`}, its keys named`),
     sketch: (tiny) => drawSketch(ART[about.options.drawing], tiny),
   };
