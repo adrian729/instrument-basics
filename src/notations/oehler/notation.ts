@@ -48,8 +48,8 @@ export const OEHLER_NOTATION: Notation<OehlerFingering> = {
   label: (f) => say(f).label,
   blank: "--- | ---",
   keyLabel: () => "The keys: the thumb hole and register key under the left thumb; the A and side G-sharp keys by left 1; left 1, the F sliver key, left 2, the E-flat sliver key and left 3; the left pinky's C-sharp, E and F-sharp keys and its G-sharp and B-flat levers; the side keys 1 to 4 by right 1; right 1, 2, the B-flat sliver key and right 3; the right pinky's G-sharp and F keys",
-  reading: ({ name }) => [
-    `The drawing is the ${name} as it is, every key named where it is. The diagram draws the same keys the same way up, simplified, as the usual charts do: the clarinet standing, facing you, the mouthpiece at the top, the left hand's keys and then the right's, each key on its side of the instrument.`,
+  reading: ({ name, options }) => [
+    `The drawing is ${options.drawnAs ?? `the ${name}`} as it is, every key named where it is. The diagram draws the same keys the same way up, simplified, as the usual charts do: the clarinet standing, facing you, the mouthpiece at the top, the left hand's keys and then the right's, each key on its side of the instrument.`,
     "<b>Filled is pressed, outlined is up.</b> The numbers are your fingers: 1 the index, 2 the middle, 3 the ring finger, each covering a hole (in a ring).",
     "At the top on the left, the left thumb's hole (<b>T</b>) and the register key (<b>reg</b>), which it presses too, for the notes from clarion B up: they're behind the instrument, under the thumb. Above left 1, the <b>A</b> key, and on the right the side <b>G♯</b> key, for the throat notes.",
     "The small keys between the fingers are the <b>sliver</b> keys: <b>F</b> between left 1 and 2 (the double F/C key), <b>E♭</b> between left 2 and 3, <b>B♭</b> between right 2 and 3.",

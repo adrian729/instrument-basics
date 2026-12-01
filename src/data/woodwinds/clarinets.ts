@@ -39,7 +39,7 @@ export const CLARINETS: Group = {
   ],
   instruments: [
     define({
-      ...about("eb-clarinet", "E♭ clarinet", "E♭", "E♭", 2, 3), options: { drawing: "clarinet" },
+      ...about("eb-clarinet", "E♭ clarinet", "E♭", "E♭", 2, 3), options: { drawing: "clarinet", drawnAs: "a B♭ clarinet (the E♭ clarinet is smaller, its keys laid out the same)" },
       facts: [`<b>It sounds a minor third higher.</b> The E♭ clarinet, the small one, is in E♭: a written C sounds the E♭ above. ${WRITTEN}`, ALIKE, TWELFTH],
     }, CLARINET_NOTATION, CLARINET),
     define({
@@ -47,7 +47,7 @@ export const CLARINETS: Group = {
       facts: [`<b>It sounds a tone lower.</b> The B♭ clarinet, the usual one, is in B♭: a written C sounds B♭. ${WRITTEN}`, TWELFTH, ALIKE],
     }, CLARINET_NOTATION, CLARINET),
     define({
-      ...about("a-clarinet", "A clarinet", "A", "A", -2, -3), options: { drawing: "clarinet" },
+      ...about("a-clarinet", "A clarinet", "A", "A", -2, -3), options: { drawing: "clarinet", drawnAs: "a B♭ clarinet (the A clarinet is a little longer, its keys in the same places)" },
       facts: [`<b>It sounds a minor third lower.</b> The A clarinet, common in orchestras alongside the B♭, is in A: a written C sounds the A below. ${WRITTEN}`, ALIKE, TWELFTH],
     }, CLARINET_NOTATION, CLARINET),
     define({
@@ -59,7 +59,7 @@ export const CLARINETS: Group = {
       ],
     }, CLARINET_NOTATION, CLARINET),
     define({
-      ...german("eb-clarinet-german", "E♭", 2, 3), options: { drawing: "german-clarinet" },
+      ...german("eb-clarinet-german", "E♭", 2, 3), options: { drawing: "german-clarinet", drawnAs: "a German-system B♭ clarinet (the E♭ clarinet is smaller, its keys laid out the same)" },
       facts: [`<b>It sounds a minor third higher.</b> The E♭ clarinet, the small one, is in E♭: a written C sounds the E♭ above. ${WRITTEN}`, OEHLER_IS, OEHLER_FINGERS, TWELFTH],
     }, OEHLER_NOTATION, OEHLER),
     define({
@@ -67,7 +67,7 @@ export const CLARINETS: Group = {
       facts: [`<b>It sounds a tone lower.</b> The B♭ clarinet, the usual one, is in B♭: a written C sounds B♭. ${WRITTEN}`, OEHLER_IS, OEHLER_FINGERS, TWELFTH],
     }, OEHLER_NOTATION, OEHLER),
     define({
-      ...german("a-clarinet-german", "A", -2, -3), options: { drawing: "german-clarinet" },
+      ...german("a-clarinet-german", "A", -2, -3), options: { drawing: "german-clarinet", drawnAs: "a German-system B♭ clarinet (the A clarinet is a little longer, its keys in the same places)" },
       facts: [`<b>It sounds a minor third lower.</b> The A clarinet, common in orchestras alongside the B♭, is in A: a written C sounds the A below. ${WRITTEN}`, OEHLER_IS, OEHLER_FINGERS, TWELFTH],
     }, OEHLER_NOTATION, OEHLER),
   ],

@@ -25,7 +25,7 @@ export type Clef = "treble"; // (only the treble clef is drawn yet)
 // lowest harmonic, written (the trumpet's C3), the bell its cards draw (the trumpet's, or the cornet's...), or
 // its valves alone (an upright one's: valvesOnly), and a side 4th valve, the left hand's (as a compensating
 // euphonium has it). And its drawing, for the guide (notations/art/), and what it shows when that is another
-// instrument (drawnAs: the C trumpet's is a B♭ trumpet's).
+// instrument (drawnAs: the C trumpet's is a B♭ trumpet's, the E♭ and A clarinets' a B♭ clarinet's).
 export type Bell = "trumpet" | "cornet" | "flugelhorn" | "mellophone";
 export type Options = { foot?: boolean; bass?: boolean; lowA?: boolean; valves?: number[]; openHorn?: string; bell?: Bell; valvesOnly?: boolean; sideValve?: boolean; drawing: ArtId; drawnAs?: string };
 // How it sounds against what's written: up (or down, negative) so many letters and semitones (the B♭ trumpet
