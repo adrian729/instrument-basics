@@ -1,13 +1,14 @@
 // The registers instruments are named for, from high to low: the singing voices, and the sopranino (the range
 // over the soprano), each with the two octaves the voice usually covers (Wikipedia's "Vocal range" and
 // "Sopranino voice").
-// An instrument's main register is its family's name for it (the saxophones' own; the E♭ clarinet the
-// sopranino, the B♭ and A the soprano clarinets; the piccolo trumpet, the sopranino trumpet), or the voice it
-// takes among the brass (trumpet, cornet and flugelhorn the soprano; mellophone and tenor horn, the alto horn
-// in the US, the alto); two where it's described both ways (baritone horn and euphonium, tenor- and
-// baritone-voiced: the first is where the home page puts them). The flutes aren't named by voice (the
-// "soprano flute" is a rare one in E♭): the concert flute is here by its range, the soprano's; the piccolo, an
-// octave over it, the range over the soprano's.
+// An instrument's main register is its family's name for it (the saxophones' own, the mezzo-soprano also called the
+// F alto, the C melody the C tenor; the E♭ and D clarinets the sopranino, the C, B♭ and A the soprano clarinets; the
+// piccolo trumpet, the sopranino trumpet; the soprano cornet; the alto flute), or the voice it takes among the
+// brass (the trumpets and cornet and flugelhorn the soprano; mellophone and tenor horn, the alto horn in the US,
+// the alto); two where it's described both ways (baritone horn and euphonium, tenor- and baritone-voiced: the
+// first is where the home page puts them). The concert flute and the piccolo aren't named by voice (the
+// "soprano flute" is a rare one in E♭): the flute is here by its range, the soprano's; the piccolos, an octave
+// over it, the range over the soprano's.
 // And it covers every other register that it sounds three quarters of or more: 19 or more of the 25 notes of the
 // voice's two octaves, among the notes charted here. Its tags are its main ones and each it covers, from high
 // to low: a register covered whole, every note of it, is told from one covered in part (a whole dot, half a
@@ -31,11 +32,12 @@ export const VOICES: { id: Voice; name: string; low: Pitch; high: Pitch }[] = RA
 export const voice = (id: Voice) => VOICES.find((v) => v.id === id)!;
 
 export const VOICE_OF: Record<InstrumentId, Voice[]> = {
-  "piccolo": ["sopranino"], "flute": ["soprano"],
-  "eb-clarinet": ["sopranino"], "bb-clarinet": ["soprano"], "a-clarinet": ["soprano"], "bass-clarinet": ["bass"],
-  "eb-clarinet-german": ["sopranino"], "bb-clarinet-german": ["soprano"], "a-clarinet-german": ["soprano"],
-  "soprano-sax": ["soprano"], "alto-sax": ["alto"], "tenor-sax": ["tenor"], "baritone-sax": ["baritone"],
-  "piccolo-trumpet": ["sopranino"], "c-trumpet": ["soprano"], "bb-trumpet": ["soprano"], "cornet": ["soprano"], "flugelhorn": ["soprano"],
+  "piccolo": ["sopranino"], "db-piccolo": ["sopranino"], "flute": ["soprano"], "alto-flute": ["alto"],
+  "eb-clarinet": ["sopranino"], "d-clarinet": ["sopranino"], "c-clarinet": ["soprano"], "bb-clarinet": ["soprano"], "a-clarinet": ["soprano"], "bass-clarinet": ["bass"],
+  "eb-clarinet-german": ["sopranino"], "d-clarinet-german": ["sopranino"], "c-clarinet-german": ["soprano"], "bb-clarinet-german": ["soprano"], "a-clarinet-german": ["soprano"], "bass-clarinet-german": ["bass"],
+  "sopranino-sax": ["sopranino"], "c-soprano-sax": ["soprano"], "soprano-sax": ["soprano"], "mezzo-soprano-sax": ["alto"], "alto-sax": ["alto"], "c-melody-sax": ["tenor"], "tenor-sax": ["tenor"], "baritone-sax": ["baritone"],
+  "piccolo-trumpet": ["sopranino"], "a-piccolo-trumpet": ["sopranino"], "g-piccolo-trumpet": ["sopranino"], "f-piccolo-trumpet": ["sopranino"], "c-piccolo-trumpet": ["sopranino"], "eb-trumpet": ["soprano"], "d-trumpet": ["soprano"], "c-trumpet": ["soprano"], "bb-trumpet": ["soprano"],
+  "soprano-cornet": ["soprano"], "c-cornet": ["soprano"], "cornet": ["soprano"], "a-cornet": ["soprano"], "eb-flugelhorn": ["soprano"], "flugelhorn": ["soprano"],
   "mellophone": ["alto"], "tenor-horn": ["alto"],
   "baritone-horn": ["tenor", "baritone"], "euphonium": ["tenor", "baritone"],
 };

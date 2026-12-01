@@ -11,11 +11,12 @@ import { midi } from "../lib/notes";
 import { VOICE_OF, tagged, whole, type Voice } from "./voices";
 
 export type InstrumentId =
-  | "flute" | "piccolo"
-  | "bb-clarinet" | "a-clarinet" | "eb-clarinet" | "bass-clarinet" | "bb-clarinet-german" | "a-clarinet-german" | "eb-clarinet-german"
-  | "soprano-sax" | "alto-sax" | "tenor-sax" | "baritone-sax"
-  | "bb-trumpet" | "c-trumpet" | "piccolo-trumpet"
-  | "cornet" | "flugelhorn" | "mellophone" | "tenor-horn" | "baritone-horn" | "euphonium";
+  | "flute" | "piccolo" | "alto-flute" | "db-piccolo"
+  | "bb-clarinet" | "a-clarinet" | "eb-clarinet" | "c-clarinet" | "d-clarinet" | "bass-clarinet"
+  | "bb-clarinet-german" | "a-clarinet-german" | "eb-clarinet-german" | "d-clarinet-german" | "c-clarinet-german" | "bass-clarinet-german"
+  | "soprano-sax" | "alto-sax" | "tenor-sax" | "baritone-sax" | "sopranino-sax" | "c-soprano-sax" | "mezzo-soprano-sax" | "c-melody-sax"
+  | "bb-trumpet" | "c-trumpet" | "eb-trumpet" | "d-trumpet" | "piccolo-trumpet" | "a-piccolo-trumpet" | "g-piccolo-trumpet" | "f-piccolo-trumpet" | "c-piccolo-trumpet"
+  | "cornet" | "soprano-cornet" | "c-cornet" | "a-cornet" | "flugelhorn" | "eb-flugelhorn" | "mellophone" | "tenor-horn" | "baritone-horn" | "euphonium";
 // A group is one instrument in its sizes or keys (the flutes, the B♭ and A clarinets...), or one alone.
 export type GroupId = "flutes" | "clarinets" | "saxophones" | "trumpets" | "cornet" | "flugelhorn" | "mellophone" | "tenor-horn" | "baritone-horn" | "euphonium";
 export type Section = "Woodwinds" | "Brass";
@@ -25,7 +26,7 @@ export type Clef = "treble"; // (only the treble clef is drawn yet)
 // lowest harmonic, written (the trumpet's C3), the bell its cards draw (the trumpet's, or the cornet's...), or
 // its valves alone (an upright one's: valvesOnly), and a side 4th valve, the left hand's (as a compensating
 // euphonium has it). And its drawing, for the guide (notations/art/), and what it shows when that is another
-// instrument (drawnAs: the C trumpet's is a B♭ trumpet's, the E♭ and A clarinets' a B♭ clarinet's).
+// instrument (drawnAs: the C, D and E♭ trumpets' is a B♭ trumpet's, the C, D, E♭ and A clarinets' a B♭ clarinet's).
 export type Bell = "trumpet" | "cornet" | "flugelhorn" | "mellophone";
 export type Options = { foot?: boolean; bass?: boolean; lowA?: boolean; valves?: number[]; openHorn?: string; bell?: Bell; valvesOnly?: boolean; sideValve?: boolean; drawing: ArtId; drawnAs?: string };
 // How it sounds against what's written: up (or down, negative) so many letters and semitones (the B♭ trumpet

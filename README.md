@@ -7,12 +7,12 @@ Live at https://adrian729.github.io/instrument-basics/.
 The instruments, in the home page's sections and the picker's groups:
 
 - Woodwinds
-  - **Flutes**: the concert flute (B3, with a B foot, to F7) and the piccolo (D4 to D7, sounding an octave higher). Boehm-system, fingered alike for two octaves; the flute's foot joint keys shown in its diagrams.
-  - **Clarinets**: the E♭ (written E3 to A6), B♭ and A (E3 to C7) and bass clarinets (C3 to D♯7), Boehm-system, fingered alike to clarion C but for the bass clarinet's lowest keys; its altissimo its own, with a half-hole. And the E♭, B♭ and A in the German (Oehler) system, as played in Germany and Austria, with their own keys, fingerings and drawing.
-  - **Saxophones**: soprano, alto, tenor and baritone (written B♭3 to F♯6, and the baritone's low A), fingered alike. The altissimo is left out.
+  - **Flutes**: the concert flute (B3, with a B foot, to F7), the alto flute in G (C4 to C7, sounding a fourth lower, fingered like the flute), the piccolo (D4 to D7, sounding an octave higher) and the D♭ piccolo (the same, sounding a minor ninth higher). Boehm-system, fingered alike for two octaves; the flutes' foot joint keys shown in their diagrams.
+  - **Clarinets**: the E♭ and D (written E3 to A6), C, B♭ and A (E3 to C7) and bass clarinets (C3 to D♯7), Boehm-system, fingered alike to clarion C but for the bass clarinet's lowest keys; its altissimo its own, with a half-hole. And the E♭, D, C, B♭, A and bass clarinets in the German (Oehler) system, as played in Germany and Austria, with their own keys, fingerings and drawing.
+  - **Saxophones**: soprano, alto, tenor and baritone (written B♭3 to F♯6, and the baritone's low A), and the sopranino, C soprano, mezzo-soprano and C melody (B♭3 to F6), fingered alike. The altissimo is left out.
 - Brass (every one in treble clef, and every three-valve one fingered like the trumpet, from the same chart)
-  - **Trumpets**: the B♭ trumpet and the C trumpet (written F♯3 to C6), and the four-valve piccolo trumpet in B♭ (written C♯3 to G5, its 4th valve shown).
-  - **Cornet** and **Flugelhorn**, each in B♭ (written F♯3 to C6): fingered like the trumpet at its pitch, but instruments of their own (conical, the flugelhorn a bugle's wide bore), so not among the trumpets.
+  - **Trumpets**: the B♭, C, D and E♭ trumpets (written F♯3 to C6), and the four-valve piccolo trumpet in B♭ or A, and the rarer ones in G, F and C (written C♯3 to G5, its 4th valve shown).
+  - **Cornets** (the E♭ soprano, C, B♭ and A) and **Flugelhorns** (B♭ and E♭), written F♯3 to C6: fingered like the trumpet, but instruments of their own (conical, the flugelhorn a bugle's wide bore), so not among the trumpets.
   - **Mellophone** in F and **Tenor horn** in E♭ (the alto horn, in the US), each written F♯3 to C6.
   - **Baritone horn** (three valves, written F♯3 to C6) and **Euphonium** (four, compensating, its 4th on the side for the left hand, written C♯3 to G6), in B♭ treble clef, as brass bands read them.
 
@@ -33,11 +33,12 @@ pnpm install
 pnpm dev          # http://localhost:5174, reloading as files change
 pnpm build        # the site, in dist/
 pnpm preview      # dist/, at http://localhost:8899
-pnpm test         # the types (tsc), then every test
+pnpm test         # the types (tsc), then the data's and the page's tests
 pnpm test:data    # the data's tests alone: no browser, a few seconds
+pnpm test:looks   # the screenshots, only when asked
 ```
 
-`pnpm test` builds the site and serves it on port 8899, then checks its data (`tests/data.spec.ts`), its behaviour (`behaviour.spec.ts`) and its looks (`looks.spec.ts`: screenshots in `tests/screenshots/`, taken with Chrome on macOS; `pnpm test:update` retakes them after a change meant to change them). Pushing to `main` checks the types and the data, then publishes the site to GitHub Pages (`.github/workflows/pages.yml`; the repo's Pages source must be "GitHub Actions").
+`pnpm test` builds the site and serves it on port 8899, then checks its data (`tests/data.spec.ts`) and its behaviour (`behaviour.spec.ts`), neither listing every instrument: adding one needs no test changed. Its looks (`looks.spec.ts`: screenshots in `tests/screenshots/`, taken with Chrome on macOS) are left out, as every change to the page changes them: `pnpm test:looks` compares them, `pnpm test:update` retakes them. Pushing to `main` checks the types and the data, then publishes the site to GitHub Pages (`.github/workflows/pages.yml`; the repo's Pages source must be "GitHub Actions").
 
 ## Code
 
@@ -56,7 +57,7 @@ pnpm test:data    # the data's tests alone: no browser, a few seconds
 2. Its data: a file of registers in that notation (or the one it shares), from a source to credit.
 3. Its drawing, in `src/notations/art/`: its keys labelled with the names its diagram gives them (a test checks that every key the diagram draws is on the drawing).
 4. Its definition, in its group's file (or a new group, in its section's folder, added to `instruments.ts`): id (a permanent URL), name, kind, transposition, clef (only treble is drawn yet; a bass-clef instrument needs `staff.ts` to learn it), options for its diagram and its drawing, what to know, tip; and its group's sources, a row each for the footer (what for, where from). The home page and the picker list it from there.
-5. Its id in `InstrumentId` (`instrument.ts`), its main register in `voices.ts` (its family's name for it, from a source, two where it's described both ways: the first is its row among the brass and its place in the home page's chart; the registers it covers follow from its range), its range and its registers in the data test, and a screenshot.
+5. Its id in `InstrumentId` (`instrument.ts`), its main register in `voices.ts` (its family's name for it, from a source, two where it's described both ways: the first is its row among the brass and its place in the home page's chart; the registers it covers follow from its range), and no test to change.
 
 ## Sources
 

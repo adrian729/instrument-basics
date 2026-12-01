@@ -116,7 +116,9 @@ body > header {
   .picker > .pick:first-child :is(.select, select) { width: 100%; }
   .pick.names { order: 3; font-size: 0.75rem; }
   body > header::after { content: ""; order: 3; flex-basis: 100%; margin-top: -0.5rem; } /* (a new row after them) */
-  .picker > .pick:not(:first-child) { order: 4; font-size: 0.75rem; }
+  .picker > .pick:not(:first-child) { order: 4; font-size: 0.75rem; min-width: 0; max-width: 100%; }
+  .picker > .pick:not(:first-child) .switch { max-width: 100%; overflow-x: auto; scrollbar-width: none; } /* (a family of many kinds: scrolled sideways) */
+  .picker .switch button { flex: none; white-space: nowrap; }
 }
 
 /* The bar, across the window too: the views' tabs, then the links to the parts of the view shown. It stays at
@@ -214,7 +216,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .shelf > h2 { padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
 .family { display: flex; flex-direction: column; gap: 0.6rem; }
 .family-name { font-size: 0.65rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: 0.75rem; } /* (four to a row, in the page's width: the longest row's) */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: 0.75rem; } /* (four to a row, in the page's width; a longer row goes on to the next) */
 /* An instrument's card: its drawing alone (in a picture of one shape, whatever the instrument's), its name, and
    what it's in. */
 .tile {
@@ -247,7 +249,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 /* The instruments by register: a pitch scale standing up, a semitone a step (--unit), from --low up; before it
    the registers, after it the instruments, each a bar from its lowest note to its highest, its name up it. A
    part is a label, then its columns: a picture's room (the instruments' drawings), and the plot. */
-.ranges { --unit: 0.5rem; --label: 1.5rem; --picture: 3.25rem; --bar: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.ranges { --unit: 0.5rem; --label: 1.5rem; --picture: 3.25rem; --bar: 1.125rem; display: flex; flex-direction: column; gap: 1.5rem; }
 .ranges-scroll { overflow-x: auto; }
 .ranges-grid { position: relative; display: flex; align-items: flex-start; gap: 0.75rem; min-width: max-content; padding-bottom: 0.5rem; }
 .ranges-part { display: flex; flex-direction: column; }
@@ -255,19 +257,20 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .range-columns { display: flex; gap: 0.25rem; padding-top: var(--picture); }
 .ranges-groups { flex: 1; display: flex; gap: 0.5rem; }
 .ranges-groups .range-columns { padding-top: 0; gap: 0; }
-.ranges-groups .range-columns > li { flex: 1 0 2rem; }
+.ranges-groups .range-columns > li { flex: 1 0 1rem; } /* (at least 1rem, widening to fill the page: past that, the chart scrolls, as on a phone) */
+.ranges-groups .range-plot { min-width: 0; }
 .ranges-groups .ranges-part { border-left: 1px solid var(--line); padding-left: 0.5rem; }
 .ranges-groups .ranges-label { margin-left: -0.5rem; border-top: 3px solid var(--voice); padding-top: 0.25rem; } /* (a register's instruments: under its colour) */
 .range-plot { position: relative; display: block; height: calc(var(--span) * var(--unit)); min-width: var(--bar); }
 .reach {
-  position: absolute; left: 50%; translate: -50% 0; width: var(--bar); display: grid; place-items: center;
+  position: absolute; left: 50%; translate: -50% 0; width: min(var(--bar), 100% - 2px); display: grid; place-items: center;
   bottom: calc((var(--from) - var(--low)) * var(--unit)); height: calc((var(--to) - var(--from) + 1) * var(--unit));
   border: 1px solid var(--muted); border-radius: 999px; background: var(--card);
 }
 .reach.of-voice { border-color: var(--voice); background: var(--voice); color: var(--on-voice); }
 .ranges-groups .reach { border-color: color-mix(in srgb, var(--voice) 80%, var(--fg)); background: color-mix(in srgb, var(--voice) 16%, var(--card)); } /* (the outline a little nearer the text's colour: a light register's is seen) */
-.reach-name { writing-mode: vertical-rl; text-orientation: sideways; rotate: 180deg; font-size: 0.6875rem; white-space: nowrap; }
-.reach-end { position: absolute; left: 50%; translate: -50% 0; font-size: 0.5625rem; line-height: 1.5; white-space: nowrap; color: var(--muted); }
+.reach-name { writing-mode: vertical-rl; text-orientation: sideways; rotate: 180deg; font-size: 0.6875rem; line-height: 1.2; white-space: nowrap; }
+.reach-end { position: absolute; left: 50%; translate: -50% 0; font-size: 0.5rem; letter-spacing: -0.03em; line-height: 1.5; white-space: nowrap; color: var(--muted); } /* (small: clear of the next column's, at its narrowest) */
 .reach-end.top { bottom: 100%; }
 .reach-end.bottom { top: 100%; }
 .range-of { display: block; text-decoration: none; }
@@ -275,6 +278,9 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .range-of:focus-visible { outline-offset: -2px; } /* (inside: the last column's is at the chart's edge) */
 .range-picture { position: relative; display: block; height: var(--picture); }
 .range-picture .keys.sketch { inset: 0.2rem 0.05rem; width: calc(100% - 0.1rem); height: calc(100% - 0.4rem); }
+.range-picture.stacked { display: flex; flex-direction: column; } /* (one instrument in two key systems: a drawing each, one over the other) */
+.range-pick { position: relative; flex: 1; display: block; }
+.range-pick:focus-visible { outline-offset: -2px; }
 .range-of:is(:hover, :focus-visible) .reach { background: color-mix(in srgb, var(--voice) 38%, var(--card)); }
 .range-of:is(:hover, :focus-visible) .reach-name { font-weight: 500; }
 .range-of:is(:hover, :focus-visible) .reach-end { color: var(--fg); }
@@ -344,7 +350,7 @@ button.link { align-self: flex-start; padding: 0; border: 0; background: none; f
 .mapping [data-key] { cursor: pointer; }
 .mapping :is(.key, .leader, .pin) { transition: opacity 0.12s; }
 .mapping.linking :is(.key, .leader, .pin):not(.lit) { opacity: 0.25; }
-.mapping .key.lit :is(circle, rect) { stroke-width: 2.6; }
+.mapping .key.lit :is(circle, rect, .touch) { stroke-width: 2.6; }
 
 .reading { display: flex; flex-direction: column; gap: 0.75rem; }
 .reading ul { display: flex; flex-direction: column; gap: 0.4rem; padding-left: 1.1rem; list-style: disc; color: var(--muted); }
@@ -466,12 +472,14 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 .keys { display: block; height: auto; font-family: var(--mono); }
 .keys .body { fill: var(--body); }
 .keys .mouth { fill: none; stroke: var(--muted); stroke-width: 1.4; }
-.keys .key :is(circle, rect) { fill: var(--card); stroke: var(--fg); stroke-width: 1.6; }
-.keys .key.down :is(circle, rect) { fill: var(--fg); }
+.keys .key :is(circle, rect, .touch) { fill: var(--card); stroke: var(--fg); stroke-width: 1.6; }
+.keys .key.down :is(circle, rect, .touch) { fill: var(--fg); }
 .keys .key text { fill: var(--muted); font-size: 10.5px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
 .keys .key.small text { font-size: 9.5px; }
 .keys .key.small :is(circle, rect) { stroke-width: 1.3; }
 .keys .key.down text { fill: var(--card); }
+.keys .touch-bevel { fill: currentColor; opacity: 0.21; }
+.keys .key.down .touch-bevel { fill: var(--card); }
 .keys .key .half-fill { fill: var(--fg); stroke: none; }
 .keys .key.minor:not(.down) :is(circle, rect) { stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 3 2; }
 .keys .hand { fill: none; stroke: var(--line); stroke-width: 1.4; }

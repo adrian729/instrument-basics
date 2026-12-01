@@ -1,5 +1,5 @@
-// Every note of the Boehm clarinets' ranges: written E3 to C7 on the B♭ and A clarinets, E3 to A6 on the E♭
-// (their ranges in Wikipedia's "Clarinet"), C3 to D♯7 on the bass clarinet (Wikipedia's "Bass clarinet" gives
+// Every note of the Boehm clarinets' ranges: written E3 to C7 on the C, B♭ and A clarinets, E3 to A6 on the E♭
+// and D (their ranges in Wikipedia's "Clarinet"; the D's, a tone under the E♭, taken as the E♭'s), C3 to D♯7 on the bass clarinet (Wikipedia's "Bass clarinet" gives
 // low C to E7; the guide has fingerings to D♯7). Fingered alike to clarion C but for the bass clarinet's
 // lowest notes; in the altissimo, the bass clarinet's own. Each note's first fingering is the standard one; the rest are
 // alternatives, for an easier passage (the pinkies' keys taking turns, the sliver and side keys), tuning or
@@ -14,8 +14,8 @@ import type { InstrumentId } from "../instrument";
 import { parseClarinet, type ClarinetFingering } from "../../notations/clarinet/notation";
 import { rows, type Register } from "../types";
 
-const SOPRANO: InstrumentId[] = ["eb-clarinet", "bb-clarinet", "a-clarinet"], BASS: InstrumentId[] = ["bass-clarinet"];
-const TO_C7: InstrumentId[] = ["bb-clarinet", "a-clarinet"]; // (the E♭ clarinet's range ends at A6)
+const TO_C7: InstrumentId[] = ["c-clarinet", "bb-clarinet", "a-clarinet"]; // (the E♭ and D clarinets' range ends at A6)
+const SOPRANO: InstrumentId[] = ["eb-clarinet", "d-clarinet", ...TO_C7], BASS: InstrumentId[] = ["bass-clarinet"];
 const RIGHT = "The right pinky's key instead: next to a note that takes the left pinky.";
 const LEFT = "The left pinky's key instead: next to a note that takes the right pinky.";
 const BOTH = (next: string) => `Both pinkies down, the right already on F: next to ${next}, the left pinky alone lifting. Yamaha's chart gives this one first.`;
@@ -91,7 +91,7 @@ export const CLARINET: Register<ClarinetFingering>[] = [
   },
   {
     id: "upper", name: "Upper altissimo", nav: "Upper",
-    about: "The top of each clarinet's range: written A6 on the E♭ clarinet, C7 on the B♭ and A, and D♯7 on the bass clarinet. Many fingerings work up here; the first is the guide's first.",
+    about: "The top of each clarinet's range: written A6 on the E♭ and D clarinets, C7 on the C, B♭ and A, and D♯7 on the bass clarinet. Many fingerings work up here; the first is the guide's first.",
     notes: rows(parseClarinet, [
       ["G#6", ["T R -23 F# | 1-3", "", SOPRANO], ["T R --- | --- G#", "", BASS], ["T R -23 | 1-3 F#", RIGHT, SOPRANO], ["T R --- | s4 --- G#", "Responds well at every dynamic, and in tune.", SOPRANO], ["T R --- | 1-- G#", "Easy to finger anywhere, and well in tune.", SOPRANO]],
       ["A6", ["T R -23 | --- F", "", SOPRANO], ["T R --- | s4 --- G#", "", BASS], ["T R -23 F | ---", LEFT, SOPRANO], ["R --- | 12- F#", "The thumb hole open: responds quickly, and in tune.", SOPRANO]],

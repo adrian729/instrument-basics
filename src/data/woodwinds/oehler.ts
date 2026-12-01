@@ -1,5 +1,11 @@
-// Every note of the German-system (Oehler) clarinets' ranges: written E3 to C7 on the B♭ and A clarinets, E3 to
-// A6 on the E♭ (as the Boehm ones'). Fingered alike on every size, The Woodwind Fingering Guide says. Each
+// Every note of the German-system (Oehler) clarinets' ranges: written E3 to C7 on the C, B♭ and A clarinets, E3 to
+// A6 on the E♭ and D (as the Boehm ones'), C3 to C7 on the bass clarinet. Fingered alike on every size, The Woodwind
+// Fingering Guide says; the bass clarinet up to clarion C, Harald Hüyng's chart for it says (klarinettenbau.de:
+// "bis c3 alle Griffe wie B-Klarinette"), its altissimo its own, from that chart (left 1 half-holed from C♯6, in
+// the chart's order; its 25 fingerings, C6 to C7, are all here). Its lowest four notes are its four right thumb
+// keys' (F. Arthur Uebel's model 740 has four, to low C; A-Klarinette's chart for the German bass clarinet names
+// the four too): neither chart draws them, so they're written with low E's fingering (both pinkies) and the thumb
+// key, which plays on any model (on one whose thumb keys close the pinkies' keys themselves, the pinkies may lift). Each
 // note's first fingering is the standard one; the rest are alternatives. From the guide's Oehler/Albert pages
 // (wfg.woodwind.org/clarinet/ocl_bas_1.html, _2, _3: the basic chart's fingerings and alternatives, its comments
 // adapted; ocl_alt_4.html: the upper altissimo's first listed), every standard one checked against Yamaha's
@@ -11,7 +17,10 @@ import type { InstrumentId } from "../instrument";
 import { parseOehler, type OehlerFingering } from "../../notations/oehler/notation";
 import { rows, type Register } from "../types";
 
-const TO_C7: InstrumentId[] = ["bb-clarinet-german", "a-clarinet-german"]; // (the E♭ clarinet's range ends at A6)
+const TO_C7: InstrumentId[] = ["c-clarinet-german", "bb-clarinet-german", "a-clarinet-german"]; // (the E♭ and D clarinets' range ends at A6)
+const SOPRANO: InstrumentId[] = ["eb-clarinet-german", "d-clarinet-german", ...TO_C7], BASS: InstrumentId[] = ["bass-clarinet-german"];
+const thumbNote = (position: string, sounding: string) =>
+  `Keep the low E fingering with both pinkies down. Press one paddle below the thumb rest with your right thumb. The back-view example uses the ${position} paddle. On your bass, check for ${sounding} on a concert-pitch tuner.`;
 const VENT = "Right-hand fingers down to vent it: for its tone and tuning (try which suit yours).";
 const LEVER = (note: string) => `The left pinky's ${note} lever instead of the right pinky's key, on models with it.`;
 const FORK = "The fork: right 1 and 3. Oehler's extra tone holes put it in tune.";
@@ -19,8 +28,12 @@ const FORK = "The fork: right 1 and 3. Oehler's extra tone holes put it in tune.
 export const OEHLER: Register<OehlerFingering>[] = [
   {
     id: "chalumeau", name: "Chalumeau register", nav: "Chalumeau",
-    about: "No register key. Every hole covered and both pinkies down for low E, then the holes opening one by one up the scale. The pinkies' keys aren't doubled: low E and F♯ are the left's, F the right's.",
+    about: "No register key. Every hole covered and both pinkies down for low E, then the holes opening one by one up the scale. The pinkies' keys aren't doubled: low E and F♯ are the left's, F the right's. Below low E, the bass clarinet's four right thumb keys.",
     notes: rows(parseOehler, [
+      ["C3", ["T 123 E | lowC 123 F", thumbNote("upper-left", "B♭1"), BASS]],
+      ["C#3", ["T 123 E | lowC# 123 F", thumbNote("lower-left", "B1"), BASS]],
+      ["D3", ["T 123 E | lowD 123 F", thumbNote("lower-right", "C2"), BASS]],
+      ["D#3", ["T 123 E | lowEb 123 F", thumbNote("upper-right", "D♭2"), BASS]],
       ["E3", ["T 123 E | 123 F", "Both pinkies: the left's E, the right's F. On a model with the low E correction, the right thumb's bell key too."]],
       ["F3", ["T 123 | 123 F", "The right pinky's F (the left has none). On a model with the low E correction, the right thumb's bell key too."]],
       ["F#3", "T 123 F# | 123 F", ["T 123 E | 123", "The left pinky's E key alone, the right's up."]],
@@ -70,26 +83,35 @@ export const OEHLER: Register<OehlerFingering>[] = [
   },
   {
     id: "altissimo", name: "Altissimo", nav: "Altissimo",
-    about: "Above clarion C: most with the right pinky's G♯ key, as a vent, and left 1 lifted to F; at F♯ and G, left 1 and the right hand down.",
+    about: "Above clarion C: most with the right pinky's G♯ key, as a vent, and left 1 lifted to F; at F♯ and G, left 1 and the right hand down. On the bass clarinet, left 1 half-holed instead, mostly without the G♯ key.",
     notes: rows(parseOehler, [
-      ["C#6", "T R -23 | 123 G#", ["T R --- | ---", "Open, the register key and thumb alone: on a model with the twelfth link (the Duodezimverbindung), as the YCL-457II-22 has."]],
-      ["D6", "T R -23 | 1-3 G#"],
-      ["D#6", "T R -23 | 1-- G#"],
-      ["E6", "T R -23 | --- G#", ["R 123 | --- G#", "Left 1 down, the thumb hole open."], ["T R 123 | --- G#", "Left 1 down too."]],
-      ["F6", "T R -23 C# | --- G#", ["T R 123 C# | 123", "Every finger down, the left pinky's C♯ too."]],
-      ["F#6", ["T R 12- | 123 G#", "Yamaha's first, and A-Klarinette's for a held note."], ["T R -2- | --- G#", "The guide's first: left 2 alone."]],
-      ["G6", ["T R 1-- | 123 G#", "Yamaha's first, and A-Klarinette's for a held note."], ["T R -2- | s4 --- G#", "The guide's first: left 2 and the lowest side key."], ["T R -2- Eb | --- G#", "The E♭ sliver key instead of the side key."]],
+      ["C#6", ["T R -23 | 123 G#", "", SOPRANO], ["T R --- | ---", "Open, the register key and thumb alone: on a model with the twelfth link (the Duodezimverbindung), as the YCL-457II-22 has.", SOPRANO],
+        ["T 023 | 12-", "Left 1 half-holed, without the register key: Hüyng's first.", BASS], ["T R 023 | 12-", "With the register key.", BASS], ["T R --- | ---", "Open, the register key and thumb alone.", BASS]],
+      ["D6", ["T R -23 | 1-3 G#", "", SOPRANO],
+        ["T 023 | 12- Bb", "Left 1 half-holed, the B♭ sliver key, without the register key: Hüyng's first.", BASS], ["T R 023 | 12- Bb", "With the register key.", BASS], ["--- | ---", "Nothing pressed: open G, overblown a twelfth.", BASS]],
+      ["D#6", ["T R -23 | 1-- G#", "", SOPRANO],
+        ["T 023 | 1--", "Left 1 half-holed, without the register key: Hüyng's first.", BASS], ["T R 023 | 1--", "With the register key.", BASS], ["G# --- | ---", "The side G♯ key alone: throat G♯, overblown a twelfth.", BASS]],
+      ["E6", ["T R -23 | --- G#", "", SOPRANO], ["R 123 | --- G#", "Left 1 down, the thumb hole open.", SOPRANO], ["T R 123 | --- G#", "Left 1 down too.", SOPRANO],
+        ["T R 023 | ---", "Left 1 half-holed.", BASS], ["T 023 | ---", "Without the register key.", BASS], ["A --- | ---", "The A key alone: throat A, overblown a twelfth.", BASS]],
+      ["F6", ["T R -23 C# | --- G#", "", SOPRANO], ["T R 123 C# | 123", "Every finger down, the left pinky's C♯ too.", SOPRANO],
+        ["T R 023 C# | ---", "Left 1 half-holed, and the left pinky's C♯.", BASS], ["R A --- | ---", "The A key and the register key, the thumb hole open: throat B♭, overblown a twelfth.", BASS], ["T R 023 C# | 1--", "Right 1 down too.", BASS]],
+      ["F#6", ["T R 12- | 123 G#", "Yamaha's first, and A-Klarinette's for a held note.", SOPRANO], ["T R -2- | --- G#", "The guide's first: left 2 alone.", SOPRANO],
+        ["T R 02- | ---", "Left 1 half-holed, and left 2.", BASS], ["T R 02- | 1--", "Right 1 down too.", BASS]],
+      ["G6", ["T R 1-- | 123 G#", "Yamaha's first, and A-Klarinette's for a held note.", SOPRANO], ["T R -2- | s4 --- G#", "The guide's first: left 2 and the lowest side key.", SOPRANO], ["T R -2- Eb | --- G#", "The E♭ sliver key instead of the side key.", SOPRANO],
+        ["T R 02- | s4 ---", "Left 1 half-holed, left 2, and the lowest side key.", BASS]],
     ]),
   },
   {
     id: "upper", name: "Upper altissimo", nav: "Upper",
-    about: "The top of each clarinet's range: written A6 on the E♭ clarinet, C7 on the B♭ and A. Many fingerings work up here; the first is the guide's first.",
+    about: "The top of each clarinet's range: written A6 on the E♭ and D clarinets, C7 on the C, B♭, A and bass. Many fingerings work up here; the first is the guide's first (the bass clarinet's, Hüyng's).",
     notes: rows(parseOehler, [
-      ["G#6", "T R 1-3 | 1-3 F", ["T R --- | 123 G#", "The right hand down alone: Yamaha's and A-Klarinette's too."]],
-      ["A6", "T R -23 | --- F", ["T R -23 C# | 123", "The right hand down, and the left pinky's C♯."]],
-      ["A#6", ["T R -23 C# | 123 F", "", TO_C7]],
-      ["B6", ["T R 12- | 12- F", "", TO_C7]],
-      ["C7", ["T R 1-- | 12- Bb F", "", TO_C7]],
+      ["G#6", ["T R 1-3 | 1-3 F", "", SOPRANO], ["T R --- | 123 G#", "The right hand down alone: Yamaha's and A-Klarinette's too.", SOPRANO],
+        ["T R 0-- | ---", "Left 1 half-holed, alone.", BASS]],
+      ["A6", ["T R -23 | --- F", "", SOPRANO], ["T R -23 C# | 123", "The right hand down, and the left pinky's C♯.", SOPRANO],
+        ["T R -23 | 1-- G#", "Left 1 lifted, not half-holed: left 2 and 3, right 1 and the right pinky's G♯.", BASS]],
+      ["A#6", ["T R -23 C# | 123 F", "", TO_C7], ["T R 023 C# | 123", "Left 1 half-holed, the left pinky's C♯, the right hand down.", BASS]],
+      ["B6", ["T R 12- | 12- F", "", TO_C7], ["T R 023 C# | 12-", "Left 1 half-holed, the left pinky's C♯, right 1 and 2.", BASS]],
+      ["C7", ["T R 1-- | 12- Bb F", "", TO_C7], ["T R 02- | 12- Bb", "Left 1 half-holed and left 2; right 1 and 2 and the B♭ sliver key.", BASS]],
     ]),
   },
 ];

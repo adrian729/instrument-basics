@@ -45,7 +45,7 @@ test("look instrument", async ({ page }) => {
 test("look drawings", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1600 }); // (a clarinet's drawing is taller than the usual window: whole in it)
   await open(page);
-  for (const id of ["flute", "piccolo", "bb-clarinet", "bass-clarinet", "bb-clarinet-german", "soprano-sax", "alto-sax", "tenor-sax", "baritone-sax",
+  for (const id of ["flute", "piccolo", "bb-clarinet", "bass-clarinet", "bb-clarinet-german", "bass-clarinet-german", "soprano-sax", "alto-sax", "tenor-sax", "baritone-sax",
     "bb-trumpet", "piccolo-trumpet", "cornet", "flugelhorn", "mellophone", "tenor-horn", "baritone-horn", "euphonium"]) {
     await go(page, id, "instrument");
     await expect(page.locator(".mapping")).toHaveScreenshot(`key-${id}.png`, TALL);
@@ -147,7 +147,7 @@ test("look phone @phone", async ({ page }) => {
 
 test("look phone drawings @phone", async ({ page }) => { // a long instrument stood up, its own layout
   await open(page);
-  for (const id of ["flute", "bass-clarinet", "bb-trumpet"]) {
+  for (const id of ["flute", "piccolo", "bass-clarinet", "bass-clarinet-german", "bb-trumpet"]) {
     await go(page, id, "instrument");
     await expect(page.locator(".mapping")).toHaveScreenshot(`key-${id}.png`, TALL);
   }

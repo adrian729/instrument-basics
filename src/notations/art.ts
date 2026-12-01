@@ -5,19 +5,22 @@
 //
 // A drawing is its parts, back to front, in its photo's pixels: a tube (its centre line and width: drawn as two
 // lines, the page's colour between, so what's in front hides what's behind), a shape (filled with the page's
-// colour, outlined), an open shape (filled, outlined but for its closing edge, where a tube joins it), a line
-// (its width, if given, a share of the outline's), a fill (in the ink's colour: a hole, a dark pad) and a hidden
-// part (dashed: a key on the far side, seen through the instrument). Then its labels, in the same pixels:
-// marks (a key's: its finger's number in a circle, as on the cards, or its name in a pill, with a line to it),
+// colour, with an optional outline weight), an open shape (filled, outlined but for its closing edge, where a tube joins it), a line
+// (its width, if given, a share of the outline's), a fill (in the ink's colour: a hole, a dark pad), a shade
+// (a translucent ink wash over the surface), and a hidden part (dashed: a key on the far side, seen through the instrument).
+// Then its labels, in the same pixels: marks (a key's: its finger's number in a circle, as on the cards, or its name in a pill, with a line to it),
 // notes (words, with a line to what they name, if it isn't plain) and insets (a part of the drawing shown bigger,
 // in a circle, with its own marks), and the box the drawing's shown in. scale makes its pixels the page's.
 import { el, text } from "../lib/dom";
 
 export type Point = [number, number];
-export type Part = ["tube", string, number] | ["shape", string] | ["open", string] | ["line", string, number?] | ["fill", string] | ["hidden", string];
+export type Part = ["tube", string, number] | ["shape", string, number?] | ["open", string] | ["line", string, number?] | ["fill", string] | ["shade", string, number] | ["hidden", string];
 export type Mark = { key: string; n?: number; text?: string; at: Point; to: Point; minor?: boolean };
 export type Note = { at: Point; text: string[]; anchor?: "start" | "middle" | "end"; to?: Point; hand?: boolean };
-export type Inset = { from: Point; r: number; at: Point; zoom: number; marks?: Mark[]; notes?: Note[] };
+// An alternate view uses upright coordinates from its own reference. The
+// lens is framed around center. Its labelled touches are interactive keys.
+type Detail = { center: Point; ry?: number; parts: Part[]; touches: { key: string; text: string; at: Point; d: string; bevel?: string }[] };
+export type Inset = { detail?: Detail; from: Point; r: number; at: Point; zoom: number; marks?: Mark[]; notes?: Note[] };
 type Labels = { box: [number, number, number, number]; marks: Mark[]; notes: Note[]; insets?: Inset[] };
 export type Art = Labels & {
   width: number; height: number; scale: number; wide?: boolean; parts: Part[];
@@ -78,21 +81,36 @@ function render(a: Art, l: Labels, turned: boolean, label: string, layout: strin
   (l.insets ?? []).forEach((inset, i) => {
     const k = s * inset.zoom, [fx, fy] = turn(inset.from), [ax, ay] = inset.at, big = inset.r * inset.zoom;
     // The lens on the drawing, a line to the inset, and the inset: the drawing again, bigger, in a circle.
+    const tall = (inset.detail?.ry ?? inset.r) * inset.zoom;
     const dx = ax - fx, dy = ay - fy, len = Math.hypot(dx, dy);
-    if (len > inset.r + big) el("path", { d: `M${(fx + (dx / len) * inset.r) * s} ${(fy + (dy / len) * inset.r) * s}L${(ax - (dx / len) * big) * s} ${(ay - (dy / len) * big) * s}`, class: "lens" }, svg);
+    const edge = len / (Math.hypot(dx / big, dy / tall) || 1);
+    if (len > inset.r + edge) el("path", { d: `M${(fx + (dx / len) * inset.r) * s} ${(fy + (dy / len) * inset.r) * s}L${(ax - (dx / len) * edge) * s} ${(ay - (dy / len) * edge) * s}`, class: "lens" }, svg);
     el("circle", { cx: fx * s, cy: fy * s, r: inset.r * s, class: "lens" }, svg);
     const clip = el("clipPath", { id: `${id}-${i}` }, el("defs", {}, svg));
-    el("circle", { cx: ax * s, cy: ay * s, r: big * s }, clip);
-    el("circle", { cx: ax * s, cy: ay * s, r: big * s, class: "inset-ground" }, svg);
+    const frame = { cx: ax * s, cy: ay * s, rx: big * s, ry: tall * s };
+    el("ellipse", frame, clip);
+    el("ellipse", { ...frame, class: "inset-ground" }, svg);
     const g = el("g", { "clip-path": `url(#${id}-${i})` }, svg);
-    paint(el("g", { transform: `translate(${ax * s} ${ay * s}) scale(${k}) translate(${-fx} ${-fy})${spin}`, class: "art" }, g), a.parts, k);
-    el("circle", { cx: ax * s, cy: ay * s, r: big * s, class: "inset-edge" }, svg);
+    const [ox, oy] = inset.detail?.center ?? [fx, fy];
+    const lens = el("g", { transform: `translate(${ax * s} ${ay * s}) scale(${k}) translate(${-ox} ${-oy})` }, g);
+    if (inset.detail) {
+      paint(el("g", { class: "art" }, lens), inset.detail.parts, k);
+      for (const touch of inset.detail.touches) {
+        const key = el("g", { class: "key", "data-key": touch.key }, lens);
+        el("path", { d: touch.d, class: "touch", "vector-effect": "non-scaling-stroke" }, key);
+        if (touch.bevel) el("path", { d: touch.bevel, class: "touch-bevel", "pointer-events": "none" }, key);
+        text(key, touch.at[0], touch.at[1], touch.text, { style: `font-size:${10.5 / k}px` });
+      }
+    } else {
+      paint(el("g", { transform: spin, class: "art" }, lens), a.parts, k);
+    }
+    el("ellipse", { ...frame, class: "inset-edge" }, svg);
   });
   // Where a point on the drawing is on the page: in an inset, through its zoom.
   const place = (p: Point, inset?: Inset): Point => {
-    const [x, y] = turn(p);
+    const [x, y] = inset?.detail ? p : turn(p);
     if (!inset) return [x * s, y * s];
-    const [fx, fy] = turn(inset.from);
+    const [fx, fy] = inset.detail?.center ?? turn(inset.from);
     return [(inset.at[0] + (x - fx) * inset.zoom) * s, (inset.at[1] + (y - fy) * inset.zoom) * s];
   };
   const notes = (list: Note[], inset?: Inset) => list.forEach((n) => {
@@ -140,7 +158,8 @@ const TINY = { width: 34, height: 44 }; // (the room over its bar in the home pa
 export function drawSketch(a: Art, tiny = false): SVGSVGElement {
   const room = tiny ? TINY : ROOM;
   const shape = a.width / a.height;
-  const angle = shape >= 4 ? 35 : shape <= 1 / 4 ? -55 : 0; // (lying, turned down; standing, turned up to the same slope)
+  // Long instruments run diagonally across the card in either source orientation.
+  const angle = shape >= 3.5 ? 35 : shape <= 1 / 3.5 ? -55 : 0;
   const t = (angle * Math.PI) / 180, cos = Math.cos(t), sin = Math.sin(t);
   const corners = [[0, 0], [a.width, 0], [a.width, a.height], [0, a.height]].map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]);
   const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
@@ -158,11 +177,12 @@ function paint(g: SVGGElement, parts: Part[], k: number, weight = LINE) {
     if (kind === "tube") {
       el("path", { d: path, class: "ink", "stroke-width": size! + 2 * line }, g);
       el("path", { d: path, class: "paper", "stroke-width": size! }, g);
-    } else if (kind === "shape") el("path", { d: path, class: "sheet", "stroke-width": line }, g);
+    } else if (kind === "shape") el("path", { d: path, class: "sheet", "stroke-width": line * (size ?? 1) }, g);
     else if (kind === "open") {
       el("path", { d: `${path}Z`, class: "sheet bare" }, g);
       el("path", { d: path, class: "ink", "stroke-width": line }, g);
     } else if (kind === "fill") el("path", { d: path, class: "solid" }, g);
+    else if (kind === "shade") el("path", { d: path, fill: "currentColor", "fill-opacity": size! }, g);
     else if (kind === "hidden") el("path", { d: path, class: "ink", "stroke-width": line * 0.9, "stroke-dasharray": `${3 / k} ${2.2 / k}` }, g);
     else el("path", { d: path, class: "ink", "stroke-width": line * (size ?? 1) }, g);
   }

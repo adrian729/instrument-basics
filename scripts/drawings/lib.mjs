@@ -143,7 +143,7 @@ export function aside(d, by) {
 // ---- Parts ----------------------------------------------------------------------------------------------------
 
 export const tube = (d, width) => ["tube", d, width];
-export const shape = (d) => ["shape", d];
+export const shape = (d, weight) => weight === undefined ? ["shape", d] : ["shape", d, weight];
 export const line = (d, weight) => (weight ? ["line", d, weight] : ["line", d]);
 
 // The two edges of a tube that tapers along its centre line: widths are [share of its length, width] stops.

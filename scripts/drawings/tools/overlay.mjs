@@ -2,7 +2,7 @@
 // node scripts/drawings/tools/overlay.mjs <art-id> <out.png> [--photo path] [--mode over|draw|photo|side|stack] [--crop x,y,w,h] [--px width] [--tf a,b,c,d,e,f] [--grid n] [--art file]
 //   over: the photo with the drawing's lines on it (magenta); draw: the drawing alone, as the page paints it; photo: the photo alone;
 //   side: photo and drawing side by side; stack: the photo above the drawing (for a long instrument lying down). --crop: a part of it, in the drawing's pixels; --px: the picture's width; --tf: the photo's
-//   matrix into the drawing's pixels (a photo that was cropped or turned before it was traced); --grid n: a grid every n pixels, numbered.
+//   matrix into the drawing's pixels (a photo that was cropped or turned before it was traced); --grid n: a grid every n pixels, numbered; --levels lo,hi: the photo's tones from lo to hi stretched to black to white (pale silver on white).
 import { createRequire } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -23,9 +23,10 @@ const tf = val("--tf");
 const ink = mode === "over" ? "#ff00aa" : "#1d1d1b";
 const parts = art.parts.map(([kind, d, size]) => {
   if (kind === "tube") return `<path d="${d}" fill="none" stroke="${ink}" stroke-linejoin="round" stroke-width="${size + 2 * line}"/><path d="${d}" fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="${size}"/>`;
-  if (kind === "shape") return `<path d="${d}" fill="#fff" stroke="${ink}" stroke-linejoin="round" stroke-width="${line}"/>`;
+  if (kind === "shape") return `<path d="${d}" fill="#fff" stroke="${ink}" stroke-linejoin="round" stroke-width="${line * (size ?? 1)}"/>`;
   if (kind === "open") return `<path d="${d}Z" fill="#fff"/><path d="${d}" fill="none" stroke="${ink}" stroke-linejoin="round" stroke-width="${line}"/>`;
   if (kind === "fill") return `<path d="${d}" fill="${mode === "over" ? "#ff00aa88" : "#1d1d1b"}"/>`;
+  if (kind === "shade") return `<path d="${d}" fill="${ink}" fill-opacity="${size}"/>`;
   if (kind === "hidden") return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${line * 0.9}" stroke-dasharray="${3 / k} ${2.2 / k}"/>`;
   return `<path d="${d}" fill="none" stroke="${ink}" stroke-linejoin="round" stroke-width="${line * (size ?? 1)}"/>`;
 }).join("");
@@ -36,7 +37,10 @@ if (g) {
   for (let y = Math.ceil(cy / g) * g; y <= cy + ch; y += g) grid += `<path d="M${cx} ${y}H${cx + cw}" stroke="#0af" stroke-width="${0.6 / k}" opacity="0.7"/><text x="${cx + 2 / k}" y="${y - 2 / k}" font-size="${10 / k}" fill="#06c" font-family="monospace">${y}</text>`;
 }
 // (with --tf the photo is laid at its own size and the matrix takes its pixels to the drawing's; without, it's stretched to the drawing's frame)
-const image = photo ? (tf ? `<image href="${photo}" x="0" y="0" transform="matrix(${tf})"/>` : `<image href="${photo}" x="0" y="0" width="${art.width}" height="${art.height}" preserveAspectRatio="none"/>`) : "";
+const lv = val("--levels");
+let lvFilter = "", lvUse = "";
+if (lv) { const [lo, hi] = lv.split(",").map(Number), s = 255 / (hi - lo), b = -lo / (hi - lo), f = `type="linear" slope="${s}" intercept="${b}"`; lvFilter = `<filter id="lv" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR ${f}/><feFuncG ${f}/><feFuncB ${f}/></feComponentTransfer></filter>`; lvUse = ' filter="url(#lv)"'; }
+const image = photo ? lvFilter + (tf ? `<image href="${photo}" x="0" y="0" transform="matrix(${tf})"${lvUse}/>` : `<image href="${photo}" x="0" y="0" width="${art.width}" height="${art.height}" preserveAspectRatio="none"${lvUse}/>`) : "";
 const svg = (inner, style = "") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${cx} ${cy} ${cw} ${ch}" width="${px}" height="${Math.round(ch * k)}" style="display:block;background:#fff;${style}">${inner}</svg>`;
 let body;
 if (mode === "photo") body = svg(image + grid);

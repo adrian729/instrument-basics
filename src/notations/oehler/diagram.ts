@@ -6,11 +6,12 @@
 // the side G♯ key and the left pinky's (C♯ the topmost, then E and F♯ further out, then its B♭ and G♯ levers,
 // dashed: only some models have them; as The Woodwind Fingering Guide's key pictures have them); on the left (the player's right), the four side keys, 1 the topmost, and
 // the right pinky's (G♯, F under it). The A key on the front, above left 1; the thumb's hole and register key,
-// behind, drawn on the left at the top. Filled is pressed.
+// behind, drawn on the left at the top; the bass clarinet's right thumb keys (low E♭, D, C♯ and C), behind too,
+// on the right by right 1 and 2. Filled is pressed; a half-holed left 1 half filled.
 import type { OehlerFingering, OehlerKey } from "./notation";
 import { clarinetFrame, FAR, NEAR, ROW } from "../clarinet/diagram";
 
-export function oehlerDiagram(f: OehlerFingering, label: string): SVGSVGElement {
+export function oehlerDiagram(f: OehlerFingering, label: string, bass: boolean): SVGSVGElement {
   const on = (k: OehlerKey) => f.keys.includes(k);
   const { svg, sliver, pill } = clarinetFrame(label, 310, f.left, f.right, on);
   // The left hand's own: the slivers, the pinky's keys and levers.
@@ -25,5 +26,11 @@ export function oehlerDiagram(f: OehlerFingering, label: string): SVGSVGElement 
   sliver("sliver-b-flat", 248, on("Bb"));
   pill("right-g-sharp", NEAR.left, 274, 22, "G♯", on("rG#"));
   pill("right-f", NEAR.left, 274 + ROW, 22, "F", on("rF"));
+  if (bass) {
+    pill("low-e-flat", NEAR.right, 186, 22, "E♭", on("lowEb"));
+    pill("low-d", NEAR.right, 186 + ROW, 18, "D", on("lowD"));
+    pill("low-c-sharp", NEAR.right, 186 + 2 * ROW, 22, "C♯", on("lowC#"));
+    pill("low-c", NEAR.right, 186 + 3 * ROW, 18, "C", on("lowC"));
+  }
   return svg;
 }

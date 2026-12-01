@@ -1,11 +1,16 @@
 // Every note of the saxophone below the altissimo, written A3 (the baritone's low A) or B♭3 to F♯6: the
-// same for soprano, alto, tenor and baritone, which are fingered alike. Each note's first fingering is the
+// same for soprano, alto, tenor and baritone, which are fingered alike, and the sopranino, C soprano, mezzo-soprano
+// and C melody, but for F♯6: their range ends at F6 (Wikipedia's "Sopranino saxophone", "Mezzo-soprano
+// saxophone" and "C melody saxophone"; the C soprano, a 1920s one like the C melody, taken as it). Each note's first fingering is the
 // standard one; the rest are alternatives, for an easier passage, tuning or tone. From The Woodwind Fingering
 // Guide's saxophone pages (wfg.woodwind.org/sax/sax_bas_1.html, _2; sax_alt_1.html, _2, _4), its comments
 // adapted: a choice of its alternatives, one or a few for each purpose. Left out: the altissimo above F♯6,
 // whose fingerings differ from one saxophone to another. (The notation: notations/sax.)
 import { parseSax, type SaxFingering } from "../../notations/sax/notation";
 import { rows, type Register } from "../types";
+import type { InstrumentId } from "../instrument";
+
+const TO_F_SHARP: InstrumentId[] = ["soprano-sax", "alto-sax", "tenor-sax", "baritone-sax"]; // (not the sopranino, C soprano, mezzo-soprano or C melody)
 
 export const SAX: Register<SaxFingering>[] = [
   {
@@ -51,13 +56,13 @@ export const SAX: Register<SaxFingering>[] = [
   },
   {
     id: "high", name: "High register", nav: "High",
-    about: "The palm keys (left hand) and the side keys (right hand) add D to F, then F♯ with the high F♯ key. Above it is the altissimo, left out here: its fingerings differ from one saxophone to another.",
+    about: "The palm keys (left hand) and the side keys (right hand) add D to F, then F♯ with the high F♯ key (not on the sopranino, C soprano, mezzo-soprano or C melody: their range ends at F). Above it is the altissimo, left out here: its fingerings differ from one saxophone to another.",
     notes: rows(parseSax, [
       ["D6", ["T pD --- | ---", "The palm D key, with the side of left 1."], ["T pEb -2- | ---", "Next to C."]],
       ["D#6", "T pD pEb --- | ---", ["T pEb --- | ---", "Lower in pitch."]],
       ["E6", ["T pD pEb --- | sE ---", "Two palm keys, and the side E key with the side of right 1."], ["T pEb --- | sE ---", "Lower in pitch."], ["T fF -23 | ---", "The front F key: in fast passages with C and C♯."]],
       ["F6", "T pD pEb pF --- | sE ---", ["T fF -2- | ---", "The front F key: next to C."]],
-      ["F#6", ["T pD pEb pF --- | sE hiF# ---", "The high F♯ key, on most saxophones made today."], ["T 12- | hiF# ---", "In tune, easy to start, good in fast passages."], ["T fF -2- G# | sBb ---", "For a saxophone without a high F♯ key. Steady from mp up on tenor and baritone, from mf on alto."]],
+      ["F#6", ["T pD pEb pF --- | sE hiF# ---", "The high F♯ key, on most saxophones made today.", TO_F_SHARP], ["T 12- | hiF# ---", "In tune, easy to start, good in fast passages.", TO_F_SHARP], ["T fF -2- G# | sBb ---", "For a saxophone without a high F♯ key. Steady from mp up on tenor and baritone, from mf on alto.", TO_F_SHARP]],
     ]),
   },
 ];

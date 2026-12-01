@@ -3,7 +3,7 @@
 //   thumb  B (the B key), Bb (the B♭ lever) or - (off)
 //   then   the left hand's fingers 1 2 3 (index, middle, ring), - for one up; then G# (the left pinky's key)
 //   |      then the right hand's 1 2 3 the same way; then any of the keys below, once each, in any order:
-//          Eb (the right pinky's E♭ key); on a flute's foot joint, lowC# and lowC (the pinky's rollers), lowB
+//          Eb (the right pinky's E♭ key); on a flute's foot joint, lowC# (the plate) and lowC (the adjacent roller), lowB
 //          (a B foot's low B key) and giz (a B foot's gizmo, for top C); trD (the D trill key, between right
 //          1 and 2), trD# (the D♯ trill key, between right 2 and 3) and side (the side B♭ lever, by right 1)
 // e.g. "B 123 G# | --- Eb": the B thumb key, all three left fingers, the G♯ key, and the E♭ key.
@@ -75,9 +75,10 @@ export const FLUTE_NOTATION: Notation<FluteFingering> = {
   keyLabel: (options) => "The keys: the thumb's B-flat lever and B key; left 1, 2 and 3; the G-sharp key; right 1, 2 and 3, the side B-flat lever by right 1 and the D and D-sharp trill keys between them; the E-flat key"
     + (options.foot ? "; the foot joint's low C-sharp, C and B keys and the gizmo" : ""),
   reading: ({ name, options }) => [
-    `The drawing is the ${name} as it is, every key named where it is: the embouchure hole (where you blow) in its head joint, the left hand's keys nearer it, the right's further out. The diagram has the same keys simplified, in a row, seen from above as you play: the embouchure hole on the left.`,
+    `The drawing shows ${options.drawnAs ?? `the ${name}`}. Find the embouchure hole (where you blow) on the head joint. The left hand plays the keys nearest it and the right hand plays farther down the tube. The simplified diagram shows the view from above as you play, with the embouchure hole on the left.`,
     "<b>Filled is pressed, outlined is up.</b> The numbers are your fingers: 1 the index, 2 the middle, 3 the ring finger.",
-    `Above the body, the left pinky's <b>G♯</b>. Below it, the keys on your side of the instrument: the thumb's two (use <b>B</b>; a few fingerings ask for the <b>B♭</b> lever), the right hand's side lever and trill keys, and the right pinky's <b>E♭</b>${options.foot ? ", with the foot joint's rollers for low <b>C♯</b> and <b>C</b>" : ""}.`,
+    `Above the body, the left pinky's <b>G♯</b>. Below it, the keys on your side of the instrument: the left thumb keys, the right hand's side lever and trill keys, and the right pinky's <b>E♭</b>${options.foot ? ", with the foot joint's plate for low <b>C♯</b> and the adjacent roller for low <b>C</b>" : ""}.`,
+    "The back view shows where your left thumb goes. Hold the head joint up to match it. Use the longer <b>B</b> touch for most notes. When a fingering calls for thumb <b>B♭</b>, move to the rounded touch just above it.",
     ...(options.foot ? ["The foot joint's <b>B</b> key and <b>giz</b>mo are a B foot's: on a C foot, use the fingerings without them."] : []),
     "The dashed <b>D</b> and <b>D♯</b> are the trill keys' touches, between your right-hand fingers, pressed with whichever finger is free. The <b>side</b> B♭ lever, by right 1, is pressed with the side of that finger. Only a few notes use these.",
     `Open-hole and closed-hole ${name}s are fingered alike.`,

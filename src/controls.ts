@@ -102,6 +102,11 @@ export function picker(): HTMLElement[] {
       b.setAttribute("aria-pressed", String(shown.system === names[n]));
     });
     if (held) kinds.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+    // (a row scrolled sideways, on a phone: the kind shown brought into it)
+    requestAnimationFrame(() => {
+      const on = kinds.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (on && kinds.scrollWidth > kinds.clientWidth) kinds.scrollLeft += on.getBoundingClientRect().left - kinds.getBoundingClientRect().left - (kinds.clientWidth - on.offsetWidth) / 2;
+    });
   });
   return fields;
 }

@@ -10,6 +10,7 @@ import cornet from "./cornet";
 import euphonium from "./euphonium";
 import flugelhorn from "./flugelhorn";
 import flute from "./flute";
+import germanBassClarinet from "./german-bass-clarinet";
 import germanClarinet from "./german-clarinet";
 import mellophone from "./mellophone";
 import piccolo from "./piccolo";
@@ -19,6 +20,6 @@ import tenorHorn from "./tenor-horn";
 import tenorSax from "./tenor-sax";
 import trumpet from "./trumpet";
 
-export type ArtId = "alto-sax" | "baritone-horn" | "baritone-sax" | "bass-clarinet" | "clarinet" | "cornet" | "euphonium" | "flugelhorn" | "flute" | "german-clarinet" | "mellophone" | "piccolo" | "piccolo-trumpet" | "soprano-sax" | "tenor-horn" | "tenor-sax" | "trumpet";
+export type ArtId = "alto-sax" | "baritone-horn" | "baritone-sax" | "bass-clarinet" | "clarinet" | "cornet" | "euphonium" | "flugelhorn" | "flute" | "german-bass-clarinet" | "german-clarinet" | "mellophone" | "piccolo" | "piccolo-trumpet" | "soprano-sax" | "tenor-horn" | "tenor-sax" | "trumpet";
 
-export const ART: Record<ArtId, Art> = { "alto-sax": altoSax, "baritone-horn": baritoneHorn, "baritone-sax": baritoneSax, "bass-clarinet": bassClarinet, "clarinet": clarinet, "cornet": cornet, "euphonium": euphonium, "flugelhorn": flugelhorn, "flute": flute, "german-clarinet": germanClarinet, "mellophone": mellophone, "piccolo": piccolo, "piccolo-trumpet": piccoloTrumpet, "soprano-sax": sopranoSax, "tenor-horn": tenorHorn, "tenor-sax": tenorSax, "trumpet": trumpet };
+export const ART: Record<ArtId, Art> = { "alto-sax": altoSax, "baritone-horn": baritoneHorn, "baritone-sax": baritoneSax, "bass-clarinet": bassClarinet, "clarinet": clarinet, "cornet": cornet, "euphonium": euphonium, "flugelhorn": flugelhorn, "flute": flute, "german-bass-clarinet": germanBassClarinet, "german-clarinet": germanClarinet, "mellophone": mellophone, "piccolo": piccolo, "piccolo-trumpet": piccoloTrumpet, "soprano-sax": sopranoSax, "tenor-horn": tenorHorn, "tenor-sax": tenorSax, "trumpet": trumpet };

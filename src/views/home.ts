@@ -85,10 +85,23 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
     const scale = h("div", { className: "ranges-part scale-part", ariaHidden: "true" },
       h("p", { className: "ranges-label" }, "Pitch"),
       h("div", { className: "range-plot scale" }, ...octaves.map((o) => h("span", { className: "scale-mark", style: `--at: ${o.at}` }, h("b", {}, said(o.pitch)), ` ${Math.round(hertz(o.pitch))} Hz`))));
-    const column = (x: (typeof all)[number]) => h("li", {}, link(x.i, "range-of", `${cap(x.i.name)}: it sounds ${x.from} – ${x.to}, ${x.hz[0]}–${x.hz[1]} Hz`,
-      h("span", { className: "range-picture" }, x.i.sketch(true)),
-      bar(x.low, x.high, cap(x.i.name), [x.from, x.to])));
-    const groups = VOICES.map((v) => ({ v, of: all.filter((x) => x.i.voice === v.id).sort((a, b) => downward(a.i, b.i)) })).filter((g) => g.of.length)
+    // A column an instrument's; or the same instrument's in each key system, where its range is the same in each (the
+    // Boehm and German B♭ clarinets): their drawings one over the other, each opening its own, and one bar, named
+    // without the system, opening the first.
+    type Entry = (typeof all)[number];
+    const column = (xs: Entry[]) => {
+      const [x] = xs, name = cap(xs.length > 1 && x.i.system ? x.i.name.replace(`${x.i.system}-system `, "") : x.i.name), said = `${name}: it sounds ${x.from} – ${x.to}, ${x.hz[0]}–${x.hz[1]} Hz`;
+      if (xs.length === 1) return h("li", {}, link(x.i, "range-of", said, h("span", { className: "range-picture" }, x.i.sketch(true)), bar(x.low, x.high, name, [x.from, x.to])));
+      return h("li", {},
+        h("span", { className: "range-picture stacked" }, ...xs.map((y) => link(y.i, "range-pick", cap(y.i.name), h("span", {}, y.i.sketch(true))))),
+        link(x.i, "range-of", said, bar(x.low, x.high, name, [x.from, x.to])));
+    };
+    const merged = (xs: Entry[]) => xs.reduce<Entry[][]>((cols, x) => {
+      const same = cols.find(([y]) => y.i.group === x.i.group && y.i.kind === x.i.kind && y.low === x.low && y.high === x.high);
+      if (same) same.push(x); else cols.push([x]);
+      return cols;
+    }, []);
+    const groups = VOICES.map((v) => ({ v, of: merged(all.filter((x) => x.i.voice === v.id).sort((a, b) => downward(a.i, b.i))) })).filter((g) => g.of.length)
       .map((g) => h("li", { className: "ranges-part", style: `flex-grow: ${g.of.length}`, dataset: { voice: g.v.id } },
         h("h3", { className: "ranges-label" }, g.v.name),
         h("ul", { className: "range-columns" }, ...g.of.map(column))));
