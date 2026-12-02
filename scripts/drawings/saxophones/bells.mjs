@@ -31,6 +31,8 @@ export function bellMouth(lip, model) {
     return [
       metal(cup(...lip),"bar",.56), ["finish",cup(x,y-.7,rx-1.1,ry-1.1,angle)[1],"flare"],
       reflections.baritone.map(([curve,opacity])=>wash(local(curve),opacity)),
+      // The near rolled bead catches a sliver of light along the lower arc.
+      ["shape",local("M-91 35C-74 74 -44 95 -9 97C24 100 59 83 80 60L77 64C55 86 23 101 -9 99C-46 97 -74 77 -91 35Z"),.12],
     ];
   }
   const r=reflections[model], opening=local(r.opening);
