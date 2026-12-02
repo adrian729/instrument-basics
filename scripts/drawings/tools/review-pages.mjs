@@ -57,11 +57,13 @@ function navigation(current) {
 function frontPanel(d, box, label, suffix) {
   const [x,y,w,h] = box;
   const height = d.beforeHeights?.[suffix] ?? d.h;
+  const margin = suffix === "revised.svg" ? (d.plateMargin ?? 0) : 0;
+  const origin = margin ? ` x="${-margin}" y="${-margin}"` : "";
   // The inner viewport clips exactly to the chosen photo rectangle even
   // when the outer viewport is letterboxed to fit a short screen.
   return `<figure><figcaption>${label}</figcaption>
   <svg class="plate" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
-    <svg width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}" overflow="hidden"><image href="${asset(d,suffix)}" width="${d.w}" height="${height}"/></svg>
+    <svg width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}" overflow="hidden"><image href="${asset(d,suffix)}"${origin} width="${d.w+2*margin}" height="${height+2*margin}"/></svg>
   </svg>
 </figure>`;
 }
@@ -92,6 +94,7 @@ function rear(d) {
 }
 
 function drawing(d) {
+  const m = d.plateMargin ?? 0;
   const source = "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(d.photo.replaceAll(" ", "_"));
   return document(d.label + " · Drawing review", `<div class="layout">
   <a class="skip" href="#drawing">Skip to drawing</a>
@@ -104,7 +107,7 @@ function drawing(d) {
       <p class="variants">${text(d.variants)}</p>
       <a class="live" href="../../?instrument=${d.route ?? d.id}&amp;view=instrument#legend">Open with fingerings ↗</a>
     </header>
-    ${comparison(d, "Whole instrument", [0,0,d.w,d.h], "", d.baseline, true)}
+    ${comparison(d, "Whole instrument", [-m,-m,d.w+2*m,d.h+2*m], "", d.baseline, true)}
     ${d.details.map(detail => comparison(d, ...detail)).join("\n    ")}
     ${d.group === "Saxophones" ? rear(d) : ""}
     <footer><p>Front photograph by ${d.id === "baritone-sax" ? "Amati Kraslice" : "Yamaha Corporation"}. Photograph and adapted drawings under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>

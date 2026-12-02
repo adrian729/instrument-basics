@@ -354,19 +354,23 @@ export function nearest(d, [x, y]) {
 // faces (deg: out of the tube) and its size (how far it stands off, how wide); `lever` the lever's line, from
 // the cup to its tip; `pivot` the screw; `on` the tube it's on (its centre line and width there), for the post.
 // `size`: the post's and the screw's, to the photo's (1: a trumpet's photo at 1400 pixels).
-export function waterKey({ cup: [cx, cy, deg, tall = 15, wide = 22], lever, widths = [[0, 5], [0.42, 8.5], [0.6, 7], [1, 2.6]], pivot: [px, py], on: [d, width], size = 1 }) {
+export function waterKey({ cup: [cx, cy, deg, tall = 15, wide = 22], lever, widths = [[0, 5], [0.42, 8.5], [0.6, 7], [1, 2.6]], pivot: [px, py], on: [d, width], size = 1, housing }) {
   const n = nearest(d, [px, py]), l = Math.hypot(px - n.x, py - n.y), ux = (px - n.x) / l, uy = (py - n.y) / l;
   // The cork meets the nipple first. The metal cup folds around its outer
   // edge; the lever seats on the back of the cup.
   const profile = (d, weight) => shape(turned(d, deg, [cx, cy]), weight);
   const local = (normal, across) => P(cx + normal * tall, cy + across * wide);
   const cork = profile(`M${local(-.5,-.35)}Q${local(-.60,0)} ${local(-.5,.35)}L${local(.12,.42)}L${local(.12,-.42)}Z`,.46);
+  // A projecting drain nipple bridges the gap between the crook and the cork.
+  const nipple = housing ? profile(`M${local(-1.32,-.54)}Q${local(-1.13,0)} ${local(-1.27,.55)}L${local(-.88,.43)}Q${local(-.66,.35)} ${local(-.43,.34)}L${local(-.41,-.35)}Q${local(-.84,-.36)} ${local(-1.04,-.47)}Z`,.39) : null;
   const shell = profile(`M${local(-.03,-.47)}Q${local(.02,0)} ${local(-.03,.47)}L${local(.35,.47)}Q${local(.64,.36)} ${local(.59,0)}Q${local(.64,-.36)} ${local(.35,-.47)}Z`,.58);
   const screw = oval(px, py, 4.6 * size);
   return [
-    ferrule([n.x + ux * (width / 2 - 1), n.y + uy * (width / 2 - 1)], [px, py], 7.5 * size),
+    ...(housing ? [] : [ferrule([n.x + ux * (width / 2 - 1), n.y + uy * (width / 2 - 1)], [px, py], 7.5 * size)]),
+    ...(nipple ? [nipple, ["finish",nipple[1],"bearing"]] : []),
     taper(lever, widths), ribbon(lever, widths, .12, .74, .36),
     cork, ["shade",cork[1],.60], shell, ["shade",shell[1],.19],
+    ...(housing ?? []),
     shape(screw[1], .58), ["shade",screw[1],.18],
     line(`M${P(px-2.8*size,py+1.4*size)}L${P(px+2.8*size,py-1.4*size)}`,.33),
   ];

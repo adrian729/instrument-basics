@@ -13,7 +13,8 @@ try {
   const known = drawings.map(d => d.id);
   for (const id of process.argv.length > 2 ? process.argv.slice(2) : known) {
     if (!known.includes(id)) throw Error("Unknown drawing: " + id);
-    const images = await page.evaluate(async id => {
+    const margin = drawings.find(d=>d.id===id).plateMargin ?? 0;
+    const images = await page.evaluate(async ({id,margin}) => {
       const { drawArt } = await import("/src/notations/art.ts");
       const { default: art } = await import("/src/notations/art/" + id + ".ts");
       const drawing = drawArt(art, "");
@@ -43,7 +44,7 @@ try {
       }
       const front = drawing.querySelector(".art").cloneNode(true);
       front.removeAttribute("transform");
-      const images = { revised: plate([0, 0, art.width, art.height], [front]) };
+      const images = { revised: plate([-margin, -margin, art.width+2*margin, art.height+2*margin], [front]) };
       const lens = drawing.querySelector('g[clip-path]:has(.touch)');
       if (lens) {
         const ground = lens.previousElementSibling;
@@ -65,7 +66,7 @@ try {
           ".touch-target{display:none}.inset-ground,.touch{fill:#fafaf7}.inset-edge{fill:none;stroke:#1d1d1b;stroke-width:.7}.touch{stroke:#1d1d1b}.touch-bevel{fill:currentColor;opacity:.21}");
       }
       return images;
-    }, id);
+    }, {id,margin});
     for (const [view, svg] of Object.entries(images)) await writeFile(new URL("assets/" + id + "-" + view + ".svg", review), svg);
   }
 } finally {
