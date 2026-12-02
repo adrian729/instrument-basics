@@ -1,23 +1,29 @@
-// The baritone sax: Amati Kraslice's (a low A model), from its maker's photo (Wikimedia Commons, CC BY-SA 4.0),
-// 1068 by 2000 here: the photo at 1280 by 2020 scaled by 1.0198, then moved by -75.9, -38.95 (the instrument
-// alone). The photo is small for this drawing (a pixel of it is a pixel here), so parts are placed to a pixel or
-// two, not finer.
+// Amati Kraslice low-A baritone. Coordinates register the full-resolution front
+// photograph to a 1068 × 2000 view. The ABS 62 side and rear views clarify
+// the upper return, bell guards and the two separate rear thumb levers.
 // Seen from the front (the side the pearls are on), the bell behind the body and to its right, its mouth turned
 // up and a little toward the viewer. alto-sax.mjs has the saxophone's anatomy at length; what differs here:
 //   - The neck comes in from the left, turns down into a clamp, and the tube goes on down into a first small bow
 //     that turns back under the keywork; from there it rises behind and comes over the top (the top bow, seen
 //     here end on: the dome at the very top) into the body. So the body starts wide, and tapers little.
 //   - The bell rises the whole height of the body, right of it; four big keys on its left side face the viewer,
-//     each under a round guard seen at a slant (a wheel with the felt's boss in its middle), its cup behind,
-//     two struts from the cup's hinge and end to a diamond-shaped foot on the bell.
+//     each under a round guard seen at a slant (a wheel with the felt's boss in its middle), its cup behind.
+//     Each guard folds round the cup into a tongue secured to a diamond-shaped foot on the bell.
 //   - One long rod runs down the far left, from a post at the top to the bow: the side keys hang on it.
 //   - The two F sharp touches are oval pearls; the right pinky's two touches make one plate, two rollers across.
-//   - The left thumb has two keys behind: the octave key and, under it, low A (both dashed).
+//   - The left thumb has two keys behind: the octave key and, under it, low A (both in the rear view).
 //
-// Not drawn: posts, springs, screws and the small link arms between keys; the keys on the top bow; the brace
-// between the body and the bell; the engraving. At the page's size (0.29) anything under 6 or 7 pixels here is
-// thinner than the outline.
-import { between, cup, line, loop, oval, pearl, rect, ring, rod, roller, rounded, run, spike, taper, through, tube } from "./lib.mjs";
+// The thumb controls have their own rear view. Fine engraving and needle springs are omitted.
+import { ball, ebonite, hinge, keyArm, keyRoller, lever, metal, mountedPost as pillar, postStem, shaft, adjuster, bowFerrule, button, pad, pierced, toned, wash } from "./saxophones/surfaces.mjs";
+import { body as bodyReflections } from "./saxophones/reflections/baritone.mjs";
+import {
+  bendLight, sidePadLight, braceLight, tubeLight, neckLight, ventLight,
+  ligatureLight, stopLight, rodLight, cupLight, palmLight, pearlArmLight,
+  tableLight, rimLight, stackLight, sideLight, pinkyLight, guardLight, bowLight,
+} from "./saxophones/reflections/baritone-keywork.mjs";
+import { bellMouth } from "./saxophones/bells.mjs";
+import { rearThumb } from "./saxophones/thumb.mjs";
+import { P, between, cup, line, loop, polished, rect, rounded, run, shape, taper, through } from "./lib.mjs";
 
 // The body's two edges (measured where the keywork leaves them bare). Its right edge is a cone's; above the first
 // big cup the tube that rises behind shows to the right of it, as far as the top bow.
@@ -25,153 +31,419 @@ const L = (y) => 527 - 0.00856 * (y - 140), R = (y) => 613 + 0.0328 * (y - 440);
 
 // ---- The tube: the top bow's dome, the body, the bow, the bell (one outline); the bands, the bow's guard ----
 const tubeShape = ["shape", `${run(
-  through([[527, 140], [528, 100], [532, 70], [545, 45], [565, 31], [585, 24], [605, 29], [625, 40], [640, 56], [646, 90], [646.5, 140]]),
+  through([[527, 140], [531.8, 100], [535.4, 83], [540.8, 62], [547.4, 46], [565, 31], [585, 24], [605, 29], [625, 40], [640, 56], [646, 90], [646.5, 140]]),
   `M646.500 330Q646 372 614 384L${R(440)} 440L${R(1600)} 1600L652 1650L664 1668`,
   through([[664, 1668], [676, 1650], [673.5, 1600], [674, 1500], [676, 1300], [678, 1100], [677, 900], [676, 800], [676, 700], [680, 640], [688, 580], [696, 540], [705.5, 500], [717.5, 460], [730.5, 420], [737, 407]]),
-  "M965 514",
-  through([[965, 514], [958, 520], [943, 540], [924, 580], [907.5, 620], [888.5, 700], [877.5, 800], [869, 900], [866.5, 1000], [862.5, 1100], [859.5, 1200], [854, 1300], [849.5, 1400], [845, 1500], [843.5, 1600], [840, 1640], [837.5, 1680], [835.5, 1720], [833.5, 1760], [830, 1800], [824, 1840], [809, 1880], [784.5, 1920], [745, 1950], [700, 1960], [640, 1958], [600, 1945], [566, 1900], [556.5, 1880], [536, 1840], [523.5, 1800], [516, 1760], [512, 1690], [510.5, 1645]]),
+  "M975.7 506.5Q965.1 507 958.2 517",
+  through([[958.2, 517], [951.7, 525.8], [943, 540], [924, 580], [907.5, 620], [888.5, 700], [877.5, 800], [869, 900], [866.5, 1000], [862.5, 1100], [859.5, 1200], [854, 1300], [849.5, 1400], [845, 1500], [843.5, 1600], [840, 1640], [837.5, 1680], [835.5, 1720], [833.5, 1760], [830, 1800], [824, 1840], [809, 1880], [784.5, 1920], [745, 1950], [700, 1960], [640, 1958], [600, 1945], [566, 1900], [556.5, 1880], [536, 1840], [523.5, 1800], [516, 1760], [512, 1690], [510.5, 1645]]),
   `M${L(1600)} 1600L527 140`,
 )}Z`];
 const tubeParts = [
-  tubeShape,
-  line(`M${R(130)} 130L${R(384)} 384`, 0.6),
-  line("M511 1648Q580 1660 652 1650", 0.6), line("M512 1689Q585 1702 660 1690", 0.6),
-  line("M675 1604Q760 1622 843 1600", 0.6), line("M678 1650Q760 1668 840 1642", 0.6),
-  line(through([[832, 1790], [822, 1840], [800, 1890], [765, 1930], [720, 1950], [680, 1955]]), 0.6),
+  polished(tubeShape, bodyReflections, [.14,.18,.40]), ["finish",tubeShape[1],"flare"],
+  // The return tube and the descending cone are distinct at the crown.
+  wash("M616 137Q623 144 625 175L626 326L616 365L609 378Q616 327 613 270Z",.22),
+  metal(shape("M532.1 120.8Q557.9 113.8 585.2 115.3Q602.7 115.3 615.7 119.6L615.5 134.2Q596 128.9 577.5 128.7Q552.2 128.1 531.9 134.3Z"),"bar",.32),
+  wash("M536.5 130.3Q574.2 119.6 608.9 129L612.9 130.4L613.1 132.4Q571.8 123.6 536 132.4Z",.31),
+  // The rounded crown has a pressed strap crossing its top. Its
+  // near edge disappears behind the upper vent.
+  metal(shape("M558.5 64.5Q565.8 50.8 576.4 37.2Q580.8 31.7 581.5 28.1Q584.3 21.3 589.4 22.1Q602.7 24.7 608.8 32.2Q604.3 33.5 600.7 38.6Q594.7 44.9 587.6 56.9L573.4 76.6Q569.6 80.4 566.7 78.9Q561.9 75.8 558.5 64.5Z"),"guard",.32),
+  bowFerrule(510.8,653,1643.5,1642.5,10,40,true),
+  bowFerrule(674.3,842,1599,1594,12,42.5,true),
+  // The wear strip stands proud of the bow. Its upper tip tapers out on
+  // the bell side and its rolled lower lip turns away under the guard.
+  metal(shape("M823.5 1774.2Q826 1776 823.5 1785.6C815.1 1820 810.7 1858.7 791.2 1894.4C767.7 1937.6 732 1958.8 685.5 1958.7Q664.5 1958.4 645.6 1952.6L644.2 1945.2Q694.6 1953.2 728.4 1933.4C772.6 1908.4 792.6 1851.1 806.7 1812.7Q820 1773.1 823.5 1774.2Z"),"guard",.45),
+  wash("M817 1795.5C804 1842.8 791 1890.8 762.1 1919.3Q719.1 1961 658 1953.4Q722 1966.3 768.8 1919.5Q799.3 1887.5 817 1795.5Z",.32),
+
 ];
 
 // ---- The neck, its cork, the clamp; the first bow under it (behind the body's keywork) ----
-const firstBow = [["shape", `${through([[451, 300], [455, 330], [462, 360], [472, 390], [489, 420], [505, 432], [524, 436]])}L524 300Z`]];
+const firstBow = [
+  metal(between([[451,294],[454,328],[462,358],[473,386],[489,409],[508,425],[530,436]],
+    [[498,294],[499,318],[502,343],[510,363],[521,376],[534,383],[544,387]]),"shaft",.65),
+  wash("M459 298Q460 370 501 409L522 423L528 430Q470 406 456 340Z",.32),
+  wash("M481 302Q477 351 507 385L531 403L535 412Q486 388 476 335Z",.22),
+];
 const neck = [
-  between(
-    [[298, 141], [310, 145], [340, 147], [370, 149.5], [400, 152.5], [420, 156.5], [440, 162], [460, 173.5], [480, 192.5], [492, 210], [497, 225], [501.5, 260], [503, 300]],
-    [[298, 174.5], [310, 174.5], [340, 179.5], [370, 186.5], [400, 194.5], [420, 201], [435, 210], [444, 219], [450, 232], [453, 260], [451, 300]],
-  ),
-  ["shape", "M250 131.500L298 141L298 174.500L250 172.500Z"],
-  rect(446, 266, 506, 300, 3), tube("M438 281H447", 7), oval(436, 281, 8.5),
+  metal(between(
+    [[290.4, 140.4], [310, 145], [340, 147], [370, 149.5], [400, 152.5], [420, 156.5], [440, 162], [460, 173.5], [480, 192.5], [492, 210], [497, 225], [501.5, 260], [503, 300]],
+    [[290.4, 173.3], [310, 174.5], [340, 179.5], [370, 186.5], [400, 194.5], [420, 201], [435, 210], [444, 219], [450, 232], [453, 260], [451, 300]],
+  ),"shaft",.65),
+  // The exposed neck cork ends on an oblique, rounded shoulder.
+  toned(shape("M244.4 131.1Q253.7 134 259 137.3L297.5 141.1Q294.6 149.4 294.2 159.6Q293.9 170.4 297.8 174.8L290.8 175.4L253.1 170.2L245 172.4Q237.9 158.3 244.4 131.1Z",.37),.29),
+  wash("M251 158Q270.1 164.2 294.5 164.2Q294.4 171.2 297.6 174.6L255 169.9Q250 166.8 251 158Z",.18),
+  metal(shape("M450.4 253Q471 258.1 499.8 249.1L502.2 295.1Q474.6 306 450.9 296.9Z"),"shaft"),
+  metal(shape("M450.8 260.5Q470.6 263 499.8 254.4L500.1 258.2Q477.5 266.9 451.2 264.2Z"),"bar",.32),
+  metal(shape("M438 269.7Q445.1 272.1 451 267.4L452.7 281.1Q465.9 286.1 495.2 277.6L498.1 288Q474.5 299 449.4 291.3L444.4 285.3L435.5 281.6Z"),"guard"),
+  metal(shape("M429.7 265.8Q431.1 263.6 435.6 264L442.2 267.3Q445.1 272.7 441.2 279.3L435.6 284.4Q431 283.8 430.4 280.5Z"),"bearing",.35),
+  wash("M299 152Q397 160 442 181Q485 201 486 262L472 263Q473 218 441 197Q399 177 298 165Z", .29),
+
 ];
 
 const mouthpiece = [
-  ["shape", `${run(
-    through([[22, 139.5], [60, 130.5], [90, 124.5], [104, 119], [110, 113.5], [130, 111], [150, 112.5], [165, 114.5], [172, 116], [185, 120.5], [200, 125], [230, 129], [250, 131.5]]),
-    "M250 172.500",
-    through([[250, 172.5], [230, 173], [200, 170], [185, 171], [172, 174], [165, 176], [150, 172], [130, 169], [112, 166], [90, 160], [60, 152], [22, 142.5]]),
-  )}Z`],
-  cup(116, 178, 8.5, 7.5), cup(153, 187, 12, 8.5),
-  rounded([[104, 120], [110, 113], [165, 114.5], [171, 118], [169, 150], [166, 176], [150, 172], [112, 166], [105, 150]], 4),
-  line(rounded([[118, 122], [150, 124], [148, 160], [124, 156], [117, 146]], 5)[1], 0.6),
+  ebonite(shape("M21.9 139.2Q48.1 132.9 72.6 128.7Q93.2 125 105.7 119L126.6 114.2L169.4 115.1Q177.9 116.1 183.5 117Q188.9 117.4 193.1 122Q198 126.8 207.1 127.6L247.4 132.4Q251.2 132.7 253.8 136.5Q247.6 140.4 246.8 152.9Q245.7 164.2 250.5 169.5Q247.3 175.1 242.6 174.7L200.7 169.8Q193.4 169 188.1 172.3Q181.7 176.1 170.5 177.1L108 162.8Q69.1 153.8 24 143.3Q20.2 142.1 21.9 139.2Z")),
+  wash("M183.1 119.4Q183.1 127.2 190.4 132.8L247.1 138.9Q240.6 145.8 241.2 157.2L187 152.5Q177.4 145.7 176.8 132Z",.38),
+  // The reed lies on the underside of the beak. Only an edge and the
+  // thicker heel beyond the rear hoop are exposed in this projection.
+  toned(shape("M22.4 141.3Q59.8 149.9 106.9 159.6L169.7 171.5L180.3 172Q177.6 175.8 173.3 176.8L110.1 165Q65.6 154.6 24.7 143.4Z",.28),.24),
+  // Both screw heads sit below the split band. Their wings face the
+  // camera at a shallow angle; the blank between the hoops is the shank.
+  ...[[106.1,165],[144.2,174.8]].map(([x,y])=>[
+    metal(loop([[x+2,y-4],[x+12,y-2],[x+14,y+3],[x+11,y+8],[x+3,y+6]]),"bar",.35),
+    metal(loop([[x+1,y+1],[x+7,y-1],[x+10,y+2],[x+17,y+5],[x+17,y+11],[x+14,y+13],[x+8,y+10],[x-3,y+11],[x-4,y+9],[x-2,y+5]]),"bearing",.36),
+    wash(through([[x+3,y+9],[x+8,y+3],[x+12,y+4],[x+14,y+11]])+"Z",.34),
+  ]),
+  pierced([[102.7,120.8],[108.1,112.3],[116.7,110.5],[133.2,112],[143.2,113],[162.3,113.1],[169.7,115.5],[167,123.4],[163.1,137.9],[162.7,154.6],[164.6,168.3],[168.5,175],[162.3,179.1],[148.4,176.8],[143.4,170.1],[123.9,166.4],[116.3,162.6],[111.3,167.2],[104.2,166],[102.1,156],[101.8,139.5]],[
+    [[118.2,121.4],[130.4,124.5],[143.6,124.1],[147.3,123.4],[145.4,137.5],[145.1,151.8],[145.8,162.2],[141.2,166.4],[129.8,164.4],[120.7,160.8],[116.1,153],[115.7,139.2]],
+  ]),
+  wash("M107.1 117.7Q104 135.3 106.1 154.4L109 163.6L105.6 163.6Q100.9 144.3 104.1 127.7Z",.26),
+  wash("M153.5 115.4Q147.2 141.6 150.6 163.4Q151.9 170.2 154.7 173.6Q148.8 172.5 147.1 165.9Q144.3 142.6 149.4 120.8Z",.24),
 ];
 
 // ---- Down the far left: the long rod from its post at the top; the rods over the body's left ----
+// The return tube passes behind the main stack. The octave vents and their
+// sprung levers sit outside the upper bow, which remains visible between them.
+const upperBowKeys = [
+  // The two exposed ears straddle the return. The slot between the near ear
+  // and its hinge stays open; the curved seam across the tube is behind it.
+  pierced([[491,109],[501,107],[509,100],[518,95],[519,82],[524,69],[530,56],[530,48],[527,43],[527,39],[531,37],[538,39],[545,40],[553,38],[543,60],[537,74],[535,92],[537,105],[550,109],[549,114],[533,116],[520,115],[507,113],[490,115]], [
+    [[520.5,92],[521.5,82],[528,70],[537.7,58],[541,58.4],[538.5,72],[536.6,86],[534.4,93.8],[526,94.7]],
+  ]),
+  // The rocker rounds the front of the return before it reaches the
+  // upper vent. The narrow curved arm covers part of its near lip.
+  toned(cup(596,78,15.2,27.7,-29),.43),
+  metal(cup(598,75.2,15.7,26.8,-28),"cup",.43),
+  metal(shape("M613.9 52.4Q619.1 56.9 623.8 55.8L627.7 43.3Q629.2 39 632.6 40Q637.6 44.1 639.5 60.2Q639.9 69.8 635.7 81.7Q631.6 90.9 631.2 110.2L621.1 111.2L619.4 87.6Q619 64.9 613.9 52.4Z"),"guard",.44),
+  shaft([[623,111.1],[623,176.3],[625,296],[627.3,331.1]],6.8,[[623,120.8],[623,130],[625,297]]),
+  pillar(623.2,111.6,611.5,112,5.2),
+  metal(shape("M526.6 123.8Q544.7 125.1 552.2 119.6Q555.9 116.9 558.6 103.4C562.3 85.1 567.9 77.1 578.2 72Q589.1 66.3 608 66.2L611 69.7Q589.8 70.7 579.8 77Q569.7 83.3 565.9 103.3Q563.1 119 556.1 124.3Q547 130.4 527.3 131Z"),"bar",.40),
+  hinge(530.7,106.9,8.6,16.3),hinge(530.3,127.6,9.5,7.5),
+  shaft([[498.7,119],[498,151.6],[497.7,176.1]],1.6),
+  metal(shape("M492.6 174.8Q495.7 173.9 499.1 175.6L500.1 178.1Q497 179.3 492.7 178.4Z"),"bar",.31),
+  // The second vent lifts off a tilted chimney. The foot of the
+  // bearing remains behind the cup and the round pivot meets its face.
+  postStem(610.3,169.5,619,170.4,5.2),
+  toned(cup(588.8,173.7,11,16.2,9),.48),
+  metal(cup(591,171.9,10.4,15.5,8),"cup",.40),
+  metal(shape("M592.6 159.2Q596 157.7 599.4 160.7L599.5 169.3L607.8 168.1L611.5 170.7Q606.9 177.2 597.6 178.9L597.6 184.3L592.8 186.2Z"),"bar",.38),
+  metal(cup(610.6,167.4,6.6,9.2,8),"bearing",.36),
+  metal(shape("M605.1 119.9Q604.6 115.3 608 112.9L614.9 111.3L616 115.5L611.2 118Q610.3 129.4 611.1 139.1Q611.6 150.4 609.8 160.7L606.3 165.2L603.3 164.4Q607.3 141.7 605.1 119.9Z"),"bar",.34),
+  pillar(514.1,185.7,529.4,185.3,4.7),
+  shaft([[514.9,186.9],[515.1,202],[514.9,253],[514.4,290]],5.2,[[515,201.7],[514.9,253.4],[514.4,282.7]]),
+  hinge(515,188.4,8.3,7.7),
+  pillar(514.4,291,529.4,290.2,4.7),
+  metal(shape("M513.6 254.9Q521.5 253.7 529.3 250.6L530.4 255.2L518.3 260.4Q514.7 261 513 259Z"),"bar",.34),
+  // The pierced brace is visible beyond the long outboard rod at this angle.
+  pierced([[494,301],[506,304],[508,313],[518,309],[521,314],[522,342],[521,350],[525,357],[525,374],[520,380],[522,386],[513,381],[504,372],[499,357],[496,336]], [
+    [[500,327],[504,325],[509,326],[509,333],[506,337],[502,338],[500,334]],
+    [[514,356],[519,355],[523,358],[523,366],[519,369],[514,369],[513,365]],
+  ]),
+  pillar(518.8,314,530,311,3.8), hinge(518.1,346,5.9,6.1), ball(511.6,373.8,3.7),
+  pillar(544.4,245,562,247,5.9),
+  metal(shape("M543.1 224.7Q546.1 221.3 550 221.5L556.9 223.1L557.5 227.7L548.7 231.1L541.1 230Z"),"bearing",.35),
+  shaft([[548.3,227.8],[548.7,244.4],[549,257.6]],5.8,[[548.6,236.7]]),
+  hinge(549,248.3,8.7,5.7),
+
+];
+
+// The two windows in the bell brace let the light through between the tubes.
+const bellBrace = [
+  // The tall stay runs along the inner face of the flare. The outer
+  // windows lie between the central web and two arching straps.
+  pierced([[651,699],[665,696],[676.7,687.7],[678.4,667],[681.4,647.5],[684.1,645.2],[682.8,687.7],[681.8,732],[682.8,781],[683.5,840.3],[680.5,850.1],[677.4,850.7],[676.3,785.1],[674,775],[660.7,772.6],[650.6,768.3],[649.6,706]],[
+    [[655.1,709.8],[662.2,704.2],[673.2,698.3],[676.4,698.7],[676.1,710.6],[673.3,717.4],[664,721.3],[656.2,726.1],[654.4,722.9]],
+    [[654.5,749.8],[659.7,748.6],[669.9,753.3],[675.8,753.8],[676.5,764.7],[674.6,768.1],[662,763.7],[655.3,757.1]],
+    [[668.8,728.5],[672.4,725.7],[675.4,727],[674.8,731.8],[671.6,733.8],[669.1,732.9]],
+    [[669.4,740.1],[673,738.2],[675.4,740.2],[675.1,743.8],[672.2,745.7],[668.8,744]],
+  ]),
+];
+
+
+// Looking down the side in the Amati photo reveals two narrow, edge-on
+// cups in the gap between the long outboard shaft and the body rib.
+const sidePads = [
+  metal(["shape","M512 447L516 452Q510 487 509 518L508 540L507 580L507 611L501 616L502 567L501 545L504 523L505 478Z"],"shaft"),
+  wash("M507 478L507 525L505 548L505 609L502 613L502 551Z",.45),
+  metal(["shape","M507 684L513 682Q508 743 508 773L507 820Q507 826 502 827L500 826L502 760L501 718Z"],"shaft"),
+  toned(cup(512,441,6.4,31,5),.44), metal(cup(508.6,442.1,5.1,27.7,5),"cup",.43),
+  lever("M504 541Q514 536 528 540",4.4),
+  pillar(512,541,528,540,4.4), keyArm([525,609],[493,614],4.7),
+  toned(cup(513,664,6.5,28.8,4),.40), metal(cup(509.4,667,4.8,25.9,4),"cup",.43),
+  lever("M506 821Q506 826 497 827L490 827",4.7),
+  lever("M505 758L528 757",3.9), hinge(506,757,6.4,5.2),
+];
 const leftRods = [
-  tube("M497 112L528 118", 7), oval(493, 112, 6.5),
-  rod([[493, 118], [485, 1790]], 8),
-  rod([[533, 150], [524, 1100]], 9),
-  rod([[549, 285], [546, 1100]], 8),
+  // The leftmost line in this projection is a set of independently hung
+  // shafts. In particular there is clear air between the F-sharp and pinky pivots.
+  postStem(493,112,529,116,5.5),postStem(491,578,526,575,5.2),
+  pillar(490,873,524,875,5.7),pillar(488,1103,520,1101,5.3),
+  shaft([[493,112],[493,576],[491,872],[488,1104]],5.8,
+    [[493,176],[493,287],[493,433],[493,572],[491,868],[488,1098]]),
+  hinge(493,118.8,8.5,4.2), ball(493,111.7,5.25,4.6), ball(491.4,578.5,5.1,4.7),
+  shaft([[488,1109],[487,1260],[487,1329]],5,[[488,1174],[487,1222],[487,1268]]),
+  pillar(487,1330,520,1328,5.6),pillar(488,1367,523,1364,5.5),
+  shaft([[488,1372],[486,1565],[486,1744],[489,1790]],7,
+    [[488,1394],[487,1449],[486,1565],[486,1697],[487,1744]]),
+  pillar(486,1566,518,1564,5),pillar(489,1791,521,1785,5.4),
+  shaft([[532.1,127.6],[531,457],[529,755],[525.9,1122]],9,[[532,246],[531,340],[531,458],[530,582],[529,719],[529,873],[526,1047]]),
+  shaft([[549,248.8],[548,736],[546,1033.3]],8,[[549,298],[548,387],[548,448],[548,519],[548,655],[548,803],[546,950]]),
+  pillar(541,333,563,338,6), pillar(545,429,560,426,6.1), pillar(547,469,561,467,5.7),
+  pillar(544,848,570,843,6.2),pillar(543,1033,564,1030,6),pillar(532,1121,550,1118,6),
+  pillar(551,1035,566,1034,4.5),
+  pillar(531,723,553,721,5.1), pillar(545,694,561,695,4.7),
+  // The G-sharp linkage straddles the gap below the stack. Its stop
+  // screw projects above and below the shorter, rear shelf.
+  shaft([[569.8,848],[569.8,876.8]],3.8),
+  metal(shape("M541.4 870Q553.7 868.6 569.8 869.6L575.7 870.3L575.7 875.8Q557.9 877.1 541.9 874.5Z"),"bar",.32),
+  hinge(569.9,871.1,8.6,5.4), ball(569.9,876.4,3.8,2),
+  cupFinger([621.1,855.6],[556.8,856.3],4.6),
+  postStem(556.8,856.2,568.8,857,2.4),
+  pillar(619,875,591,875,5),
+
 ];
 
 // ---- The cups down the body (seen more and more at a slant toward its sides), each with its arm ----
+// A stamped key finger is soldered to the face of the cup. Its heel
+// turns around the hinge; the free end feathers into the cup's surface.
+function cupFinger(from, to, width) {
+  const [x,y]=from, dx=to[0]-x, dy=to[1]-y, length=Math.hypot(dx,dy);
+  const point=(t,v)=>P(x+dx*t-dy/length*v,y+dy*t+dx/length*v);
+  const r=width/2;
+  return metal(shape(`M${point(0,-r*.78)}Q${point(.12,-r*1.12)} ${point(.24,-r)}
+    L${point(.82,-r*.67)}Q${point(.97,-r*.52)} ${point(1,0)}
+    Q${point(.98,r*.55)} ${point(.83,r*.71)}L${point(.24,r*.96)}
+    Q${point(.07,r*1.06)} ${point(0,r*.78)}Q${point(-.012,0)} ${point(0,-r*.78)}Z`),"bar",.34);
+}
+
 const upperStack = [
-  oval(600, 300, 28), spike([552, 298], [612, 300], 7),
-  oval(603, 392, 36), spike([552, 386], [600, 388], 7),
-  spike([552, 448], [612, 448], 6),
-  oval(600, 531, 34), spike([552, 518], [612, 519], 6),
-  ["shape", "M540 542L544 539.500L628 545L628 551L544 548.500Z"],
-  cup(588, 655, 27, 37), spike([552, 655], [608, 655], 7),
-  oval(574, 738, 11), tube("M585 738H610", 7),
-  cup(588, 800, 29, 42), spike([540, 800], [612, 800], 7),
-  oval(590, 955, 42), spike([540, 950], [610, 950], 7),
-  oval(598, 1105, 40), spike([540, 1100], [612, 1100], 7),
+  pad(600,298.8,26.8,26.2), cupFinger([549,295.6],[623.3,298.7],6.9),
+  pad(601.9,387.8,35.8,37.4), cupFinger([560.2,385.4],[630.5,390],5.3),
+  pad(599.2,524.7,33.2,35.6),cupFinger([549,519.5],[627.2,519.1],6.1),
+  pad(589.2,655.2,27.7,39.2),cupFinger([549,654.5],[626.5,656.1],6.3),
+  metal(cup(576.7,737.9,10.8,20.3,8),"cup"),
+  metal(shape("M576.4 730.5Q581.8 730.9 588.6 733.1L606.3 733.9L606.5 740.4L586.9 742.4Q581.9 744.3 576.6 745Q572.1 743.9 572.4 738Q572.4 733.3 576.4 730.5Z"),"bar",.34),
+  adjuster(577.5,737.7,5.6,6.1),
+  pad(589.4,800.3,30.2,43.8),cupFinger([540,800.2],[626.4,800.2],6.6),
+  pad(592,949,38.2,43.3),cupFinger([540.3,949.5],[620.6,949.2],6.8),
+  pad(592.8,1096.2,40.5,42.6),cupFinger([625.3,1094.5],[559.7,1097.3],7.7),
+  // Both stacks run between real posts. Each sleeve hides the root of
+  // its crossarm in this view.
+  [[549,295.5,8.9,6.1],[548.6,377.6,9.3,6.2],[548,446.1,8.8,5.4],[548,519.6,9,5.9],[532.7,543,9.1,6.2],[549,654.5,8.5,5.6],[540,800.2,8.3,6.1],[540.3,949.5,8.4,6.2]].map(a=>hinge(...a)),
+  // Two short transverse links below the high F cup run in front of
+  // the mounting posts and end at separate barrels.
+  pillar(562.1,317.6,572.7,319.2,4.7),hinge(562.3,325.7,7.2,6),
+  cupFinger([625.8,329.4],[573.7,324.8],6.7),
+  cupFinger([552,337.9],[597,341.4],6.3),hinge(598.4,340.7,6,6.7),
 ];
 
-// The palm keys' arms and touches; the front F touch on the first big cup.
 const palm = [
-  tube("M640 382L659 372", 7),
-  tube(through([[612, 400], [630, 412], [648, 428], [661, 442]]), 8),
-  tube(through([[640, 468], [652, 480], [662, 494], [670, 510]]), 8),
-  loop([[656, 324], [662, 318], [668, 326], [670, 348], [668, 370], [662, 376], [657, 368], [656, 346]]),
-  loop([[657, 434], [663, 428], [669, 436], [671, 458], [669, 478], [663, 484], [658, 476], [657, 456]]),
-  loop([[667, 510], [673, 504], [680, 512], [683, 536], [681, 558], [675, 564], [669, 556], [667, 534]]),
-  cup(616, 403, 9, 14, -30),
+  // The far palm spoon rises round the upper cup. The bright face and
+  // dark side belong to the same blade, including at the narrow root.
+  metal(shape("M602 391Q624 398 637 391.6Q644.2 387.6 646 376.2L649.8 354.2Q652.2 342.2 660.7 336.8Q664.5 333.9 665.7 338.3Q666.1 347.3 661.6 365.6Q657.8 383.3 649.7 392.6Q643.5 398.9 632.6 403L605.8 400Z"),"guard",.42),
+  metal(shape("M612.8 394.1Q622.1 398.6 630.2 410.7Q638.5 421.8 652.5 428.6Q660.5 431.4 663.3 439.2Q667.3 456.3 662.6 470.6Q661.2 475.9 658.3 474.2Q656.1 471.4 656.5 460.1L656.8 445.8Q656.2 439.7 652.4 437.3Q639.8 430.4 626.7 417.7L611.1 404Z"),"guard",.42),
+  metal(shape("M619.4 460.1Q625.2 460.8 628.3 471Q633.8 490.2 648 499.1Q656.8 505.9 667.6 508.6Q675.3 509.5 677.9 521.2Q681.1 539.9 676.8 550.1Q674.1 553 672.4 545.6L671.6 529.3Q670.7 517.2 665.3 515Q653.1 508.7 642.3 503.3Q627.4 493.9 615 493.6L615.3 480.3Z"),"guard",.42),
+  // Front F has a bent bridge from the top-stack sleeve to its spoon.
+  metal(shape("M547.8 374.1Q564.7 375.9 576 375Q590.6 373.4 600.4 382.9L610.7 393.3Q620.5 395.2 625.3 403.4Q630.8 411.1 634.1 421Q633 424.4 628.5 423Q617.4 417.8 611.3 409.1Q606.4 402.1 605.8 398.3L595.4 387.8Q587.5 381.4 575.3 381.5L548 382Z"),"guard",.44),
+  wash("M605.9 394.8Q615.1 398.2 623.6 410.6L630.5 421Q620.7 417.4 613.8 407.6Z",.35),
 ];
 
-const leftPearls = [pearl(626, 446, 14.5), pearl(621, 484, 11), pearl(627, 517, 14.5), pearl(640, 556, 14)];
+const leftPearls = [
+  cupFinger([548.4,446.4],[625.8,444.5],5.8),
+  // The bis touch is on a short offset saddle at the edge of the
+  // stack. The open space behind its lower edge is visible.
+  metal(shape("M620.4 463.8Q625.9 464.3 628.3 470.1L629.6 484L622.4 488Q621.5 476.9 617.6 473.8L614.9 472.3Z"),"bar",.33),
+  metal(shape("M532 541.2Q559.3 539.7 589.4 540.7Q610.5 541.3 626.2 545.2Q634.5 546.8 640 551.1L637.9 557.5Q632 551.4 623.4 550.5Q604.1 546.8 587.2 546.9L532.5 547.4Z"),"bar",.39),
+  button(626,446,14.5), button(621,484,11.8), button(627,517,14.5), button(640,556,14),
+];
 
 // The left pinky's table: the touches, the rollers; the rods down from it to the bell's keys.
 const table = [
-  rod([[629, 668], [629, 1670]], 7), rod([[638.5, 668], [638.5, 1400]], 7), rod([[648, 668], [648, 1160]], 7), rod([[657.5, 668], [657.5, 925]], 7),
-  tube("M640 583H658", 6),
-  rounded([[656, 600], [670, 599], [671, 638], [660, 643], [656, 638]], 3),
-  rounded([[684, 596], [694, 598], [697, 640], [691, 646], [684, 640]], 3),
-  loop([[660, 656], [676, 650], [692, 648], [697, 656], [692, 666], [676, 670], [662, 668]], 0.4),
-  cup(674, 583, 19, 11.5, -18),
-  roller([677, 606], [677, 628], 10), roller([665, 650], [689, 642], 9),
+  shaft([[619.5,603.4],[619.5,655],[619.9,803],[621,878],[620.7,1006.3]],4.7,[[619.5,608.2],[619.6,655],[620,799],[621,873.4]]),
+  hinge(621,855.5,7.1,5.8),ball(621,875.1,3.8,4.2),
+  metal(shape("M550.7 605.8Q576.6 603.9 598.4 600.6L618.8 597.5Q622.6 597.7 622.7 601.6L622 605.5L602 607L550.7 612Z"),"bar",.37),
+  hinge(550.7,608.6,8.4,7),ball(619.6,600.7,4.1),
+  shaft([[628.5,608],[629,1670]],7,[[629,646],[629,875],[629,1385]]),
+  shaft([[638,616],[638.5,1400]],7,[[638,652],[638.5,1151]]),
+  shaft([[648,621],[648,1160]],7,[[648,652],[648,917]]),
+  shaft([[657.5,644],[657.5,925]],7,[[657.5,658],[657.5,910]]),
+  pillar(629.4,583,656,581.8,3.7),
+  metal(shape("M624.5 602.7Q626.8 596.2 636.4 594.4L657 587.8L660.8 590.9Q652.1 595.7 638.1 599.4Q631.6 601.5 631.5 609.5L630.6 642L625.5 649.4Z"),"bar",.39),
+  metal(shape("M638.4 620.1Q646.1 615.5 663.7 615.9L666.7 620Q652.2 620.3 642.2 624.5L641.6 650.2L636 651.4Z"),"bar",.36),
+  lever("M645.8 645.6Q662.1 641 676.2 641.6L682 649.7",5.2),
+  lever("M657.3 657.2L674.6 652.9",4.5),
+  hinge(628.6,608.2,7.5,6.2),hinge(638.8,617,6.8,7.3),hinge(648,623.3,7,5.7),
+  metal(rounded([[656, 600], [670, 599], [671, 638], [660, 643], [656, 638]], 3),"guard"),
+  metal(rounded([[684, 596], [694, 598], [697, 640], [691, 646], [684, 640]], 3),"guard"),
+  metal(loop([[660, 656], [676, 650], [692, 648], [697, 656], [692, 666], [676, 670], [662, 668]], 0.4),"guard"),
+  metal(cup(674, 583, 19, 11.5, -18),"guard"),
+  keyRoller([677, 606], [677, 628], 10), keyRoller([665, 650], [689, 642], 9),
 ];
 
 // ---- The bell's rim: its bead, the bore inside ----
 const rim = [
-  cup(867.8, 413, 197.7, 60.8, 25.4), ring(867.8, 413, 190, 54, 25.4, 0.6),
-  ring(848, 449, 116, 21, 25.5, 0.5),
+  bellMouth([867.8,413,197.7,60.8,25.4],"baritone"),
 ];
 
 // ---- The right hand's stack: the cups and their arms, the pearls ----
 const lowerStack = [
-  oval(603, 1217, 40), spike([640, 1217], [588, 1217], 7),
-  spike([644, 1303], [596, 1303], 6),
-  oval(602, 1400, 42), spike([642, 1398], [590, 1398], 7),
-  oval(600, 1560, 43), spike([642, 1560], [575, 1560], 7),
-  pearl(577, 1247, 15.5), pearl(579, 1305, 15.5), pearl(572, 1375, 15.5),
+  shaft([[619,1015],[620,1123],[623,1258],[626,1371],[631,1557],[634,1668]],6.8,
+    [[619,1030],[619,1049],[620,1104],[622,1215],[624,1304],[627,1400],[631,1560]]),
+  // The little regulation column sits above the first cup. Both screw
+  // heads and their shared shelf belong to this upright.
+  postStem(619,1022,604.2,1020,4.2),
+  cupFinger([611,1021.7],[541.5,1023.7],5.7),
+  cupFinger([611,1045.1],[532,1048.1],5.2),
+  shaft([[612.2,1021],[612.2,1075.4]],5.2),
+  metal(shape("M596.3 1069.4Q608.1 1065.8 621.6 1067.3L626.8 1069.8L623.3 1073.3L598.4 1074.6Z"),"bar",.35),
+  hinge(612,1072.6,8.1,6.3), ball(612,1076.9,3.5,1.8),
+  ball(612,1022.2,4.7,5.1),line("M610.8 1019.6L613.5 1023.9",.31),
+  ball(612,1046,4.7,4.5),line("M609.8 1046.4L614.4 1045.4",.31),
+  pillar(626,1033,618.2,1032.2,4.3),
+  pillar(620.8,1006.1,587.5,1000.9,4.8),
+  pad(599.4,1208.4,37.6,40.8,8),
+  cupFinger([639.2,1216],[567.9,1217.3],6.1),
+  // The F pearl stands off the low edge of the cup. The short fork
+  // behind it returns to the right; the E touch has its own long arm.
+  metal(shape("M636.8 1200.9Q614.6 1199.8 596.9 1200Q590.4 1200.2 588.2 1206.5Q583.4 1220.5 578.4 1237.8L572.2 1243.4Q573.2 1232.5 577.5 1216.7Q581.5 1198.4 590.1 1196.4Q608.1 1194.3 636.3 1196.3Z"),"bar",.37),
+  metal(shape("M637.8 1294.5Q623.9 1296.3 610.9 1299.1L579.6 1302.5L579.5 1308.4L609.2 1305.6Q626.2 1303.3 640 1299.5Z"),"bar",.36),
+  pillar(629.6,1277.3,604.1,1275.7,4.5),
+  pad(599.6,1391.6,38.9,41.8,8),
+  cupFinger([639.8,1393.4],[579,1398.2],6.1),
+  cupFinger([640.9,1364.1],[572.5,1375.8],7.1),
+  pillar(629,1460,610.2,1454,5.1),
+  pad(602.2,1552.3,41.2,45.8,5),cupFinger([643.5,1553.5],[576.3,1561.4],6.4),
+  pillar(633,1615,614,1610,5),
+  button(577, 1247, 15.5), button(579, 1305, 15.5), button(572, 1375, 15.5),
 ];
 
 // The side keys on the long rod, the two F sharp touches (oval pearls), their arms.
 const side = [
-  tube("M498 1270H520", 6), tube("M500 1330L510 1326", 6),
-  ["shape", "M478 1112L490 1114L499 1120L499 1174L482 1174L482 1128Z"],
-  rect(482, 1179, 499, 1221, 5), rect(482, 1226, 499, 1263, 5),
-  cup(531, 1275, 11.5, 27, 3), ring(531, 1275, 7.5, 21, 3, 0.4),
-  cup(527, 1322, 26, 12.5, 28), ring(527, 1322, 20, 8, 28, 0.4),
+  postStem(504.7,1118.2,525.7,1117.2,3.8),
+  metal(shape("M488.2 1117.5Q496.6 1113.2 506.5 1114.4L512.6 1115.7L512.7 1119.3Q500 1117.8 491.7 1122.9Z"),"bar",.32),
+  shaft([[505.5,1118.1],[506,1223],[503,1329]],5,[[506,1190],[505,1236],[503,1303]]),
+  shaft([[525.8,1122],[526.3,1152],[525.3,1164.8]],6,[[525.8,1125],[526.3,1154]]),
+  taper(through([[528,1123],[515,1130],[507,1148],[503,1174],[494,1188]]),[[0,5],[.6,6],[1,7]]),
+  taper(through([[529,1154],[519,1164],[516,1194],[511,1218],[495,1233]]),[[0,5],[.65,7],[1,6]]),
+  pillar(487.4,1266.4,551.5,1264.8,3.5),lever("M502 1329L527 1323",4.7),
+  pillar(505.5,1310.3,552.7,1318,4.2),
+  lever("M528.1 1157.1Q525.6 1163.4 521.4 1176.3L518.3 1177.3",2.4),
+  pillar(526,1153,545,1152,5.6),hinge(505.5,1118.3,6.7,4.7),
+  metal(shape("M522.7 1163.4L527.9 1163.3L527.6 1166.3Q525.6 1168 523.4 1167Z"),"bearing",.29),
+  metal(shape("M478.5 1117.3Q482.7 1112.7 487.8 1114L494 1117.6Q499.4 1122.2 497.9 1136.1L496.4 1164.2Q497.1 1168 500 1171.4Q496.1 1174.6 484.1 1173.4L482.6 1152.7Q481.2 1130.5 478.5 1117.3Z"),"guard",.40),
+  metal(rect(482, 1179, 499, 1221, 5),"shaft"), metal(rect(482, 1226, 499, 1263, 5),"shaft"),
+  metal(cup(531,1275,11.9,26.6,3),"bearing",.38), metal(cup(530.4,1274.2,10.6,24.8,3),"pearl",.21),
+  metal(cup(526.9,1322,25.9,12.4,37),"bearing",.38),metal(cup(525.9,1321.3,24.5,11.2,37),"pearl",.22),
+  wash("M494 1183L497 1183V1217L493 1217Z", .32),
+  wash("M493 1230L497 1229V1259L493 1260Z", .32),
 ];
 
 // The right pinky's plate: E flat's touch above, low C's below, the two rollers between.
 const pinky = [
-  tube("M487 1425H494", 6),
-  rounded([[494, 1404], [503, 1396], [528, 1395], [539, 1402], [540, 1422], [498, 1410]], 4),
-  rounded([[494, 1432], [538, 1446], [539, 1460], [531, 1469], [506, 1470], [495, 1460]], 4),
-  roller([500, 1413], [535, 1425], 9), roller([500, 1428], [535, 1440], 9),
+  lever("M487.2 1398.4Q498.9 1396.6 511.1 1399.7L526 1402.2",4.4),
+  lever("M486.8 1439.8Q500.1 1438.7 510.8 1440.8L533.6 1448.4",5.9),
+  metal(shape("M492.6 1400.7Q497.9 1396.7 501.9 1393.7Q505.6 1390.2 511.4 1392.2L530.4 1395.9Q538.1 1396.7 540.2 1402.7Q540.5 1413 537.7 1427.9L533.1 1430.8L531.2 1417.8Q517.5 1411.8 498.7 1410.4L497.5 1423.3L492.3 1420.9Z"),"guard",.42),
+  metal(shape("M492.3 1425.9L499 1427L499.4 1436.7Q513.1 1440.8 530 1443.3L533.8 1431.3L537.7 1430.7Q537.5 1448.4 534.5 1463.5Q532.9 1470.4 525.8 1468L506.1 1460.8Q501.8 1458.6 499.2 1452L493 1437.8Z"),"guard",.44),
+  keyRoller([500.7,1415.5],[527.1,1423.3],9.2),keyRoller([501.2,1430],[531.3,1437],9.3),
+
 ];
 
-// ---- The bell's four keys: the cup, its struts and foot, the guard over it ----
-function bellKey(cx, cy) {
-  return [
-    cup(cx + 40, cy, 46, 72),
-    ["shape", `M${cx + 40} ${cy - 72}L${cx + 84} ${cy - 4}L${cx + 84} ${cy + 4}L${cx + 40} ${cy + 72}L${cx + 44} ${cy + 60}L${cx + 74} ${cy}L${cx + 44} ${cy - 60}Z`],
-    rounded([[cx + 84, cy], [cx + 100, cy - 25], [cx + 116, cy], [cx + 100, cy + 25]], 2),
-    cup(cx, cy, 27, 73), ring(cx - 3, cy, 10, 13, 0, 0.6), oval(cx - 3, cy, 4.5, 6.5),
+// A guard folds away from its pierced front face into the long mounting
+// tongue. The opening above and below that tongue shows the curved cup
+// wall and, farther back, the rear guard strap. All four were measured
+// independently because the projection changes down the bell.
+function bellKey(x, y, height, footX, footY, spread, tilt) {
+  const points=list=>list.map(([u,v])=>[x+u*spread+v*tilt,y+v*height]);
+  const end=(footX-19-x)/spread;
+  const guard=points([[-17,-1],[-6,-.99],[7,-.94],[19,-.84],[27,-.67],[32,-.48],[38,-.31],[52,-.22],[end-10,-.15],[end,-.115],[end,.045],[end-9,.075],[53,.16],[40,.25],[33,.38],[28,.61],[19,.84],[7,.96],[-6,1],[-17,1.015],[-16,.66],[-13,.32],[-12,.11],[-12,-.11],[-14,-.38],[-17,-.66]]);
+  const windows=[
+    points([[-8,-.81],[-3,-.74],[4,-.54],[11,-.26],[7,-.30],[0,-.43],[-4,-.61]]),
+    points([[11,.2],[9,.4],[4,.60],[-8,.81],[-6,.66],[-2,.48],[4,.30]]),
   ];
+  return [
+    toned(cup(x+45*spread,y-2.7,34*spread,height*.89,-5),.43),
+    pad(x+31*spread,y-2.1,36*spread,height*.89,-4),
+    cupFinger([x-29,y-4],[x+36*spread,y-5.5],5.3),
+    // The foot stays soldered to the bell while its screw passes through
+    // the bent end of the guard. There are also feet at its top and toe.
+    ...[-1,1].map(side=>[
+      metal(loop(points([[3,side*.95],[16,side*.94],[34,side*.91],[46,side*.93],[48,side*.99],[42,side*1.03],[16,side*1.04],[3,side*1.02]])),"bar",.32),
+      metal(shape(loop(points([[15,side*.96],[30,side*.94],[34,side*.97],[34,side*1.013],[28,side*1.02],[16,side*1.01]]))[1],.28),"bar",.28),
+      metal(cup(x+38*spread+side*tilt,y+side*height,4.2,3.8,side*9),"bearing",.26),
+    ]),
+    metal(rounded([[footX,footY-23],[footX+15,footY-.5],[footX+1,footY+24],[footX-13,footY+4],[footX-14,footY-5]],2.8),"guard",.34),
+    metal(loop([[footX-23,footY-5.1],[footX-13,footY-5.7],[footX-10.6,footY-7.5],[footX-10.3,footY+5.9],[footX-14,footY+6.6],[footX-23,footY+5.1]]),"shaft",.32),
+    // The far strap curves around the domed cup, visible beyond the
+    // shoulder of the near guard. Its edges vanish behind the tongue.
+    metal(farStrap(-1),"guard",.30), metal(farStrap(1),"guard",.30),
+    pierced(guard,windows),
+    wash(loop(points([[17,-.83],[26,-.66],[30,-.45],[30,-.26],[27,-.02],[29,.24],[28,.52],[21,.74],[12,.87],[21,.62],[24,.36],[24,.12],[24,-.27],[23,-.52]]))[1],.22),
+    wash(loop(points([[27,-.53],[34,-.31],[46,-.22],[end-5,-.11],[end-4,.04],[51,.16],[38,.26],[29,.47],[27,.28],[28,-.02]]))[1],.47),
+    adjuster(footX-23.3,footY+.9,4.35,5.1),
+    metal(cup(x,y,6,11.3,-4),"bearing",.34),
+    toned(shape(cup(x-.7,y+.3,3.1,5.6,-4)[1],.26),.64),
+  ];
+  function farStrap(side) {
+    return loop(points([[23,side*.98],[38,side*.93],[52,side*.77],[64,side*.55],[72,side*.32],[80,side*.18],[end+1,side*.12],[end,side*.02],[73,side*.17],[65,side*.28],[59,side*.50],[50,side*.71],[38,side*.85],[26,side*.90]]),.33);
+  }
 }
-const bellKeys = [bellKey(662, 987), bellKey(662, 1222), bellKey(656, 1465), bellKey(654, 1740)];
+
+const bellKeys = [
+  // The cups rotate on the parallel barrels behind the pierced guards.
+  // Short transverse stays are exposed between the moving sleeves.
+  lever("M630 1096Q643 1094 656 1097L677 1097",4.8),
+  shaft([[677.5,1291.7],[677.3,1388.4]],4.1,[[677.3,1341],[677.3,1360]]),
+  metal(shape("M648.3 1297.7Q659.4 1295.8 673.5 1295.7L679.6 1294.1L679.9 1300.7Q669.8 1300.1 651 1302.5Z"),"bar",.31),
+  metal(shape("M650.2 1381.9Q668.3 1380.9 677.9 1378.8L679.1 1385.2Q662 1388.7 650.1 1388Z"),"bar",.32),
+  lever("M627 1334L652 1337L676 1337",5.5), pillar(635,1334,627,1332,4.1),
+  cupFinger([676,1359.4],[624,1366.4],5.9),
+  lever("M628 1590L651 1587L672 1584",5.2),
+  shaft([[657.3,923],[656.2,1150],[656.1,1300],[655.2,1387],[653.7,1540],[651.7,1661],[650.6,1812]],8.1,
+    [[656.9,1062],[656.3,1138],[656.1,1297],[655.3,1383],[653.7,1539],[652,1648]]),
+  shaft([[666.9,925],[665.5,1149],[665.2,1299],[664.5,1386],[662.8,1541],[660,1658],[659,1809]],6,
+    [[666.1,1063],[665.6,1142],[665.1,1302],[664.5,1386],[662.9,1542],[660.4,1650]]),
+  bellKey(654,991,73,767.2,989.3,1,1.4),bellKey(654,1220.6,75,769.4,1219.3,.99,1),
+  bellKey(651.6,1466,75.2,769.3,1462.8,1.02,.1),bellKey(651,1736.8,75.8,759.3,1730.6,1,-1.7),
+];
 
 // ---- The bow's keys: E flat's cup edge on at the left, low C's arm, cup and guard ----
-const eFlatCup = [cup(503, 1745, 9, 36)];
+const eFlatCup = [
+  toned(cup(509.3,1746.1,9.1,34,3),.52),metal(cup(504.7,1744.2,7.2,31.7,3),"cup",.42),
+  metal(shape("M500.6 1715.1L506.1 1714.9Q498.9 1738.4 503.2 1762.9L507.3 1772.1L503.6 1776.9Q494.4 1750.7 500.6 1715.1Z"),"bar",.35),
+];
 const lowKeys = [
-  tube("M489 1762H520", 8),
-  cup(636, 1882, 38, 31, 20),
-  taper(through([[518, 1756], [540, 1782], [570, 1826], [600, 1870], [628, 1908], [642, 1926]]), [[0, 10], [0.8, 9], [1, 1.5]]),
-  loop([[552, 1888], [556, 1915], [572, 1945], [605, 1967], [645, 1966], [671, 1947], [675, 1922], [656, 1916], [622, 1926], [592, 1911], [567, 1885]], 0.4),
-  loop([[561, 1898], [570, 1905], [578, 1925], [574, 1934], [564, 1920]], 0.4),
-  loop([[622, 1950], [640, 1940], [652, 1943], [640, 1956], [626, 1960]], 0.4),
-  ring(604, 1942, 13, 13, 0, 0.6), oval(604, 1942, 5.5),
+  // The stubby pivot on the bell is behind the low-C guard. Its diamond
+  // foot is seen almost edge-on and connects to the guard with a short lug.
+  metal(shape("M686.7 1890.8L710.6 1871.1L707.2 1894.5L697.2 1903.1L691.8 1913.7L685.4 1911.6Z"),"guard",.36),
+  pillar(689.7,1911.4,701.3,1893.5,4.8),
+  metal(shape("M677.6 1914.9Q688.6 1911.3 693.7 1904.3L698.4 1906.1Q693 1917.4 677.9 1925.1Z"),"bar",.33),
+  postStem(487.6,1705.9,522.4,1699.4,3.1),
+  lever("M487.1 1744.2Q503.8 1741.9 516.4 1738.2",4.9),
+  postStem(489,1789.2,523.4,1782.4,3.4),ball(489,1789,3.9),
+  // The reach from the bell stack bends back into the low-C pad.
+  // Its bearing is hidden by the near rim of the cup.
+  metal(shape("M691.3 1805.1Q693.3 1833 675 1844.7Q664.6 1851.2 651.8 1855.5L647.1 1848.5Q668.4 1843.7 678.4 1834.7Q686.7 1825.9 687.1 1806.7Z"),"bar",.41),
+  toned(cup(650.2,1887,38.2,47.5,-25),.56), pad(631.2,1884.7,37.4,43.8,-27),
+  metal(shape("M484.8 1674.7Q504.2 1675.7 516.4 1694.7L574.5 1779.1Q603.5 1821.8 625.9 1844.2Q628.8 1847.6 630.3 1852.4Q626.4 1852.4 621.7 1847.7Q595.6 1821.1 570.9 1784.3L510.2 1697Q498.1 1681.5 484.6 1680.9Z"),"bar",.35),
+  metal(shape("M484.1 1735.8Q503.6 1737.2 518.9 1743.2Q528.3 1748.3 538.1 1763.5L599.4 1853.8Q618.7 1884.1 643.2 1919.2L638.7 1924.6Q617.5 1894.3 591.9 1857.8L530.5 1767.6Q521 1752.1 514.7 1749.8Q500.7 1743.6 484.7 1742.9Z"),"bar",.42),
+  hinge(486.5,1677.8,7.1,5.2),hinge(486.7,1738.3,7.2,6),
+  metal(shape("M553.8 1887.8Q562.3 1879.9 572.4 1879.5L582.3 1873.5Q585.3 1870.9 588.6 1873.6Q591.1 1877.8 586.3 1880.3L579.1 1885.6L563.3 1890.8Z"),"bar",.38),
+  metal(cup(586.9,1875.4,2.9,5.8,-21),"bearing",.31),adjuster(566.4,1885.6,4.3,4.8),
+  pierced([[551,1886],[556,1882.6],[562,1884.1],[579,1894.7],[599.5,1918.6],[608.8,1916.1],[617.5,1918.9],[625.7,1927.2],[639.5,1920.8],[655.5,1916.6],[672.4,1916.2],[681.1,1912.9],[680.3,1925.7],[674.6,1944.4],[658.2,1960.5],[637.5,1967.9],[617.1,1970.1],[599.2,1967.4],[579,1956.7],[563.3,1938.6],[554.6,1915.5]],[
+    [[556.3,1907.1],[562.7,1906.8],[573.9,1912.9],[586.3,1926.8],[595.3,1940.9],[596.1,1955.6],[588.4,1953.2],[572.5,1938.6],[561.8,1921.6]],
+    [[561.6,1891.3],[568.3,1892.8],[582.5,1905.1],[593.9,1918.3],[593.2,1923.8],[589.6,1924.2],[581.3,1917.3],[565,1902.5],[560.7,1897.2]],
+    [[622.1,1961.2],[626.5,1946.1],[646.7,1934.3],[656.2,1933.6],[654.8,1942.9],[646.7,1952.6],[633.9,1959.6]],
+  ]),
+  wash("M670.1 1917.6Q674.2 1948.9 645.6 1965.7Q667.3 1958.3 675.1 1938.3L678.2 1917Z",.23),
+  metal(cup(606.3,1942,11.9,14,-23),"bearing",.34),toned(cup(606,1942.7,5.8,6.1,-23),.63),
 ];
 
 export default {
+  outline: .84,
   head: [
     "The baritone sax, drawn (../art.ts): after Amati Kraslice's photo of its baritone saxophone (Wikimedia Commons, CC BY-SA 4.0), and like it under",
     "CC BY-SA 4.0. Built from its measured parts by scripts/drawings/baritone-sax.mjs.",
   ],
   width: 1068, height: 2000, scale: 0.29, box: [0, -100, 1290, 2060],
   marks: [
-    { key: "octave", text: "octave key", at: [552, 395], to: [268, 345] },
-    { key: "low-a", text: "low A", at: [552, 437], to: [268, 400] },
     { key: "left1", n: 1, at: [626, 446], to: [380, 495] },
     { key: "bis", text: "bis", at: [621, 484], to: [380, 550] },
     { key: "left2", n: 2, at: [627, 517], to: [380, 605] },
@@ -188,12 +460,10 @@ export default {
     { key: "right3", n: 3, at: [572, 1375], to: [945, 1375] },
   ],
   notes: [
-    { at: [268, 440], text: ["left thumb, behind"] },
-    { at: [268, 298], text: ["LEFT HAND"], hand: true },
     { at: [370, 1030], text: ["RIGHT HAND"], hand: true },
     { at: [370, 1080], text: ["side keys"] },
     { at: [370, 1515], text: ["right pinky"] },
-    { at: [135, 220], text: ["mouthpiece"] },
+    { at: [112, 80], text: ["mouthpiece"] },
     { at: [385, 110], text: ["neck"] },
     { at: [400, 850], text: ["body"], to: [522, 850] },
     { at: [680, 2035], text: ["bow"], to: [680, 1962] },
@@ -201,10 +471,11 @@ export default {
   ],
   extra: {
     insets: [
+      rearThumb("baritone", [552, 413], [175, 505]),
       { from: [640, 445], r: 100, at: [880, 130], zoom: 1.8, marks: [
-        { key: "palm-e-flat", text: "palm E♭", at: [663, 347], to: [1160, -30.2] },
-        { key: "palm-d", text: "palm D", at: [664, 456], to: [1160, 151.6] },
-        { key: "palm-f", text: "palm F", at: [675, 534], to: [1160, 283] },
+        { key: "palm-e-flat", text: "palm E♭", at: [658, 350], to: [1160, -30.2] },
+        { key: "palm-d", text: "palm D", at: [660, 456], to: [1160, 151.6] },
+        { key: "palm-f", text: "palm F", at: [674, 534], to: [1160, 283] },
         { key: "front-f", text: "front F", at: [616, 403], to: [680, -30], minor: true },
       ], notes: [{ at: [880, -75], text: ["palm keys"] }] },
       { from: [675, 620], r: 50, at: [1040, 730], zoom: 2.5, marks: [
@@ -216,22 +487,24 @@ export default {
     ],
   },
   groups: [
-    ["the first bow, under the neck's clamp", firstBow],
-    ["E flat's cup, behind the bow's edge", eFlatCup],
-    ["the top bow's dome, the body, the bow, the bell (one tube), its bands, the bow's guard", tubeParts],
-    ["the neck, its cork, the clamp", neck],
-    ["the mouthpiece, the ligature and its screws", mouthpiece],
-    ["the long rod down the left, the rods on the body", leftRods],
-    ["the cups down the body", upperStack],
-    ["the palm keys, the front F key", palm],
-    ["the left hand's pearls", leftPearls],
-    ["the left pinky's table, the rods down from it", table],
-    ["the bell's rim", rim],
-    ["the right hand's stack", lowerStack],
-    ["the side keys, the two F sharp keys", side],
-    ["the right pinky's plate", pinky],
-    ["the bell's four keys, each under its guard", bellKeys],
-    ["the bow's keys: low C's arm, cup and guard", lowKeys],
-    ["the thumb's keys, behind: the octave key, low A", [["hidden", "M541 395A11 15 0 1 0 563 395A11 15 0 1 0 541 395Z"], ["hidden", "M541 437A11 15 0 1 0 563 437A11 15 0 1 0 541 437Z"]]],
+    ["the first bow, under the neck's clamp", [firstBow, bendLight]],
+    ["E flat's cup, behind the bow's edge", [eFlatCup, sidePadLight]],
+    ["the pierced stay between the body and bell", [bellBrace, braceLight]],
+    ["the top bow's dome, the body, the bow, the bell (one tube), its bands, the bow's guard", [tubeParts, tubeLight]],
+    ["the neck, its cork, the clamp", [neck, neckLight]],
+    ["octave vents and linkage on the upper return", [upperBowKeys, ventLight]],
+    ["the mouthpiece, the ligature and its screws", [mouthpiece, ligatureLight]],
+    ["the two edge-on pads and their stop arms", [sidePads, stopLight]],
+    ["the long rod down the left, the rods on the body", [leftRods, rodLight]],
+    ["the cups down the body", [upperStack, cupLight]],
+    ["the palm keys, the front F key", [palm, palmLight]],
+    ["the left hand's pearls", [leftPearls, pearlArmLight]],
+    ["the left pinky's table, the rods down from it", [table, tableLight]],
+    ["the bell's rim", [rim, rimLight]],
+    ["the right hand's stack", [lowerStack, stackLight]],
+    ["the side keys, the two F sharp keys", [side, sideLight]],
+    ["the right pinky's plate", [pinky, pinkyLight]],
+    ["the bell's four keys, each under its guard", [bellKeys, guardLight]],
+    ["the bow's keys: low C's arm, cup and guard", [lowKeys, bowLight]],
   ],
 };

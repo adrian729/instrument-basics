@@ -18,7 +18,9 @@
 //     its crook, behind the tube in front (its lever shows, standing inside the bow, and its cup under that tube).
 //   - Braces: two between the leadpipe and the bell, each a leaf-shaped foot on the bell; the finger hook on the
 //     leadpipe past the 3rd valve.
-import { bent, ferrule, flare, line, mouthpiece, oval, piston, rect, rings, taper, taperOpen, through, tube, waterKey } from "./lib.mjs";
+import { bent, flare, line, mouthpiece, oval, piston, polished, taperOpen, rect, rings, through, waterKey } from "./lib.mjs";
+import { shortSlide, wireRing, sleeve as ferrule, roundTaper as taper, roundTube as tube } from "./brass/surfaces.mjs";
+import { bell as reflections, branch as branchReflections } from "./brass/reflections/trumpet.mjs";
 
 const PIPE = 208.25, LOW = 352.75; // the leadpipe's axis, and the tube's that comes back from the tuning slide
 
@@ -57,11 +59,16 @@ const third = [
   tube(bent([[940, 351], [983, 351, 23], [983, 305, 23], [940, 305]]), 32),
   ferrule([678, 305], [958, 305], 35),
   rect(705, 285, 711, 325, 2),
-  tube("M822 328.500H957", 3), rect(818, 321, 826, 336.5), rect(878, 320.500, 895, 336.500, 2.5), rect(913, 320.500, 930, 336.500, 2.5),
+  tube("M822 328.500H957", 3), rect(818, 321, 826, 336.5), oval(886.5,328,8.5,7.5), oval(921.5,328,8.5,7.5),
+  line("M883 322L882 334M888 321L887 335M919 322L918 334M924 321L923 334",.36),
   ["shape", "M741 288.500C752 300 776 300 787 288.500Z"],
-  tube("M736 261A28 28 0 0 1 792 261A28 28 0 0 1 736 261", 5.5),
-  taper(through([[1021, 339], [1023, 318], [1026, 293]]), [[0, 5.5], [1, 3]]),
-  rect(972, 362, 990, 377, 2.5), // (and its cork's cup, showing under the tube in front)
+  wireRing(764,261,28,28,5.5),
+  // Only the upper lever and the spring end clear the nearer tuning slide.
+  tube("M982 369Q993 372 1007 354L1018 338", 4),
+  taper(through([[1018, 339], [1022, 324], [1024, 309], [1022.5, 294]]), [[0, 5.5], [.65, 4], [1, 3]]),
+  line("M1019 338Q1019 318 1022 317L1025 322", .48),
+  oval(1022.5, 293.5, 1.8, 2.4),
+  rect(973, 363, 990, 376, 2.5), ["shade", rect(974, 368, 989, 372)[1], .45], // (and its cork's cup, showing under the tube in front)
 ];
 
 // The leadpipe, widening to the main tuning slide; the slide's bow; the tube back to the 3rd valve.
@@ -76,25 +83,31 @@ const main = [
   ["shape", `M681 ${LOW - 16}H660C648 ${LOW - 16} 641 ${LOW - 8} 641 ${LOW}C641 ${LOW + 8} 648 ${LOW + 16} 660 ${LOW + 16}H681Z`],
   rings([[681, LOW]], 33),
   // (the stay across the bow: a rod, its knob above, its pointed foot below)
-  tube("M1003.500 236L1000.500 344", 6), rect(996, 222, 1011, 239, 3.5), ["shape", "M989 343H1012L1000.500 358Z"],
+  tube("M1003.500 236L1000.500 344", 6), rect(996, 222, 1011, 239, 3.5), ["shape", "M989 343Q998 346 1012 343Q1010 351 1000.5 355Q991 352 989 343Z",.66],
+  line("M994 341Q1001 344 1008 341",.42),
 ];
 const receiver = [ferrule([160, PIPE], [272, PIPE], 34), rings([[166, PIPE]], 34)];
 
 // The 2nd valve's slide: out of the valve towards the viewer, down and to the left, so it's seen almost end on:
 // its two legs short and slanting, its crook a fat bend.
 const SECOND = [[[560, 335], [601, 319.5], 31], [[571, 377.5], [602, 362.5], 31]]; // (each leg: from the crook to the valve, its width)
-const second = [
-  tube("M564 333.500C551 333 547 344 548 357C549 371 558 380.500 574 376.500", 27),
-  ...SECOND.flatMap(([a, b, w]) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], deg = (Math.atan2(u[1], u[0]) * 180) / Math.PI;
-    return [ferrule(a, b, w), rings([[a[0] + u[0] * 8, a[1] + u[1] * 8]], w, deg)];
-  }),
-];
+const second = shortSlide(SECOND[0], SECOND[1], [535, 318, 40, 78]);
 
 const hook = [rect(704, 189.5, 754, 196, 2), tube("M728 134C712 136 696 150 694 168C693 180 698 189 708 192.500", 5.5), oval(729.5, 133.5, 4)];
+// Torsion spring and folded ears on the outside of the main crook.
+const mainSpring = [
+  tube("M1086 340Q1086 332 1095 327L1102 323Q1106 322 1105 327L1099 335", 1.8),
+  line("M1101 346Q1108 338 1115 326", .45),
+];
 const key = waterKey({ cup: [1066, 370, 100, 17, 25], lever: through([[1066, 378], [1088, 373], [1107, 352], [1120, 331], [1130, 309], [1136, 290]]), pivot: [1101, 346], on: [slide, 31.5] });
 
+// Both pieces use a common set of light levels at the join, even where the
+// flaring branch crosses in front of other tubing in this view.
+const densities = [.18,.27,.39,.53];
+const bellSurface = polished(bell, reflections, densities);
+
 export default {
+  outline: 1.05,
   head: [
     "The trumpet, drawn (../art.ts): drawn by hand over Yamaha Corporation's photo of the YTR-8335LA trumpet (Wikimedia Commons, CC BY-SA 4.0), and like it under",
     "CC BY-SA 4.0. Written by scripts/drawings/build.mjs from scripts/drawings/trumpet.mjs, which says how the instrument's built: change it there.",
@@ -103,21 +116,21 @@ export default {
   height: 439,
   scale: 0.23571430000000002,
   box: [-263.03, -93.33, 1544.24, 608.7],
-  marks: VALVES.map((x, n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x, 87], to: [[497.17, 590.5, 683.83][n], -11.3] })),
+  marks: VALVES.map((x, n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x, 101.5], to: [[497.17, 590.5, 683.83][n], -11.3] })),
   notes: [
     { at: [-21.21, 208.5], text: ["mouthpiece"], anchor: "end" },
     { at: [1425.45, 157.5], text: ["bell"], anchor: "start" },
-    { at: [260, 500], text: ["1st valve slide", "left thumb"], to: [420, 388] },
-    { at: [770, 500], text: ["3rd valve slide", "ring: left ring finger"], to: [850, 318] },
-    { at: [1270, 410], text: ["main tuning slide"], to: [1103, 300] },
+    { at: [260, 500], text: ["1st valve slide", "left thumb"], to: [444, 268] },
+    { at: [770, 500], text: ["3rd valve slide", "ring: left ring finger"], to: [788, 274] },
+    { at: [1270, 410], text: ["main tuning slide"], to: [1084, 296] },
   ],
   groups: [
-    ["Farthest: the bell and its tube, from the 1st valve round the bow at the left; the rim; the braces' feet on it.", [taperOpen(bow, [[0, 30], [0.44, 30], [0.72, 34], [1, 36]]), bell, rim, braces]],
+    ["Farthest: the bell and its tube, from the 1st valve round the bow at the left; the rim; the braces' feet on it.", [polished(taperOpen(bow, [[0, 30], [0.44, 30], [0.72, 34], [1, 36]]), branchReflections, densities), bellSurface, rim, braces]],
     ["The 3rd valve's slide: its crook and top leg, the stop flange, the stopper screw, the ring; its water key's lever.", third],
     ["The 1st valve's slide and its hook.", first],
     ["The valves: the knuckles between them, casings, bottom caps, top caps, stems and buttons.", [knuckles, valves]],
     ["Nearest: the leadpipe, the main tuning slide and the tube back to the 3rd valve; the stay; the receiver.", [main, receiver]],
     ["The 2nd valve's slide, towards the viewer.", second],
-    ["The finger hook, the main water key, the mouthpiece.", [hook, key, mouthpiece({ y: 208.5, rim: [2, 27, 33.5], cup: [27, 68, 27, 12.5], stem: [68, 100, 12.5], rings: [[74, 84, 15]], shank: [98, 160, 14] })]],
+    ["The finger hook, the main water key, the mouthpiece.", [hook, mainSpring, key, mouthpiece({ y: 208.5, rim: [2, 27, 33.5], cup: [27, 68, 27, 12.5], stem: [68, 100, 12.5], rings: [[74, 84, 15]], shank: [98, 160, 14] })]],
   ],
 };

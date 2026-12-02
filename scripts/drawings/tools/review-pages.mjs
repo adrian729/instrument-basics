@@ -1,0 +1,122 @@
+// Build the static review index and one scroll-through page per drawing.
+import { writeFile } from "node:fs/promises";
+import { drawings } from "./review-catalog.mjs";
+
+const output = new URL("../../../public/reviews/instruments/", import.meta.url);
+const groups = [
+  ["Saxophones", drawings.filter(d => d.group === "Saxophones")],
+  ["Brass", drawings.filter(d => d.group !== "Saxophones")],
+];
+const panels = [
+  ["Before review", "first-pass.svg"],
+  ["Reference photo", "photo.webp"],
+  ["New drawing", "revised.svg"],
+];
+const text = s => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
+const asset = (d, suffix) => `./assets/${d.id}-${suffix}`;
+const pageUrl = d => `./${d.id}.html`;
+
+function document(title, content) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="../../favicon.svg">
+  <link rel="stylesheet" href="./review.css">
+  <script defer src="./review.js"></script>
+  <title>${text(title)}</title>
+</head>
+<body>
+${content}
+</body>
+</html>
+`;
+}
+
+function indexGroup(family, items) {
+  return `<section class="family"><h2>${family}</h2><ul class="cards">
+${items.map(d => `<li><a href="${pageUrl(d)}" data-instrument="${d.id}">
+  <img src="${asset(d, "revised.svg")}" width="${d.w}" height="${d.h}" alt="">
+  <span class="card-name">${text(d.label)}</span><span class="model">${text(d.model)}</span>
+</a></li>`).join("\n")}
+</ul></section>`;
+}
+
+function navigation(current) {
+  return `<nav class="instrument-list" aria-label="Drawings">
+  <a class="index-link" href="./index.html">All drawings</a>
+  ${groups.map(([family, items]) => `<p>${family}</p><ul>
+    ${items.map(d => `<li><a href="${pageUrl(d)}"${d === current ? ' aria-current="page"' : ""}>${text(d.label)}</a></li>`).join("\n    ")}
+  </ul>`).join("\n  ")}
+</nav>`;
+}
+
+function frontPanel(d, box, label, suffix) {
+  const [x,y,w,h] = box;
+  const height = d.beforeHeights?.[suffix] ?? d.h;
+  // The inner viewport clips exactly to the chosen photo rectangle even
+  // when the outer viewport is letterboxed to fit a short screen.
+  return `<figure><figcaption>${label}</figcaption>
+  <svg class="plate" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
+    <svg width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}" overflow="hidden"><image href="${asset(d,suffix)}" width="${d.w}" height="${height}"/></svg>
+  </svg>
+</figure>`;
+}
+
+function comparison(d, title, box, note, baseline = d.baseline, whole = false) {
+  const wide = whole && d.w > d.h;
+  return `<section class="region${whole ? " whole" : ""}" id="${slug(title)}" aria-label="${text(title)}">
+  <h2>${text(title)}</h2>
+  ${note ? `<p class="observation">${text(note)}</p>` : ""}
+  <div class="comparison${wide ? " landscape" : ""}">
+    ${panels.map(([label, suffix], i) => frontPanel(d, box, label, i === 0 && baseline ? baseline + ".svg" : suffix)).join("\n    ")}
+  </div>
+</section>`;
+}
+
+function rear(d) {
+  const amati = d.id === "baritone-sax";
+  const photographer = amati ? "Russ’s Reverb Shop" : "Thomann";
+  const suffixes = ["rear-" + (d.rearBaseline ?? d.baseline ?? "first-pass") + ".svg", "rear-photo.webp", "rear.svg"];
+  return `<section class="region rear" id="left-thumb-from-behind" aria-label="Left thumb from behind">
+  <h2>Left thumb from behind</h2>
+  <p class="observation">${text(d.rearNote)}</p>
+  <div class="comparison">
+    ${panels.map(([label], i) => `<figure><figcaption>${label}</figcaption><img class="plate" src="${asset(d,suffixes[i])}" alt="${label} of the thumb rest and octave lever${amati ? " with the low A paddle" : ""}"></figure>`).join("\n    ")}
+  </div>
+  <p class="credit">Rear photograph from <a href="${text(d.angle)}">${photographer}</a>.</p>
+</section>`;
+}
+
+function drawing(d) {
+  const source = "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(d.photo.replaceAll(" ", "_"));
+  return document(d.label + " · Drawing review", `<div class="layout">
+  <a class="skip" href="#drawing">Skip to drawing</a>
+  ${navigation(d)}
+  <main id="drawing">
+    <header class="drawing-head">
+      <a class="mobile-index" href="./index.html">← All drawings</a>
+      <h1>${text(d.label)}</h1>
+      <p class="model">${text(d.model)}</p>
+      <p class="variants">${text(d.variants)}</p>
+      <a class="live" href="../../?instrument=${d.route ?? d.id}&amp;view=instrument#legend">Open with fingerings ↗</a>
+    </header>
+    ${comparison(d, "Whole instrument", [0,0,d.w,d.h], "", d.baseline, true)}
+    ${d.details.map(detail => comparison(d, ...detail)).join("\n    ")}
+    ${d.group === "Saxophones" ? rear(d) : ""}
+    <footer><p>Front photograph by ${d.id === "baritone-sax" ? "Amati Kraslice" : "Yamaha Corporation"}. Photograph and adapted drawings under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+      <p><a href="${source}">Original front photograph</a> · <a href="${text(d.angle)}">${text(d.angleLabel ?? "Other views of this model")}</a></p>
+    </footer>
+  </main>
+</div>`);
+}
+
+const index = document("Instrument drawing review", `<main class="index">
+  <h1>Instrument drawing review</h1>
+  ${groups.map(([family, items]) => indexGroup(family, items)).join("\n  ")}
+</main>`);
+await writeFile(new URL("index.html", output), index);
+for (const d of drawings) await writeFile(new URL(d.id + ".html", output), drawing(d).replace(/^[ \t]+$/gm, ""));

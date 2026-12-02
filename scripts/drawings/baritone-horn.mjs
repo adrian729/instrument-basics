@@ -21,13 +21,15 @@
 //  - The bell is seen from a little below its rim: the rim's an ellipse, the flare's outside fills it.
 //  - Stays: between each slide's legs; from the 1st slide and from the inner branches to the bell's stack (a round
 //    foot on the stack); a round foot on the stack behind the leadpipe.
-import { aside, bent, between, crook, domed, ferrule, flare, gauge, line, oval, piston, rect, rings, run, stay, taper, through, turned, waterKey } from "./lib.mjs";
+import { aside, bent, crook, flare, gauge, line, oval, piston, polished, rect, rings, run, stay, through, turned, waterKey, flat } from "./lib.mjs";
+import { mouthpieceBowl, lyreSocket, roundBranch, roundDome as domed, sleeve as ferrule, roundTaper as taper } from "./brass/surfaces.mjs";
+import reflections from "./brass/reflections/baritone-horn.mjs";
 
 // ---- The cone, behind everything --------------------------------------------------------------------------
 
 // From the tuning slide's right leg: up, the small arch, down behind the tuning slide's left leg, the second
 // crook, up the right side as far as its ferrule. Its edges (the left half of the crook is hidden: mirrored).
-const innerLoop = between(
+const innerLoop = roundBranch(
   [[379, 1262], [379, 1200], [378.5, 1180], [376, 1155], [368, 1128], [360, 1113], [350, 1099.5], [340, 1087], [330, 1077.5], [320, 1070], [310, 1064.5],
     [290, 1055], [270, 1049.5], [250, 1047], [240, 1046], [220, 1046.5], [200, 1050], [180, 1056], [169.5, 1060], [152, 1070], [135, 1083], [120, 1098],
     [108, 1115], [100, 1135], [95.5, 1160], [94, 1180], [93.5, 1220], [93, 1300], [93.5, 1380], [95, 1440], [98, 1475], [102, 1500], [110, 1520],
@@ -44,7 +46,7 @@ const innerLoop = between(
 // left side as far as its ferrule.
 const ARCH = [[405, 660], [390, 649.5], [380, 643.5], [370, 638.5], [360, 634], [352, 631], [330, 625], [300, 620], [273.5, 618.5], [250, 618.5],
   [225, 620], [195, 622.5], [160, 629], [120, 640], [100, 652.5], [80, 670], [60, 692], [45, 715], [33, 738]];
-const outerLoop = between(
+const outerLoop = roundBranch(
   [[448.5, 1215], [449, 1180], [451, 1140], [454, 1100], [462, 1060], [472, 1020], [476, 1000], [480, 960], [480, 920], [481, 860], [480.5, 820],
     [478, 780], [470, 745], [455, 712], [435, 685], [418, 670], ...ARCH, [24, 764], [18, 790], [14, 820], [12.5, 860], [12, 900], [11.5, 1000],
     [10.5, 1100], [9.5, 1210]],
@@ -84,8 +86,6 @@ const valves = VALVES.map((x, n) => {
   return piston({ x, slope: -0.004, wide: 71.5, cap: 580 + up, lid: 590.5 + up, casing: 611 + up, bottom: 909.5, stem: 17.5, button: [511.5 + up, 55.5, 23.5], foot: [892, 1.5] });
 });
 const knuckles = [rect(188, 646, 202, 673, 3), rect(266, 644, 280, 671, 3), rect(188, 740, 202, 772, 3), rect(266, 738, 280, 770, 3)];
-const inlet = rect(345, 761, 358.5, 800, 4); // (on valve 1's right side: where the leadpipe comes in from behind)
-
 // ---- The tuning slide, and the tube to it from valve 3 ------------------------------------------------------
 
 const mainCrook = through(crook([136.75, 1503], [356.75, 1505], 85.5, 2.35, 16));
@@ -129,25 +129,23 @@ const thirdWide = gauge(third, [[113.5, 719.3, 40], [39.2, 772.1, 40.5], [26.8, 
 
 // ---- The leadpipe, the receiver, the mouthpiece ----------------------------------------------------------------
 
-// (from its end behind valve 1, where it turns away: a dome)
-const lead = through([[409, 729], [411.5, 716], [415, 704], [420.5, 692], [428, 676], [436.5, 661], [446, 647], [458, 631.5], [471.5, 617], [486.7, 602.5],
+// From the inlet on valve 1, behind the first slide, up to the receiver.
+const lead = through([[345,781],[359,781],[377,777],[393,760],[401,741],[409, 729], [411.5, 716], [415, 704], [420.5, 692], [428, 676], [436.5, 661], [446, 647], [458, 631.5], [471.5, 617], [486.7, 602.5],
   [503.3, 589.6], [520, 580], [536.7, 573.3], [553.3, 569.2], [570, 567.3], [598, 567.3]]);
-const leadWide = gauge(lead, [[409, 729, 41.5], [420.5, 692, 39.5], [458, 631.5, 36.5], [520, 580, 35], [598, 567.3, 35.5]]);
+const leadWide = gauge(lead, [[345,781,36],[359,781,38],[393,760,32],[401,741,35],[409, 729, 41.5], [420.5, 692, 39.5], [458, 631.5, 36.5], [520, 580, 35], [598, 567.3, 35.5]]);
 
 // (the receiver and the mouthpiece lie along one line, drooping a little to the right: made level, then turned.
 // The mouthpiece points a little away, so its rim shows as a thick ring seen from behind.)
 const END = [598, 567.5], droop = (part) => [part[0], turned(part[1], 2.1, END), ...part.slice(2)];
 const Y = 567.5;
-const receiver = [
-  rect(592, Y - 20.5, 603, Y + 20.5, 2), rect(602, Y - 19.5, 709, Y + 19.5), rect(708, Y - 22.75, 716, Y + 22.75, 2),
+const receiver = flat([
+  rect(592, Y - 20.5, 603, Y + 20.5, 2), ferrule([602, Y], [709, Y], 39), rect(708, Y - 22.75, 716, Y + 22.75, 2),
   ["shape", `M716 ${Y - 23}H730C740 ${Y - 23} 746.5 ${Y - 12} 746.5 ${Y}C746.5 ${Y + 12} 740 ${Y + 23} 730 ${Y + 23}H716Z`],
-].map(droop);
-const piece = [
+]).map(droop);
+const piece = flat([
   rect(744, Y - 17, 771, Y + 17), rect(769, Y - 19.5, 780.5, Y + 19.5, 3), rect(780, Y - 15, 790.5, Y + 15), rect(790, Y - 20, 802, Y + 20, 3),
-  taper(`M800 ${Y}L853 ${Y}`, [[0, 37], [0.19, 61], [0.38, 72], [0.62, 79], [1, 85]]),
-  ["shape", `M858 ${Y - 54}A20 54 0 0 0 858 ${Y + 54}A40.5 54 0 0 0 858 ${Y - 54}Z`],
-  line(`M865 ${Y - 51}A14 51 0 0 0 865 ${Y + 51}`),
-].map(droop);
+  mouthpieceBowl(Y, 800, 858, 898.5, 54, 18.5),
+]).map(droop);
 
 // ---- Stays and small parts ----------------------------------------------------------------------------------
 
@@ -165,17 +163,20 @@ const stays = {
 // (two more stays run back from the front tubes: only a foot of each shows, edge on, beside the tube in front)
 const feet = [line("M46.5 1178C66 1186 66 1224 46.5 1232"), line("M143.5 1257C155.5 1263 155.5 1295 143.5 1301")];
 const bead = oval(354, 1168.5, 4.5); // (the drop of solder where the 1st slide's crook rests on the tube behind)
-const lyre = [rect(69, 921, 80, 946, 3), rect(78, 908, 112, 957, 7)];
+const lyre = lyreSocket(68,908,43,49);
 const knob = [oval(193.5, 907, 9), line("M193.5 901V913", 0.6)];
 
+const bellSurface = polished(bell, reflections);
+
 export default {
+  outline: 1.05,
   head: ["The baritone horn, drawn (../art.ts): drawn by hand over Yamaha Corporation's photo of the YBH-301 baritone horn (Wikimedia Commons, CC BY-SA 4.0), and like it under",
     "CC BY-SA 4.0. Written by scripts/drawings/build.mjs from scripts/drawings/baritone-horn.mjs, which says how the instrument's built: change it there."],
   width: 900, height: 1772, scale: 0.317, box: [-292, -12, 950, 1786],
-  marks: VALVES.map((x, n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x + 0.4, 507 + [-2.5, 0, 2][n]], to: [x + 0.4, 438] })),
+  marks: VALVES.map((x, n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x + 0.4, 517.5 + [-2.5, 0, 2][n]], to: [x + 0.4, 438] })),
   notes: [
     { at: [850, 672], text: ["mouthpiece"] }, { at: [836, 62], text: ["bell"], anchor: "start" },
-    { at: [-26, 1250], text: ["3rd valve slide"], anchor: "end", to: [1, 1250] },
+    { at: [-26, 1250], text: ["3rd valve slide"], anchor: "end", to: [23, 1250] },
     { at: [640, 1010], text: ["1st valve slide"], anchor: "start", to: [403, 1010] },
     { at: [640, 1420], text: ["main tuning slide"], anchor: "start", to: [381, 1420] },
   ],
@@ -183,12 +184,12 @@ export default {
     ["Farthest: the cone's inner loop (the small arch, the second crook) and its outer loop (up beside the stack, the big arch behind the valves and its guard, down the left side); their ferrules.",
       [innerLoop, outerLoop, archGuard, ferrule([424, 1182], [424, 1229], 54), ferrule([452.5, 872], [452.5, 921], 58)]],
     ["The bell: the left side, the bottom bow, the stack, the flare, the rim; the ferrules on the left side and on the stack; the bottom bow's guard.",
-      [bell, rim, ferrule([43.5, 1165], [43.5, 1243], 72), ferrule([511.6, 1170], [511.9, 1251], 123.5), line(aside(through(GUARD), -4.5)), line("M27 1600H31.5M545 1603H540.5")]],
+      [bellSurface, rim, ferrule([43.5, 1165], [43.5, 1243], 72), ferrule([511.6, 1170], [511.9, 1251], 123.5), line(aside(through(GUARD), -4.5)), line("M27 1600H31.5M545 1603H540.5")]],
     ["The stays' round feet on the stack.", [stackFoot, leadFoot]],
     ["From valve 3 down to the main tuning slide, the slide, its water key; the stays from it and from the inner loop.",
       [taper(main, mainWide), rings([[90.5, 822], [90.5, 851]], 42.5, 90), rings([[136.75, 1210], [136.75, 1471], [136.75, 1500]], 42.5, 90), rings([[356.9, 1475], [356.75, 1505]], 47.5, 90), key, stays.mainBack, stays.backToStack]],
-    ["The valves: the knuckles between them, casings, bottom caps, top caps, stems and buttons; the leadpipe's way in.", [knuckles, valves, inlet]],
-    ["The leadpipe.", [domed(lead, leadWide)]],
+    ["The valves: the knuckles between them, casings, bottom caps, top caps, stems and buttons.", [knuckles, valves]],
+    ["The leadpipe.", [taper(lead, leadWide), ["line","M347 763Q354 780 349 798M390 734Q401 752 417 748",.51]]],
     ["The 1st valve's slide, the stay between its legs and the one to the stack.",
       [bead, domed(first, firstWide, true), rings([[383, 818], [380.6, 1075], [380.3, 1104]], 43, 90), rings([[283.2, 818], [279.8, 1074], [279.4, 1103]], 42.5, 90), stays.first, stays.firstToStack]],
     ["The 2nd valve's slide: its knob, the stay between its legs.",

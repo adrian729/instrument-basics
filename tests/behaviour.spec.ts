@@ -392,6 +392,18 @@ test.describe("the instrument's keys", () => {
     await expect(paddles.and(drawing(page).locator(".down"))).toHaveCount(0);
   });
 
+  test("a tap on either rear thumb key of the baritone sax lights its own fingering @phone", async ({ page }) => {
+    await open(page, {}, "/?instrument=baritone-sax");
+    const rear = drawing(page).locator("g[clip-path]:has(.touch)");
+    for (const key of ["octave", "low-a"]) {
+      await drawing(page).locator(`.pin[data-for="${key}"]`).tap();
+      await expect(rear.locator(`[data-key="${key}"]`)).toHaveClass(/lit/);
+      await expect(diagram(page).locator(`[data-key="${key}"]`)).toHaveClass(/lit/);
+    }
+    await rear.locator(".art .solid").last().tap();
+    await expect(diagram(page).locator(".lit")).toHaveCount(0);
+  });
+
   test("a note picked is fingered on the instrument and on its diagram; stepped up and down; its card", async ({ page }) => {
     await open(page, {}, "/?instrument=alto-sax");
     expect(await pressed(diagram(page))).toEqual([]);

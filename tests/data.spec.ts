@@ -194,7 +194,7 @@ test.describe("what the page says of each instrument", () => {
       expect(i.tip, i.id).toBeTruthy();
       expect(i.facts.length, i.id).toBeGreaterThan(1);
       expect(i.reading.length, i.id).toBeGreaterThan(2);
-      expect(i.reading[0], i.id).toMatch(/^The drawing is /);
+      expect(i.reading[0], i.id).toContain(i.options.drawnAs ?? i.name);
       expect(i.blank.label, i.id).toBeTruthy();
       expect(new Set(i.registers.map((r) => r.id)).size, i.id).toBe(i.registers.length);
       for (const r of i.registers) for (const text of [r.id, r.name, r.nav, r.about]) expect(text, `${i.id} ${r.id}`).toBeTruthy();

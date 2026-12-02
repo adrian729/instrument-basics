@@ -37,14 +37,16 @@
 //     just right of the 1st valve, and one on the 4th valve's tubing between the 3rd slide's legs.
 //   - Not drawn: a guard strip along the outside of the left side and the arch (it stands 4 pixels off the tube,
 //     from 1062 up: thinner than the outline at the page's size).
-import { P, bent, between, box, crook, domed, ferrule, flare, gauge, line, oval, piston, rect, rings, run, stay, taper, through, turned, waterKey } from "./lib.mjs";
+import { P, bent, box, crook, flare, gauge, line, oval, piston, polished, rect, rings, run, stay, through, turned, waterKey, flat } from "./lib.mjs";
+import { mouthpieceBowl, lyreSocket, wireRing, roundTube as tube, roundBranch, roundDome as domed, sleeve as ferrule, roundTaper as taper } from "./brass/surfaces.mjs";
+import reflections from "./brass/reflections/euphonium.mjs";
 
 // ---- Farthest: the cone's loop ----------------------------------------------------------------------------------
 // From the ferrule on the left side up, over the arch, and down the right side to behind the 1st valve's slide,
 // where the main tuning slide's right leg takes over. By its two edges; the right side's outer edge is behind the
 // bell's. (Between 640 and 760 its edges are a few pixels from the 4th valve's tubing's and the bell's: there
 // they're tucked behind those, or the three lines would run into one at the page's size.)
-const loop = between(
+const loop = roundBranch(
   [[57, 1395], [59, 1350], [60, 1300], [61, 1250], [62, 1200], [61, 1100], [60, 1000], [61, 900], [62, 800], [63, 700], [64, 600], [65, 500], [66, 450],
     [74, 400], [90, 360], [110, 330], [135, 300], [159, 280], [180, 266], [200, 255], [225, 249], [250, 246], [275, 243], [300, 241], [325, 243], [350, 247],
     [375, 254], [400, 264], [420, 275], [440, 289], [455, 301], [472, 318], [490, 345], [505, 385], [516, 430], [523, 480], [527, 540], [529, 600],
@@ -94,7 +96,7 @@ const feet = [flank(549.6, 955, 53, 35), flank(561, 1236, 28, 28, 0.6), ["shape"
 const lowBrace = taper("M236 1394L440 1396", [[0, 24], [0.19, 24], [0.195, 16], [0.69, 16], [0.695, 23], [1, 23]]);
 // The 4th valve slide, by its two edges: its right leg from under the 1st slide's bow down (the sleeve from 1148),
 // its bow (its outer edge is what shows, under the main tuning slide's bow), and the start of its left leg.
-const fourthSlide = between(
+const fourthSlide = roundBranch(
   [[471.5, 1099], [471.5, 1146], [473.2, 1149], [471.5, 1380], [470, 1430], [466, 1455], [460, 1472], [455, 1483], [447, 1498], [435, 1515], [420, 1530],
     [405, 1540], [385, 1549], [360, 1556], [335, 1560], [310, 1558], [280, 1552], [255, 1543], [235, 1532], [220, 1518], [207, 1500], [198, 1480],
     [192, 1460], [188, 1440], [187, 1420], [187.5, 1390], [188, 1345]],
@@ -108,7 +110,7 @@ const fourthTube = through([[450, 1102], [447, 1000], [445, 950], [446, 900], [4
   [255, 623], [236, 632], [220, 648], [210, 670], [207, 695], [206, 740], [203, 760], [187, 782], [183, 800], [181, 830], [180.3, 850]]);
 // And on, the S-bend into the 4th valve's casing: it comes forward as it bends, so it shows wider; by its two
 // edges (the right one behind the 3rd slide's leg down to 935).
-const fourthBend = between(
+const fourthBend = roundBranch(
   [[157.8, 848], [157.5, 880], [158, 900], [160, 915], [166, 930], [175, 945], [187, 958], [197, 967], [203, 975], [215, 990], [224, 1005], [226, 1030], [226, 1058]],
   [[202.8, 848], [203, 880], [206, 895], [216, 908], [232, 920], [249, 935], [258, 955], [266, 980], [270, 1000], [271, 1030], [271, 1058]],
 );
@@ -127,7 +129,7 @@ const BOW_OUT = [[186.5, 1322], [187, 1390], [188.5, 1415], [192, 1432], [198, 1
   [497, 1420], [501, 1395], [502.5, 1364]];
 const BOW_IN = [[235.5, 1322], [234, 1372], [233, 1388], [238, 1405], [245, 1420], [255, 1435], [268, 1447], [283, 1456], [300, 1462], [330, 1466], [350, 1466.5],
   [365, 1466], [390, 1462], [410, 1455], [425, 1447], [440, 1430], [447, 1410], [451, 1390], [452.5, 1364]];
-const mainBow = between(BOW_OUT, BOW_IN);
+const mainBow = roundBranch(BOW_OUT, BOW_IN);
 const bowMiddle = through(BOW_OUT.slice(1, -1).map(([x, y], i, all) => {
   const t = i / (all.length - 1), [ix, iy] = BOW_IN[Math.round(1 + t * (BOW_IN.length - 3))];
   return [(x + ix) / 2, (y + iy) / 2];
@@ -141,12 +143,20 @@ const key = waterKey({
 // ---- The 4th valve -------------------------------------------------------------------------------------------------
 // Its middle line (the casing shows wider towards its bottom cap, which is nearer the camera).
 const V4 = (x) => 1035.6 + 0.56 * (x - 140), SLANT = (Math.atan(0.56) * 180) / Math.PI;
+const capPoint = (along, across) => {
+  const angle = Math.atan(.56), c = Math.cos(angle), s = Math.sin(angle);
+  return P(330 + along*c - across*s, V4(330) + along*s + across*c);
+};
 const fourth = [
   taper(`M92 ${V4(92)}L318 ${V4(318)}`, [[0, 54], [1, 68.5]]),
   box(86, V4(86), 16, 60, SLANT),
-  box(330, V4(330), 20, 71, SLANT),
+  ["shape", `M${capPoint(-10,-33)}Q${capPoint(0,-37)} ${capPoint(6,-35)}Q${capPoint(14,-32)} ${capPoint(14,0)}Q${capPoint(14,31)} ${capPoint(6,35)}Q${capPoint(-2,37)} ${capPoint(-10,32)}Q${capPoint(-6,0)} ${capPoint(-10,-33)}Z`, .85],
+  ["shade", `M${capPoint(5,-33)}Q${capPoint(14,-30)} ${capPoint(13,2)}Q${capPoint(13,30)} ${capPoint(6,33)}Q${capPoint(11,3)} ${capPoint(5,-33)}Z`, .46],
+  [-27,-20,-12,-4,4,12,20,27].map(y => line(`M${capPoint(-7,y+1)}L${capPoint(3,y-1)}`,.31)),
   ["tube", "M36 965.5L81 992.5", 12],
   ["shape", turned(rect(3, 949.5, 59, 976.5, 7)[1], SLANT + 93, [31, 963])],
+  ["shade", turned(rect(6, 952, 56, 959, 3)[1], SLANT + 93, [31, 963]), .37],
+  ["shape", turned(oval(31, 970, 26, 7)[1], SLANT + 93, [31, 963]), .5],
 ];
 
 // ---- The leadpipe ---------------------------------------------------------------------------------------------------
@@ -170,7 +180,7 @@ const firstWide = gauge(first, [[417, 717.5, 40.5], [502, 771, 41], [506, 808, 4
 const second = run("M344.5 717L344 854", through(crook([344, 854], [281, 854], 34, 2.2)), bent([[281, 854], [281, 765, 20], [325, 765]]));
 const secondWide = gauge(second, [[344.5, 717, 40], [344.4, 748, 40], [344.4, 751, 42], [344, 853, 42], [312.5, 888, 40], [281, 853, 38], [281, 808, 38],
   [281, 804, 37], [283, 778, 36], [325, 765, 31]]);
-const ring = [rect(306, 899, 319, 913, 2), oval(312.5, 940, 32.5), oval(312.5, 940, 24)];
+const ring = [rect(306, 899, 319, 913, 2), wireRing(312.5,940,28.25,28.25,6.2)];
 
 const third = run(
   through([[210, 716], [195, 715], [178, 716], [163, 720], [150, 727], [138, 738], [129, 752], [123, 768], [120.5, 785], [119.5, 809]]),
@@ -178,7 +188,7 @@ const third = run(
 );
 const thirdWide = gauge(third, [[210, 716, 40], [120.5, 785, 40.5], [119.5, 807, 41], [119.5, 810, 43], [114, 1308, 43], [114, 1311, 42], [169, 1366, 41],
   [224.5, 1311, 42], [224.5, 1308, 43], [230, 811, 43], [230, 808, 41], [230.5, 771.5, 41]]);
-const lyre = [oval(189.5, 876, 8, 11), rect(198, 854, 226, 901, 6)];
+const lyre = lyreSocket(184,854,43,47);
 
 const stays = {
   first: stay([414.5, 906], [484.5, 906], { wide: [9, 17], feet: [[25, 13], [25, 11]], barrel: true }),
@@ -192,25 +202,26 @@ const stays = {
 
 // ---- The receiver and the mouthpiece: they droop a little to the right ---------------------------------------------
 const END = [798, 649.5], Y = 649.5, droop = (part) => [part[0], turned(part[1], 3.4, END), ...part.slice(2)];
-const receiver = [
-  rect(797, Y - 21.5, 813, Y + 21.5, 2), rect(812, Y - 20, 900, Y + 20), rect(899, Y - 20.75, 906, Y + 20.75, 2),
+const receiver = flat([
+  rect(797, Y - 21.5, 813, Y + 21.5, 2), ferrule([812, Y], [900, Y], 40), rect(899, Y - 20.75, 906, Y + 20.75, 2),
   ["shape", `M905 ${Y - 19.5}H916C924 ${Y - 19.5} 928 ${Y - 10} 928 ${Y}C928 ${Y + 10} 924 ${Y + 19.5} 916 ${Y + 19.5}H905Z`],
-].map(droop);
-const piece = [
+]).map(droop);
+const piece = flat([
   rect(926, Y - 17.5, 951, Y + 17.5), rect(949, Y - 22.5, 961, Y + 22.5, 3), rect(960, Y - 16.5, 968, Y + 16.5),
-  taper(`M966 ${Y}L1016 ${Y}`, [[0, 34], [0.2, 54], [0.45, 76], [0.7, 90], [1, 97]]),
-  ["shape", `M1018 ${Y - 49.5}A16 49.5 0 0 0 1018 ${Y + 49.5}A33 49.5 0 0 0 1018 ${Y - 49.5}Z`],
-  line(`M1026 ${Y - 46.5}A12 46.5 0 0 0 1026 ${Y + 46.5}`),
-].map(droop);
+  mouthpieceBowl(Y, 966, 1018, 1051, 49.5, 17),
+]).map(droop);
 
 const BUTTONS = [406.5, 325, 245];
+const bellSurface = polished(bell, reflections);
+
 export default {
+  outline: 1.05,
   head: ["The euphonium, drawn (../art.ts): drawn by hand over Yamaha Corporation's photo of the YEP-621 euphonium (Wikimedia Commons, CC BY-SA 4.0), and like it under",
     "CC BY-SA 4.0. Written by scripts/drawings/build.mjs from scripts/drawings/euphonium.mjs, which says how the instrument's built: change it there."],
   width: 1062, height: 1798, scale: 0.312, box: [-300, -12, 1105, 1812],
   marks: [
-    ...BUTTONS.map((x, n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x, [503, 500, 503][n]], to: [x, 428] })),
-    { key: "valve4", n: 4, at: [20, 945], to: [-14, 872] },
+    ...BUTTONS.map((x, n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x, [514, 511, 514][n]], to: [x, 428] })),
+    { key: "valve4", n: 4, at: [26, 960], to: [-14, 872] },
   ],
   notes: [
     { at: [1000, 778], text: ["mouthpiece"] }, { at: [1022, 62], text: ["bell"], anchor: "start" },
@@ -221,10 +232,10 @@ export default {
   ],
   groups: [
     ["Farthest: the cone's loop, from the ferrule on the left side up, over the arch and down the right side; the silver band on it.", [loop, rings([[500.5, 630], [499.5, 665]], 58, 90)]],
-    ["The bell: the left side below its ferrule, the bottom bow, the stack, the flare, the rim; the two ferrules; the bottom bow's guard.", [bell, rim, ferrules, guard]],
+    ["The bell: the left side below its ferrule, the bottom bow, the stack, the flare, the rim; the two ferrules; the bottom bow's guard.", [bellSurface, rim, ferrules, guard]],
     ["The stays' flanges on the stack and on the bell.", [feet]],
     ["The 4th valve's tubing: the brace between its slide's legs; the slide behind the main tuning slide; the tube up behind the 1st slide, over the arch behind the valves, down between the 3rd slide's legs and into the 4th valve.",
-      [lowBrace, fourthSlide, rings([[450, 1149], [448.3, 1379], [448.2, 1386]], 46.5, 90), fourthBend, ["tube", fourthTube, 45],
+      [lowBrace, fourthSlide, rings([[450, 1149], [448.3, 1379], [448.2, 1386]], 46.5, 90), fourthBend, tube(fourthTube, 45),
         rings([[181.8, 812], [180.3, 848]], 45, 90), rings([[248.5, 1004], [248.5, 1030]], 45, 90), rings([[496, 698], [496.6, 720]], 45, 90)]],
     ["The main tuning slide: the brace between its legs and the stay behind it; its two legs, its bow, its water key; the stays from it.",
       [mainBrace, stackStayLow, mainBow, mainLeft, rings([[216, 1143], [215.2, 1326]], 58, 90), mainRight, key, stays.mainToStack, stays.sideToMain]],

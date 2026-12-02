@@ -24,7 +24,9 @@
 //     the tuning slide's top leg (the 1st valve slide's hook, as Yamaha's manuals name it: the thumb saddle of
 //     that slide, which is behind there; the older YMP-202M has neither the ring nor the prongs).
 //   - The valves' bottom caps show only as a strip between the tuning slide's bottom leg and the branch.
-import { bent, box, ferrule, line, mouthpiece, oval, P, piston, rect, rings, taper, through, tube, waterKey } from "./lib.mjs";
+import { bent, box, line, mouthpiece, oval, P, piston, polished, rect, rings, through, waterKey } from "./lib.mjs";
+import { shortSlide, wireRing, sleeve as ferrule, roundTaper as taper, roundTube as tube } from "./brass/surfaces.mjs";
+import reflections from "./brass/reflections/mellophone.mjs";
 
 const TOP = 385.75, LOW = 651.5; // the leadpipe's axis along the top, and along the bottom
 const SLIDE = 490; // the tuning slide's top leg
@@ -77,12 +79,14 @@ const third = [
 // (the lyre holder: a block clamped over the top leg, a plate on it and the screw that holds the lyre's stem)
 const lyreHolder = [
   ["shape", "M790 501H833V520C833 525 829 529 824 529H799C794 529 790 525 790 520Z"],
-  rect(790, 495.5, 834, 501),
+  ["shade", "M792 516H831V522Q829 527 823 527H801Q795 526 792 522Z", .32],
+  rect(790, 495.5, 834, 501), ferrule([812, 494], [812, 498.5], 13),
   oval(812, 490.5, 12, 7),
+  ["shade", "M801 490Q813 494 823 489Q822 496 811 497Q803 495 801 490Z", .37],
 ];
 // The prongs behind the tuning slide's top leg, and the ring before the 1st valve on its arm.
 const prongs = [rect(420, 447, 427, 500, 3.5), rect(477, 447, 484, 500, 3.5)];
-const ring = [tube("M389.5 362A31.5 31.5 0 0 1 452.5 362A31.5 31.5 0 0 1 389.5 362", 2.4), ["shape", "M345 371.5L404 355.5L432 350.5V368L345 374Z"]];
+const ring = [wireRing(421,362,31.5,31.5,2.4), ["shape", "M345 371.5L404 355.5L432 350.5V368L345 374Z"]];
 
 // The leadpipe and the main tuning slide: one tube from the receiver to the 3rd valve.
 const leadpipe = `M300 ${TOP}H636C680 ${TOP} 738 450 738 520C738 590 700 ${LOW} 640 ${LOW}${bent([[640, LOW], [397, LOW, 67], [397, SLIDE, 67], [647.5, SLIDE, 24], [647.5, 560]]).replace(/^M[^L]+/, "")}`;
@@ -100,13 +104,7 @@ const receiver = [ferrule([206, TOP + 0.25], [312, TOP + 0.25], 33.5), ferrule([
 // The 2nd valve's slide: it comes out of the valve towards the viewer, down and to the left, so it's seen almost
 // end on: its two legs short and slanting, each with the ferrule of its outer tube, and its crook a fat bend.
 const SECOND = [[[530, 556], [587.5, 533], 33], [[540.5, 600], [588, 580.5], 34]]; // (each leg: from the crook to the valve, its width)
-const second = [
-  tube("M536 553.5C520 553 514.5 563 514.5 577.5C514.5 592 523 600.5 544 599", 29),
-  ...SECOND.flatMap(([a, b, w]) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], deg = (Math.atan2(u[1], u[0]) * 180) / Math.PI;
-    return [ferrule(a, b, w), rings([[a[0] + u[0] * 9, a[1] + u[1] * 9]], w, deg)];
-  }),
-];
+const second = shortSlide(SECOND[0], SECOND[1], [499, 532, 46, 83]);
 
 const keys = [
   waterKey({ cup: [671, 666.5, 75, 17], lever: through([[669, 677], [690, 668], [708, 652], [724, 638], [742, 624]]), pivot: [708, 651], on: [leadpipe, 31] }),
@@ -114,7 +112,10 @@ const keys = [
   waterKey({ cup: [905, 682.5, 95, 17], lever: through([[902, 692.5], [924, 688], [943, 669], [960, 648], [975, 628], [986, 609]]), pivot: [943, 668], on: [bigCrook, 31] }),
 ];
 
+const bellSurface = polished(bell, reflections);
+
 export default {
+  outline: 1.05,
   head: [
     "The mellophone, drawn (../art.ts): drawn by hand over Yamaha Corporation's photo of the YMP-204MS mellophone (Wikimedia Commons, CC BY-SA 4.0), and like it under",
     "CC BY-SA 4.0. Written by scripts/drawings/build.mjs from scripts/drawings/mellophone.mjs, which says how the instrument's built: change it there.",
@@ -123,12 +124,12 @@ export default {
   height: 731,
   scale: 0.2578125,
   box: [-240.48, -85.33, 1411.88, 762.03],
-  marks: VALVES.map((x, n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x - 2, 267], to: [[490.67, 577, 662.33][n], 177.15] })),
+  marks: VALVES.map((x, n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x, 275.5], to: [[490.67, 577, 662.33][n], 177.15] })),
   notes: [{ at: [-3.39, 386.5], text: ["mouthpiece"], anchor: "end" }, { at: [1275, 348], text: ["bell"], anchor: "start" }],
   groups: [
     ["Farthest: the bell's branch where it's narrow, behind everything: the arc at the right, the arc at the left.", [taper(rightArc, [[0, 40], [1, 37]]), tube(leftArc, 32)]],
     ["The bell, its rim, and its branch: round the big bend at the left and along the bottom, narrowing; their ferrules.", [
-      bell, rim,
+      bellSurface, rim,
       taper(branch, [[0, 56], [0.31, 57], [0.43, 52.5], [0.615, 49], [0.73, 45.5], [0.9, 41], [1, 40]]),
       rect(293, 312.5, 330, 370.5), ferrule([620, 682], [646, 682], 43),
     ]],
@@ -141,6 +142,7 @@ export default {
     ["Nearest: the leadpipe, its turn, and the main tuning slide into the 3rd valve; the receiver.", [main, receiver]],
     ["The 2nd valve's slide, towards the viewer.", second],
     ["The mouthpiece.", mouthpiece({ y: 386.5, rim: [14, 40, 33.5], cup: [40, 77, 26.5, 12], stem: [77, 119, 11.5], rings: [[93, 102, 15], [112, 119, 13.5]], shank: [119, 176, 15] })],
-    ["The water keys on the leadpipe's turn and on the 3rd slide; the finger hook.", [keys[0], keys[2], tube("M742 345H705C689 345 685 362 691 379C697 396 715 412 727 432", 5)]],
+    ["The water keys on the leadpipe's turn and on the 3rd slide; the finger hook.", [keys[0], keys[2], taper(through([[739,345],[723,347],[710,344],[698,347],[690,359],[689,373],[695,387],[707,400],[718,410],[728,429]]),[[0,5],[.4,6],[.81,6],[1,8]]),
+      ["shape","M718 410Q728 415 731 427L730 435Q723 428 718 419Z",.64]]],
   ],
 };

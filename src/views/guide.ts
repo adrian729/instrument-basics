@@ -65,7 +65,10 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
     mapping.classList.toggle("linking", !!key);
     for (const e of mapping.querySelectorAll<SVGElement>("[data-key], [data-for]")) e.classList.toggle("lit", !!key && (e.dataset.key ?? e.dataset.for) === key);
   };
-  const keyAt = (e: Event) => (e.target as Element).closest<SVGElement>("[data-key]")?.dataset.key ?? "";
+  const keyAt = (e: Event) => {
+    const target = (e.target as Element).closest<SVGElement>("[data-key], .pin[data-for]");
+    return target?.dataset.key ?? target?.dataset.for ?? "";
+  };
   mapping.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse") light(keyAt(e) || stuck); });
   mapping.addEventListener("pointerleave", () => light(stuck));
   mapping.addEventListener("click", (e) => { const key = keyAt(e); stuck = key === stuck ? "" : key; light(stuck); });

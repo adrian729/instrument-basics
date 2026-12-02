@@ -49,15 +49,19 @@ export const CLARINET_NOTATION: Notation<ClarinetFingering> = {
   words: (f) => say(f).words,
   label: (f) => say(f).label,
   blank: "--- | ---",
-  keyLabel: (options) => "The keys: the thumb hole and register key under the left thumb; the A and side G-sharp keys by left 1; left 1, 2, the E-flat sliver key and left 3; the left pinky's C-sharp, F, E and F-sharp keys; the side keys 1 to 4 by right 1; right 1, 2, the B sliver key and right 3; the right pinky's F-sharp, G-sharp, E and F keys"
+  keyLabel: (options) => `The keys: the thumb ${options.bass ? "plate" : "hole"} and register key under the left thumb; the A and side G-sharp keys by left 1; left 1, 2, the E-flat sliver key and left 3; the left pinky's C-sharp, F, E and F-sharp keys; the side keys 1 to 4 by right 1; right 1, 2, the B sliver key and right 3; the right pinky's F-sharp, G-sharp, E and F keys`
     + (options.bass ? "; the bass clarinet's low E-flat key, by the right pinky, its low D lever, by the left pinky, and low D, C-sharp and C keys, under the right thumb" : ""),
   reading: ({ name, options }) => [
     `The drawing is ${options.drawnAs ?? `the ${name}`} as it is, every key named where it is. The diagram draws the same keys the same way up, simplified, as the usual charts do: the clarinet standing, facing you, the mouthpiece at the top, the left hand's keys and then the right's, each key on its side of the instrument.`,
     "<b>Filled is pressed, outlined is up.</b> The numbers are your fingers: 1 the index, 2 the middle, 3 the ring finger, each covering a hole (in a ring; on a bass clarinet, under a key's plate).",
-    "At the top on the left, the left thumb's hole (<b>T</b>) and the register key (<b>reg</b>), which it presses too, for the notes from clarion B up: they're behind the instrument, under the thumb. Above left 1, the <b>A</b> key, and on the right the side <b>G♯</b> key, for the throat notes.",
+    options.bass ? "Find the thumb plate on the back of the upper joint. Press it for <b>T</b>. When <b>reg</b> is also filled, keep the plate down and roll the edge of your left thumb onto the register lever just above it." :
+    "In the back view, find the hole surrounded by a moving ring (<b>T</b>). Cover the hole and press the ring with the pad of your left thumb. When <b>reg</b> is also filled, keep the hole sealed and roll onto the register spoon just above it. The <b>A</b> and side <b>G♯</b> keys sit by your left index finger on the front.",
     "The little fingers' keys, each on its own hand's side: on the right under left 3, the left pinky's <b>C♯</b>, <b>F</b>, <b>E</b> and <b>F♯</b>; on the left at the bottom, the right pinky's <b>G♯</b>, <b>F♯</b>, <b>F</b> and <b>E</b>. E, F and F♯ are on both sides, so that the pinkies can take turns.",
     "On the left between the hands, the four side keys (<b>1</b> to <b>4</b>, 4 the lowest), pressed with the side of right 1. The small keys between 2 and 3 on each hand are the <b>sliver</b> keys: E♭ on the left hand, B on the right.",
-    ...(options.bass ? ["The bass clarinet's lowest keys: <b>E♭</b> by the right pinky; and on a low C bass clarinet, a low <b>D</b> lever by the left pinky (in the diagram under its F♯), and <b>D</b>, <b>C♯</b> and <b>C</b> under the right thumb, behind the instrument, in the diagram on the right by right 1 and 2 (the thumb's D, where there's one, is the alternative). A half-filled left 1 is a <b>half-hole</b>: its key pressed, the small hole in its plate left open, as its altissimo does."] : []),
+    ...(options.bass ? [
+      "Low <b>E♭</b> is under the right pinky. For low <b>D</b>, use the left pinky lever below its F♯ key or the right-thumb key. On the Yamaha low-C bass in the drawing, find the long <b>C</b> roller with your right thumb. The two shorter keys beside it are <b>D</b> toward the mouthpiece and <b>C♯</b> toward the bell.",
+      "A half-filled left 1 is a <b>half-hole</b>. Press the first plate while leaving its small vent hole open.",
+    ] : []),
     "Every Boehm clarinet, E♭ to bass, is fingered alike up to clarion C; the bass clarinet's altissimo is its own.",
   ],
 };

@@ -7,23 +7,25 @@
 // lines, the page's colour between, so what's in front hides what's behind), a shape (filled with the page's
 // colour, with an optional outline weight), an open shape (filled, outlined but for its closing edge, where a tube joins it), a line
 // (its width, if given, a share of the outline's), a fill (in the ink's colour: a hole, a dark pad), a shade
-// (a translucent ink wash over the surface), and a hidden part (dashed: a key on the far side, seen through the instrument).
+// (a translucent ink wash), a finish (a tonal gradient in the local bounds of a metal or pearl surface),
+// and a hidden part (a dashed line for a key on the far side).
 // Then its labels, in the same pixels: marks (a key's: its finger's number in a circle, as on the cards, or its name in a pill, with a line to it),
 // notes (words, with a line to what they name, if it isn't plain) and insets (a part of the drawing shown bigger,
 // in a circle, with its own marks), and the box the drawing's shown in. scale makes its pixels the page's.
 import { el, text } from "../lib/dom";
 
 export type Point = [number, number];
-export type Part = ["tube", string, number] | ["shape", string, number?] | ["open", string] | ["line", string, number?] | ["fill", string] | ["shade", string, number] | ["hidden", string];
+type Finish = "shaft" | "bar" | "bearing" | "pearl" | "cup" | "guard" | "flare" | "bore" | "ebonite";
+export type Part = ["tube", string, number] | ["shape", string, number?] | ["open", string] | ["line", string, number?] | ["fill", string] | ["shade", string, number] | ["finish", string, Finish] | ["hidden", string];
 export type Mark = { key: string; n?: number; text?: string; at: Point; to: Point; minor?: boolean };
 export type Note = { at: Point; text: string[]; anchor?: "start" | "middle" | "end"; to?: Point; hand?: boolean };
 // An alternate view uses upright coordinates from its own reference. The
 // lens is framed around center. Its labelled touches are interactive keys.
-type Detail = { center: Point; ry?: number; parts: Part[]; touches: { key: string; text: string; at: Point; d: string; bevel?: string }[] };
+type Detail = { center: Point; ry?: number; touchWidth?: number; parts: Part[]; foreground?: Part[]; touches: { key: string; text: string; at: Point; d: string; bevel?: string; opening?: string }[] };
 export type Inset = { detail?: Detail; from: Point; r: number; at: Point; zoom: number; marks?: Mark[]; notes?: Note[] };
 type Labels = { box: [number, number, number, number]; marks: Mark[]; notes: Note[]; insets?: Inset[] };
 export type Art = Labels & {
-  width: number; height: number; scale: number; wide?: boolean; parts: Part[];
+  width: number; height: number; scale: number; outline?: number; wide?: boolean; parts: Part[];
   turned?: boolean; // (stood up on every screen: a clarinet, as it's played and charted)
   portrait?: Labels; // (a wide one's, for a narrow screen: see drawArt)
 };
@@ -76,7 +78,7 @@ function render(a: Art, l: Labels, turned: boolean, label: string, layout: strin
   // A point of the drawing's in the layout: turned, a quarter clockwise, (x, y) is (height − y, x).
   const turn = (p: Point): Point => (turned ? [a.height - p[1], p[0]] : p);
   const spin = turned ? ` translate(${a.height} 0) rotate(90)` : "";
-  paint(el("g", { transform: `scale(${s})${spin}`, class: "art" }, svg), a.parts, s);
+  paint(el("g", { transform: `scale(${s})${spin}`, class: "art" }, svg), a.parts, s, a.outline);
   const id = `inset-${++drawn}`;
   (l.insets ?? []).forEach((inset, i) => {
     const k = s * inset.zoom, [fx, fy] = turn(inset.from), [ax, ay] = inset.at, big = inset.r * inset.zoom;
@@ -97,12 +99,15 @@ function render(a: Art, l: Labels, turned: boolean, label: string, layout: strin
       paint(el("g", { class: "art" }, lens), inset.detail.parts, k);
       for (const touch of inset.detail.touches) {
         const key = el("g", { class: "key", "data-key": touch.key }, lens);
+        if (inset.detail.touchWidth) el("path", { d: touch.d, class: "touch-target", "stroke-width": inset.detail.touchWidth, "vector-effect": "non-scaling-stroke" }, key);
         el("path", { d: touch.d, class: "touch", "vector-effect": "non-scaling-stroke" }, key);
         if (touch.bevel) el("path", { d: touch.bevel, class: "touch-bevel", "pointer-events": "none" }, key);
-        text(key, touch.at[0], touch.at[1], touch.text, { style: `font-size:${10.5 / k}px` });
+        if (touch.opening) el("path", { d: touch.opening, class: "touch-opening", "pointer-events": "none" }, key);
+        if (touch.text) text(key, touch.at[0], touch.at[1], touch.text, { style: `font-size:${10.5 / k}px` });
       }
+      if (inset.detail.foreground) paint(el("g", { class: "art" }, lens), inset.detail.foreground, k);
     } else {
-      paint(el("g", { transform: spin, class: "art" }, lens), a.parts, k);
+      paint(el("g", { transform: spin, class: "art" }, lens), a.parts, k, a.outline);
     }
     el("ellipse", { ...frame, class: "inset-edge" }, svg);
   });
@@ -171,10 +176,41 @@ export function drawSketch(a: Art, tiny = false): SVGSVGElement {
 }
 
 // The parts, at a scale of k page pixels to the drawing's (the outline the same width at any).
+// A transparent ink wash over the existing surface. Each profile is in the
+// part's bounding box, so magnified keys and dark-mode drawings use the same light.
+const finishes: Record<Finish, [number, number][]> = {
+  ebonite: [[0,.27],[.30,.16],[.60,.07],[.88,0],[1,.09]],
+  shaft: [[0,.36],[.18,.13],[.33,0],[.5,.04],[.72,.27],[.88,.45],[1,.19]],
+  bar: [[0,.32],[.19,.08],[.36,0],[.55,.07],[.83,.41],[1,.23]],
+  bearing: [[0,0],[.25,.04],[.63,.18],[.88,.50],[1,.34]],
+  pearl: [[0,.02],[.50,0],[.79,.035],[1,.21]],
+  cup: [[0,0],[.47,.025],[.75,.13],[.92,.29],[1,.36]],
+  guard: [[0,.26],[.18,.05],[.34,0],[.56,.10],[.78,.34],[1,.12]],
+  bore: [[0,.71],[.38,.66],[.70,.47],[.89,.23],[1,.09]],
+  flare: [[0,.04],[.29,0],[.59,.07],[.83,.25],[1,.38]],
+};
+let finishGroup = 0;
 function paint(g: SVGGElement, parts: Part[], k: number, weight = LINE) {
   const line = weight / k;
+  const ids = new Map<Finish, string>();
+  let defs: SVGDefsElement | undefined;
   for (const [kind, path, size] of parts) {
-    if (kind === "tube") {
+    if (kind === "finish") {
+      if (!defs) {
+        defs = el("defs", {}, g);
+        finishGroup++;
+      }
+      if (!ids.has(size)) {
+        const id = `metal-${finishGroup}-${size}`;
+        ids.set(size, id);
+        const radial = size === "ebonite" || size === "bearing" || size === "cup" || size === "pearl" || size === "flare" || size === "bore";
+        const gradient = radial
+          ? el("radialGradient", { id, cx: size === "bore" ? ".53" : ".33", cy: size === "bore" ? ".72" : ".27", r: ".81" }, defs)
+          : el("linearGradient", { id, x2: size === "bar" ? 0 : 1, y2: size === "bar" ? 1 : size === "guard" ? ".25" : 0 }, defs);
+        for (const [offset, opacity] of finishes[size]) el("stop", { offset, "stop-color": size === "ebonite" ? "#d9d9d2" : "currentColor", "stop-opacity": opacity }, gradient);
+      }
+      el("path", { d: path, fill: `url(#${ids.get(size)})`, "pointer-events": "none" }, g);
+    } else if (kind === "tube") {
       el("path", { d: path, class: "ink", "stroke-width": size! + 2 * line }, g);
       el("path", { d: path, class: "paper", "stroke-width": size! }, g);
     } else if (kind === "shape") el("path", { d: path, class: "sheet", "stroke-width": line * (size ?? 1) }, g);

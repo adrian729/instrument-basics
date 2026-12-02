@@ -20,7 +20,9 @@
 //   - Water keys: the main one under the leadpipe's bow at the bottom right; the 3rd slide's on its crook.
 //   - Braces: a strut from the receiver up to the bell; a post from the bottom tube up to the 3rd slide's lower
 //     outer tube; a ball stud under the 2nd valve. The finger hook on the leadpipe past the 3rd valve.
-import { bent, ferrule, flare, mouthpiece, oval, piston, rect, rings, taper, taperOpen, through, tube, waterKey } from "./lib.mjs";
+import { bent, flare, mouthpiece, oval, piston, polished, taperOpen, rect, rings, through, waterKey } from "./lib.mjs";
+import { shortSlide, wireRing, sleeve as ferrule, roundTaper as taper, roundTube as tube } from "./brass/surfaces.mjs";
+import { bell as reflections, branch as branchReflections } from "./brass/reflections/cornet.mjs";
 
 const TOP = 475, LOW = 709; // the tuning slide's legs
 
@@ -31,7 +33,10 @@ const { bell, rim } = flare({
   lower: [[250, 258], [300, 259], [420, 261], [480, 264], [594, 267], [690, 270], [800, 274], [860, 277], [900, 278], [950, 281], [1000, 284], [1040, 287], [1100, 293], [1150, 300], [1200, 309], [1250, 323], [1270, 331], [1300, 347], [1340, 380], [1356, 399]],
   rim: { x: 1389.5, y: 225, rx: 35, ry: 238.5 }, meet: [35, 419],
 });
-const strut = taper("M283 297L496 231", [[0, 11], [1, 8]]);
+const strut = [
+  ["shape","M382 263Q425 233 470 225Q488 222 509 223L508 231Q473 230 450 237Q412 248 389 265Z",.58],
+  taper("M283 297L405 258", [[0, 11], [1, 7]]),
+];
 
 // The valves, from the 1st: each one's middle under its cap, and how it leans in the photo.
 const VALVES = [[549, -0.015], [644, -0.0217], [739, -0.0283]];
@@ -54,7 +59,12 @@ const third = [
   rect(815, 465, 823, 527, 2.5),
   rect(1003, 518, 1025, 541, 4),
   ["shape", "M868 469.500C885 480 900 492 915 492C930 492 945 480 962 469.500Z"],
-  tube("M870.500 426A44.500 44.500 0 0 1 959.500 426A44.500 44.500 0 0 1 870.500 426", 8.5),
+  wireRing(915,426,44.5,44.5,8.5),
+];
+// Two ends of the wire spring stand free on the outside of the drain-key hinge.
+const thirdSpring = [
+  tube("M1278 551L1278 520Q1278 515 1280 518L1281 535", 2),
+  tube("M1280 552Q1291 553 1303 547L1304 518", 2.4),
 ];
 const thirdKey = waterKey({ cup: [1250, 598, 95, 17, 25], lever: through([[1252, 606.5], [1279, 593], [1296, 566], [1309, 525], [1318, 480]]), pivot: [1295, 564], on: [bent([[1220, 495.5], [1255, 495.5, 34.5], [1255, 564.5, 34.5], [1220, 564.5]]), 53] });
 // (the post from the bottom tube up to the 3rd slide's lower outer tube)
@@ -79,18 +89,18 @@ const receiver = [ferrule([122, 315.5], [310, 315.5], 51), rings([[128, 315.5]],
 // The 2nd valve's slide: out of the valve towards the viewer, down and to the left, so it's seen almost end on:
 // its two legs short and slanting, its crook a fat bend.
 const SECOND = [[[595, 551], [650, 524], 44], [[607, 607], [656, 583], 44]]; // (each leg: from the crook to the valve, its width)
-const second = [
-  tube("M600 549C580 547 568 562 568 586C568 612 586 622 612 605", 40),
-  ...SECOND.flatMap(([a, b, w]) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], deg = (Math.atan2(u[1], u[0]) * 180) / Math.PI;
-    return [ferrule(a, b, w), rings([[a[0] + u[0] * 10, a[1] + u[1] * 10]], w, deg)];
-  }),
-];
+const second = shortSlide(SECOND[0], SECOND[1], [547, 521, 68, 121]);
 
 const hook = [rect(818, 289, 914, 299, 3), tube("M873 205C850 204 818 218 811 246C806 268 814 284 832 291", 9), oval(875, 205, 6.5)];
 const key = waterKey({ cup: [998, 734, 118, 17, 26], lever: through([[1001, 743], [1040, 738], [1070, 722], [1100, 695], [1122, 668], [1136, 641]]), pivot: [1063, 722], on: [pipe, 50] });
 
+// Both pieces use a common set of light levels at the join, even where the
+// flaring branch crosses in front of other tubing in this view.
+const densities = [.18,.27,.39,.53];
+const bellSurface = polished(bell, reflections, densities);
+
 export default {
+  outline: 1.05,
   head: [
     "The cornet, drawn (../art.ts): drawn by hand over Yamaha Corporation's photo of the YCR-6330II cornet (Wikimedia Commons, CC BY-SA 4.0), and like it under",
     "CC BY-SA 4.0. Written by scripts/drawings/build.mjs from scripts/drawings/cornet.mjs, which says how the instrument's built: change it there.",
@@ -99,17 +109,17 @@ export default {
   height: 744,
   scale: 0.23239439999999997,
   box: [-266.79, -94.67, 1566.3, 916.12],
-  marks: VALVES.map(([x], n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x + 1.5, 124], to: [x + 1.5, 38.12] })),
+  marks: VALVES.map(([x], n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x + 2, 141], to: [x + 1.5, 38.12] })),
   notes: [
     { at: [-18.52, 315.5], text: ["mouthpiece"], anchor: "end" },
     { at: [1440, 225], text: ["bell"], anchor: "start" },
-    { at: [1180, 850], text: ["3rd valve slide", "ring: left ring finger"], to: [1249, 594] },
-    { at: [640, 850], text: ["1st valve slide", "hook: left thumb"], to: [440, 622] },
-    { at: [200, 850], text: ["main tuning slide"], to: [301, 699] },
+    { at: [1180, 850], text: ["3rd valve slide", "ring: left ring finger"], to: [946, 458] },
+    { at: [640, 850], text: ["1st valve slide", "hook: left thumb"], to: [404, 416] },
+    { at: [200, 850], text: ["main tuning slide"], to: [306, 675] },
   ],
   groups: [
-    ["Farthest: the bell and its tube, from the 1st valve round the bow at the left; the rim; the strut from the receiver.", [taperOpen(bow, [[0, 50], [0.1, 52], [0.345, 55], [0.63, 59], [0.92, 64], [1, 68]]), bell, rim, strut]],
-    ["The 3rd valve's slide: legs and crook, the stop flange, the brace between its tubes, the ring; its water key.", [third, thirdKey]],
+    ["Farthest: the bell and its tube, from the 1st valve round the bow at the left; the rim; the strut from the receiver.", [polished(taperOpen(bow, [[0, 50], [0.1, 52], [0.345, 55], [0.63, 59], [0.92, 64], [1, 68]]), branchReflections, densities), bellSurface, rim, strut]],
+    ["The 3rd valve's slide: legs and crook, the stop flange, the brace between its tubes, the ring; its water key.", [third, thirdSpring, thirdKey]],
     ["The 1st valve's slide, and the hook's prongs standing on it.", first],
     ["The valves: the knuckles between them, casings, top caps, stems and buttons; the stud under the 2nd.", [knuckles, valves, stud]],
     ["The post under the 3rd slide.", post],

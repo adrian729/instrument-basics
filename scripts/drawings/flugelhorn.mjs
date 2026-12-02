@@ -20,7 +20,9 @@
 //   - Water keys: on the 1st slide's crook, on the 3rd slide's crook, and the main one under the bow at the right.
 //   - The finger hook stands on the bell's tube past the 3rd valve. A small crescent brace joins the tube out of
 //     the 3rd valve to the bell; a stay joins each slide's two legs.
-import { bent, domed, ferrule, flare, gauge, line, mouthpiece, oval, piston, rect, rings, taper, taperOpen, through, tube, waterKey } from "./lib.mjs";
+import { bent, flare, gauge, line, mouthpiece, oval, piston, polished, taperOpen, rect, rings, through, waterKey } from "./lib.mjs";
+import { roundDome as domed, sleeve as ferrule, roundTaper as taper, roundTube as tube } from "./brass/surfaces.mjs";
+import { bell as reflections, branch as branchReflections } from "./brass/reflections/flugelhorn.mjs";
 
 // The leadpipe: from the receiver into the 1st valve, rising a little.
 const pipe = [tube("M215 317.4L560 313.4", 32), rings([[432, 315]], 32), ferrule([497, 314.1], [507, 314], 37)];
@@ -78,13 +80,21 @@ const thirdFront = [domed(`M${IN(352)} 352L${IN(458)} 458`, 34.5), rings([[OUT(3
 const thirdKey = waterKey({ cup: [709, 648, 97, 13, 24], lever: through([[723, 651], [709, 656], [690, 652], [674, 642], [664, 622], [659, 598], [661, 575]]), pivot: [678, 631], on: [thirdCrook, 34.5] });
 // (the trigger: the paddle and its short arm, one lever on its screw; the rod from the arm's end to the crook)
 const trigger = [
-  tube("M702 500L730 641", 4.5), ferrule([722.5, 606], [728.5, 634], 8.5),
+  // The rod is pin-jointed at both ends. Its silver adjusting sleeve is on the crook.
+  tube("M702 500L730 641", 4.5), ferrule([702.5, 502], [706, 522], 7),
+  ferrule([722.5, 606], [729, 635], 9.5), ferrule([727.7, 632], [730, 640], 12),
+  ["shape", "M754 512Q755 504 763 505L772 510L766 523H754Z"],
   taper(through([[842, 389], [830, 407], [815, 440], [801, 480], [794, 502], [784, 514], [770, 517], [740, 509], [701.5, 498.5]]), [[0, 5], [0.1, 13], [0.3, 21], [0.5, 17], [0.62, 16], [0.75, 15], [1, 10]]),
   oval(761, 518, 5), oval(701.5, 498.5, 5.5), oval(730, 641, 5.5),
+  ["line", "M757 516.5L765 519.5M697 499.5L705 497.5M727 644L733 638", .45],
 ];
 
 // The 2nd valve's slide, straight at the viewer: seen end on.
-const second = [rect(633, 290, 664, 358, 15.5)];
+const second = [
+  domed("M649.5 303C648 312 648 329 649 342",31,true),
+  ["line","M634 303Q634 291 643 287Q654 282 665 292",.49],
+  ["shade","M636 318Q647 318 662 316L663 322Q648 325 635 325Z",.53],
+];
 
 const hook = [
   ["shape", "M783 157L835 158.500L850 161L867 165.500L866 168.500L831 174L783 175Z"],
@@ -93,11 +103,20 @@ const hook = [
 ];
 // (the receiver: the socket, the bands of the clamp, its collar; the winged screw standing on it)
 const receiver = [
-  rect(201, 280, 213, 300, 2), oval(207.5, 264.5, 13.5, 18.5),
+  rect(201, 280, 213, 300, 2),
+  ["shape","M201 278Q195 274 194 262Q192 247 197 245Q204 243 214 252Q221 261 219 271Q217 279 209 282Z",.68],
+  ["shade","M199 246Q220 254 218 272L212 277Q220 258 199 246Z",.48],
+  ["line","M202 286L212 285M201 291L213 290",.4],
   ferrule([143, 318.3], [217.5, 317.4], 37.5), rings([[180, 318], [186, 318], [192, 318], [197.5, 318]], 37.5), oval(161, 322, 5),
 ];
 
+// Both pieces use a common set of light levels at the join, even where the
+// flaring branch crosses in front of other tubing in this view.
+const densities = [.18,.27,.39,.53];
+const bellSurface = polished(bell, reflections, densities);
+
 export default {
+  outline: 1.05,
   head: [
     "The flugelhorn, drawn (../art.ts): drawn by hand over Yamaha Corporation's photo of the YFH-8310Z flugelhorn (Wikimedia Commons, CC BY-SA 4.0), and like it under",
     "CC BY-SA 4.0. Written by scripts/drawings/build.mjs from scripts/drawings/flugelhorn.mjs, which says how the instrument's built: change it there.",
@@ -106,21 +125,21 @@ export default {
   height: 677,
   scale: 0.23571430000000002,
   box: [-263.03, -93.33, 1544.24, 846.7],
-  marks: [[583.5, 552.17], [649.5, 645.5], [714.5, 738.83]].map(([x, to], n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x, 86], to: [to, -12.3] })),
+  marks: [[583.5, 552.17], [649.5, 645.5], [714.5, 738.83]].map(([x, to], n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x, 97], to: [to, -12.3] })),
   notes: [
     { at: [16, 318.5], text: ["mouthpiece"], anchor: "end" },
     { at: [1378, 223.5], text: ["bell"], anchor: "start" },
-    { at: [30, 770], text: ["tuning: the", "leadpipe slides"], to: [188, 342] },
-    { at: [430, 770], text: ["1st valve slide"], to: [540, 512] },
-    { at: [900, 770], text: ["3rd valve slide", "trigger: left hand"], to: [752, 650] },
+    { at: [30, 770], text: ["tuning: the", "leadpipe slides"], to: [188, 318] },
+    { at: [430, 770], text: ["1st valve slide"], to: [548, 493] },
+    { at: [900, 770], text: ["3rd valve slide", "trigger: left hand"], to: [817, 439] },
   ],
   groups: [
     ["Farthest: the leadpipe into the 1st valve.", pipe],
-    ["The tube from the 3rd valve: under the bell, round the right bow, along the bottom, round the big bow at the left, along the top; its crescent brace; the main water key.", [taperOpen(branch, widths), ferrule([651, 610], [657, 610], 50), line("M940 288C944 310 1000 313 1004 292"), mainKey]],
+    ["The tube from the 3rd valve: under the bell, round the right bow, along the bottom, round the big bow at the left, along the top; its crescent brace; the main water key.", [polished(taperOpen(branch, widths), branchReflections, densities), ferrule([651, 610], [657, 610], 50), line("M940 288C944 310 1000 313 1004 292"), mainKey]],
     ["The 1st and 3rd valves' slides, what's behind the casings: outer legs, crooks.", [firstBack, thirdBack]],
     ["The valves: the knuckles between them, casings, bottom caps, top caps, stems and buttons.", [knuckles, valves]],
     ["The slides' inner legs, in front of the casings.", [firstFront, thirdFront]],
-    ["The bell, in front of the valves and of the tube out of the 3rd; its rim.", [bell, rim]],
+    ["The bell, in front of the valves and of the tube out of the 3rd; its rim.", [bellSurface, rim]],
     ["The 2nd valve's slide, end on.", second],
     ["The 3rd slide's trigger; the slides' water keys.", [trigger, firstKey, thirdKey]],
     ["The finger hook, the receiver and its clamp, the mouthpiece.", [hook, receiver, mouthpiece({ y: 318.5, rim: [34, 58, 35.5], cup: [58, 98, 28, 13], stem: [98, 143, 13], rings: [[110, 121, 16]], shank: [136, 146, 12] })]],

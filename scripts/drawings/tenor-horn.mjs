@@ -24,7 +24,9 @@
 //     (a strip of brass) round the outside of the bottom bow. A lyre holder (a block with a thumb screw) on the
 //     left side. Stays between the tubes, each on two flanges.
 //   - The valves' top caps are a flat lid on a knurled band; the buttons are discs on thin stems.
-import { aside, bent, domed, ferrule, flare, gauge, line, mouthpiece, oval, piston, rect, rings, run, stay, taper, through, turned, waterKey } from "./lib.mjs";
+import { aside, bent, flare, gauge, flat, line, oval, piston, polished, rect, rings, run, stay, through, turned, waterKey } from "./lib.mjs";
+import { mouthpieceBowl, lyreSocket, roundDome as domed, sleeve as ferrule, roundTaper as taper } from "./brass/surfaces.mjs";
+import reflections from "./brass/reflections/tenor-horn.mjs";
 
 // The cone's first loop, from behind the 3rd valve to the ferrule on the left side: down, round the small bow, up
 // the right side, over the arch (the top half of an ellipse, by its outer edge), down the left side.
@@ -86,6 +88,11 @@ const main = run(
   mainBow, bent([[165.25, 632], [165.25, 410.7, 50], [337, 410.7]]),
 );
 const mainWide = gauge(main, [[201, 515, 24], [222, 521.5, 23.5], [233.75, 548, 23], [233.75, 632, 23], [227.5, 650, 21], [199.5, 660.3, 18.6], [171.5, 650, 21], [165.25, 632, 23.4], [165.25, 500, 23.4], [180, 425.5, 22], [230, 410.7, 21], [337, 410.7, 20.8]]);
+// The spring returns to the lever under the main bow. The first slide passes behind it.
+const mainSpring = [
+  line("M199 678Q197 684 201 689M201 677Q199 684 203 689M204 677Q202 684 206 689", .42),
+  line("M206 686Q217 686 225 681", .42),
+];
 const mainKey = waterKey({
   cup: [175.5, 672.5, 122, 11, 15], lever: through([[171.5, 679], [179, 685.5], [187, 688.8], [201.4, 691], [215.7, 689.5], [230, 684.3], [244.3, 675.7], [251.6, 669.8]]),
   widths: [[0, 3.5], [0.45, 6.5], [0.62, 5], [1, 2.2]], pivot: [203.5, 682.5], on: [mainBow, 18.6], size: 0.62,
@@ -121,10 +128,15 @@ const firstStay = stay([199.25, 595.5], [216.25, 595.5], { wide: [5, 8.5], feet:
 // The receiver and the mouthpiece: they droop a little from the leadpipe's line in the photo.
 const END = [334, 410.7], droop = (part, deg = 1.3) => [part[0], turned(part[1], deg, END), ...part.slice(2)];
 const receiver = [rect(333, 399.6, 392.5, 421.8), rect(390.5, 398.5, 394.5, 422.9, 1), rect(394, 398.1, 417.5, 423.3, 2)].map((p) => droop(p));
-// (the mouthpiece is made lying the other way, its rim at the left, then turned half round about the receiver's end)
-const piece = mouthpiece({ y: 410.7, rim: [178.2, 205.5, 26], cup: [205.5, 228.5, 19.5, 9.3], stem: [228, 251.5, 9.3], rings: [[235.5, 240, 10.9]], shank: [250, 253, 8.5] }).map((p) => droop(p, 181.3));
+const piece = flat([
+  ferrule([416,410.7],[441,410.7],18.6), rect(428,399.8,432.5,421.6,2),
+  mouthpieceBowl(410.7, 440, 469, 490, 26, 9.3),
+]).map(p => droop(p));
+
+const bellSurface = polished(bell, reflections);
 
 export default {
+  outline: 1.05,
   head: [
     "The tenor horn, drawn (../art.ts): drawn by hand over Yamaha Corporation's photo of the YAH-203 alto horn (Wikimedia Commons, CC BY-SA 4.0), and like it under",
     "CC BY-SA 4.0. Written by scripts/drawings/build.mjs from scripts/drawings/tenor-horn.mjs, which says how the instrument's built: change it there.",
@@ -133,7 +145,7 @@ export default {
   height: 969,
   scale: 0.58,
   box: [-160, -10, 536, 980],
-  marks: VALVES.map((x, n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x + 0.2, 326], to: [x + 0.2, 286] })),
+  marks: VALVES.map((x, n) => ({ key: `valve${n + 1}`, n: n + 1, at: [x, 330.5], to: [x + 0.2, 286] })),
   notes: [
     { at: [452, 466], text: ["mouthpiece"] },
     { at: [490, 46], text: ["bell"], anchor: "start" },
@@ -143,13 +155,13 @@ export default {
   ],
   groups: [
     ["Farthest: the cone's first loop, from behind the 3rd valve: the small bow at the bottom, the right side, the arch behind the valves, the left side; the ferrule on the right side.", [taper(loop, loopWide), ferrule([258.5, 615.5], [258.5, 642], 25.4)]],
-    ["The bell: the bottom bow, the stack, the flare and its rim; the ferrules on the left side and on the stack; the bottom bow's guard.", [bell, rim, ferrule([30.7, 644], [30.7, 694], 36.6), ferrule([308.35, 604], [308.35, 655], 59.6), line(aside(guard, -3.6)), line("M11.6 846H15.2M331.4 841H327.8")]],
+    ["The bell: the bottom bow, the stack, the flare and its rim; the ferrules on the left side and on the stack; the bottom bow's guard.", [bellSurface, rim, ferrule([30.7, 644], [30.7, 694], 36.6), ferrule([308.35, 604], [308.35, 655], 59.6), line(aside(guard, -3.6)), line("M11.6 846H15.2M331.4 841H327.8")]],
     ["The small bow's water key.", lowKey],
     ["The 1st valve's slide and the stay between its legs.", [taper(first, firstWide), rings([[188.5, 636.5], [227, 636.5], [227, 540]], 21.5, 90), firstStay]],
     ["The valves: the knuckles between them, casings, bottom caps, top caps, stems and buttons.", [knuckles, valves]],
-    ["The leadpipe and the main tuning slide, in front of the 1st valve; where its sleeves end; its water key.", [domed(main, mainWide), rings([[165.25, 511]], 25.6, 90), rings([[165.25, 617], [165.25, 632], [233.75, 545.5], [233.75, 617], [233.75, 632]], 23.4, 90), mainKey]],
+    ["The leadpipe and the main tuning slide, in front of the 1st valve; where its sleeves end; its water key.", [domed(main, mainWide), rings([[165.25, 511]], 25.6, 90), rings([[165.25, 617], [165.25, 632], [233.75, 545.5], [233.75, 617], [233.75, 632]], 23.4, 90), mainSpring, mainKey]],
     ["The 3rd valve's slide, in front of the 3rd valve; where its sleeves end.", [domed(third, thirdWide, true), rings([[54.4, 540], [54.4, 742], [54.4, 754], [119.7, 742], [119.7, 754]], 24.4, 90), rings([[119.7, 505]], 23.5, 90), ferrule([83, 480], [98, 480], 25)]],
-    ["The stays; the lyre holder and its screw.", [stays, rect(30, 550.5, 54.5, 580, 5), oval(29, 565.5, 5, 8.5)]],
+    ["The stays; the lyre holder and its screw.", [stays, lyreSocket(23.5,550.5,31,29.5)]],
     ["The receiver and the mouthpiece.", [receiver, piece]],
   ],
 };

@@ -347,7 +347,8 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .shown { display: flex; flex-direction: column; gap: 0.6rem; }
 button.link { align-self: flex-start; padding: 0; border: 0; background: none; font-size: 0.8rem; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
 /* A key pointed at: lit on both, the other keys dimmed. */
-.mapping [data-key] { cursor: pointer; }
+.mapping [data-key], .mapping .pin[data-for] { cursor: pointer; }
+.mapping .leader { pointer-events: none; }
 .mapping :is(.key, .leader, .pin) { transition: opacity 0.12s; }
 .mapping.linking :is(.key, .leader, .pin):not(.lit) { opacity: 0.25; }
 .mapping .key.lit :is(circle, rect, .touch) { stroke-width: 2.6; }
@@ -478,7 +479,13 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 .keys .key.small text { font-size: 9.5px; }
 .keys .key.small :is(circle, rect) { stroke-width: 1.3; }
 .keys .key.down text { fill: var(--card); }
+.keys .touch-target { display: none; }
+@media (pointer: coarse) {
+  .keys .touch-target { display: inline; fill: none; stroke: transparent; pointer-events: stroke; }
+}
 .keys .touch-bevel { fill: currentColor; opacity: 0.21; }
+.keys .touch-opening { fill: var(--hole); }
+.keys .key.down .touch-opening { stroke: var(--card); stroke-width: 1; }
 .keys .key.down .touch-bevel { fill: var(--card); }
 .keys .key .half-fill { fill: var(--fg); stroke: none; }
 .keys .key.minor:not(.down) :is(circle, rect) { stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 3 2; }

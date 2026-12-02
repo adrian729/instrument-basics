@@ -10,5 +10,5 @@ const made = readdirSync(here).filter((f) => f.endsWith(".mjs") && !["lib.mjs", 
 for (const id of process.argv.length > 2 ? process.argv.slice(2) : made) {
   const { default: art } = await import(`./${id}.mjs`);
   writeFileSync(join(here, "../../src/notations/art", `${id}.ts`), file(art));
-  console.log(id, art.groups.reduce((n, [, parts]) => n + parts.flat(Infinity).filter((p) => typeof p === "string" && /^(tube|shape|open|line|fill|shade|hidden)$/.test(p)).length, 0), "parts");
+  console.log(id, art.groups.reduce((n, [, parts]) => n + parts.flat(Infinity).filter((p) => typeof p === "string" && /^(tube|shape|open|line|fill|shade|finish|hidden)$/.test(p)).length, 0), "parts");
 }

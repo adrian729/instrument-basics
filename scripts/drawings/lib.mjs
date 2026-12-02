@@ -50,21 +50,30 @@ export function through(points, tension = 0.5) {
   return d;
 }
 
-// A path's points, every `step` pixels or so, with how far along each is (absolute M L H V C, one line).
+// A path's points, every `step` pixels or so, with how far along each is (absolute M L H V Q C, one line).
 export function sample(d, step = 2) {
-  const tokens = d.match(/[MLHVC]|-?\d*\.?\d+(?:e-?\d+)?/g);
+  const tokens = d.match(/[MLHVCQ]|-?\d*\.?\d+(?:e-?\d+)?/g);
   const out = [];
   let i = 0, cmd = "", x = 0, y = 0;
   const num = () => Number(tokens[i++]);
   const push = (px, py) => { const last = out.at(-1); if (!last || Math.hypot(px - last.x, py - last.y) > 1e-6) out.push({ x: px, y: py }); };
   while (i < tokens.length) {
-    if (/[MLHVC]/.test(tokens[i])) cmd = tokens[i++];
+    if (/[MLHVCQ]/.test(tokens[i])) cmd = tokens[i++];
     if (cmd === "M") { x = num(); y = num(); push(x, y); cmd = "L"; continue; }
     if (cmd === "L" || cmd === "H" || cmd === "V") {
       const nx = cmd === "V" ? x : num(), ny = cmd === "H" ? y : num();
       const n = Math.max(1, Math.ceil(Math.hypot(nx - x, ny - y) / step));
       for (let k = 1; k <= n; k++) push(x + ((nx - x) * k) / n, y + ((ny - y) * k) / n);
       x = nx; y = ny; continue;
+    }
+    if (cmd === "Q") {
+      const cx = num(), cy = num(), endX = num(), endY = num();
+      const n = Math.max(2, Math.ceil((Math.hypot(cx-x, cy-y) + Math.hypot(endX-cx, endY-cy)) / step));
+      for (let k = 1; k <= n; k++) {
+        const t = k/n, m = 1-t;
+        push(m*m*x + 2*m*t*cx + t*t*endX, m*m*y + 2*m*t*cy + t*t*endY);
+      }
+      x = endX; y = endY; continue;
     }
     const x1 = num(), y1 = num(), x2 = num(), y2 = num(), x3 = num(), y3 = num();
     const n = Math.max(2, Math.ceil((Math.hypot(x1 - x, y1 - y) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(x3 - x2, y3 - y2)) / step));
@@ -147,7 +156,7 @@ export const shape = (d, weight) => weight === undefined ? ["shape", d] : ["shap
 export const line = (d, weight) => (weight ? ["line", d, weight] : ["line", d]);
 
 // The two edges of a tube that tapers along its centre line: widths are [share of its length, width] stops.
-function edges(d, widths) {
+function edges(d, widths, first = 1, second = -1) {
   const pts = sample(d, 2), total = pts.at(-1).s;
   const width = (s) => {
     const t = s / total;
@@ -157,7 +166,7 @@ function edges(d, widths) {
     return w0 + ((w1 - w0) * (t - t0)) / (t1 - t0);
   };
   const side = (sign) => fewer(pts.map((p) => { const w = width(p.s) / 2; return [p.x - p.ty * w * sign, p.y + p.tx * w * sign]; }), 0.12);
-  return [side(1), side(-1)];
+  return [side(first), side(second)];
 }
 // A tube's widths, said where they were measured: [[x, y, width]...] (each point on or near its centre line), as
 // the stops taper() takes.
@@ -167,6 +176,12 @@ export function gauge(d, at) {
   return at.map(([x, y, w]) => [near(x, y).s / total, w]).sort((m, n) => m[0] - n[0]);
 }
 const joined = (pts) => pts.map(([x, y], k) => `${k ? "L" : "M"}${P(x, y)}`).join("");
+// A reflection between two fractions of a tube's radius, following the bend and taper.
+export function ribbon(d, widths, first, second, density) {
+  const [a, b] = edges(d, widths, first, second);
+  return ["shade", `${joined(a)}${joined(b.reverse()).replace("M", "L")}Z`, density];
+}
+
 // A tapering tube: an outline all round (its ends under what it joins: a ferrule, a valve).
 export function taper(d, widths) {
   const [a, b] = edges(d, widths);
@@ -265,17 +280,44 @@ export function piston({ x, slope = 0, wide, cap, lid, casing, bottom, stem, but
       : `M${P(a[0], y0)}H${f(a[1])}L${P(b[1], y1)}H${f(b[0])}Z`];
   };
   const c = X(cap), w = W(casing), capW = w + 4;
+  const casingPanel = (a, b, density) => ["shade",
+    `M${P(X(casing)+a*w0,casing)}L${P(X(casing)+b*w0,casing)}L${P(X(bottom)+b*w1,bottom)}L${P(X(bottom)+a*w1,bottom)}Z`, density];
+  const bx = X(by), faceY = by + bh * .26, faceH = bh * .26;
+  const capH = casing - cap, capY = cap + capH * .25;
+  const collarTop = lid ?? cap + capH * .46;
+  // Turned metal has a rounded shoulder, a shallow curved lower edge and a
+  // knurled grip. The top felt is visible only in the views looking down on it.
+  function grip(cx, top, rx, height) {
+    const bottom = top + height;
+    const profile = `M${P(cx-rx,top)}Q${P(cx,top+height*.24)} ${P(cx+rx,top)}L${P(cx+rx*.98,bottom-height*.2)}Q${P(cx+rx*.97,bottom)} ${P(cx+rx*.87,bottom)}Q${P(cx,bottom+height*.20)} ${P(cx-rx*.87,bottom)}Q${P(cx-rx,bottom)} ${P(cx-rx,bottom-height*.2)}Z`;
+    const cuts = [];
+    // Project the evenly spaced cuts around the cylinder onto its visible face.
+    for (let i = -7; i <= 7; i++) {
+      const t = i * Math.PI / 17, u = Math.sin(t), depth = Math.cos(t);
+      const x = cx + rx * u;
+      cuts.push(`M${P(x,top+height*(.18+.10*depth))}L${P(x+rx*.017,top+height*(.71+.10*depth))}`);
+    }
+    return [shape(profile,.58), ["shade",profile,.14],
+      ["shade", `M${P(cx+rx*.3,top+height*.13)}H${f(cx+rx*.74)}V${f(bottom)}H${f(cx+rx*.3)}Z`,.24],
+      line(cuts.join(""),.20)];
+  }
+  const capFace = lid === undefined ? oval(c, capY, capW*.88, capH*.23) : null;
   return [
-    across(casing, bottom, 0),
-    ...(band ? [line(`M${P(X(band) - W(band), band)}H${f(X(band) + W(band))}`, 0.55)] : []),
-    ...(ring ? [across(ring[0], ring[1], 1.5, 2)] : []),
-    ...(foot ? [across(foot[0], bottom, foot[1], 3)] : []),
-    // (the cap: a dome over the casing's top, a little wider than it; or a lid on its band)
-    ...(lid === undefined
-      ? [["shape", `M${P(X(casing) - capW, casing + 1)}L${P(c - capW, cap + 9)}C${P(c - capW, cap + 3)} ${P(c - w + 4, cap)} ${P(c - w + 12, cap)}H${f(c + w - 12)}C${P(c + w - 4, cap)} ${P(c + capW, cap + 3)} ${P(c + capW, cap + 9)}L${P(X(casing) + capW, casing + 1)}Z`]]
-      : [rect(c - w - 0.4, cap, c + w + 0.4, lid + 2, 2), rect(X(casing) - capW + 0.8, lid, X(casing) + capW - 0.8, casing + 0.5, 2.2)]),
-    tube(`M${P(c, cap)}L${P(X(by + bh), by + bh - 1)}`, stem),
-    rect(X(by) - h, by, X(by) + h, by + bh, Math.min(7, bh / 2.4)), // (the button: a disc on the stem)
+    across(casing, bottom, 0), casingPanel(-.96,-.74,.22), casingPanel(.18,.55,.42), casingPanel(.55,.89,.16),
+    ...(band ? [line(`M${P(X(band)-W(band),band)}Q${P(X(band),band+w*.11)} ${P(X(band)+W(band),band)}`,.5)] : []),
+    ...(ring ? [across(ring[0],ring[1],1.5,2),
+      line(`M${P(X(ring[1])-W(ring[1]),ring[1]-1)}Q${P(X(ring[1]),ring[1]+w*.11)} ${P(X(ring[1])+W(ring[1]),ring[1]-1)}`,.39)] : []),
+    ...(foot ? grip(X(bottom),foot[0],w1+foot[1],bottom-foot[0]) : []),
+    shape(`M${P(c-w*.80,cap)}Q${P(c,cap-capH*.10)} ${P(c+w*.80,cap)}Q${P(c+capW,cap+capH*.17)} ${P(c+capW,collarTop+1)}H${f(c-capW)}Q${P(c-capW,cap+capH*.19)} ${P(c-w*.80,cap)}Z`,.68),
+    ...grip(X(collarTop),collarTop,capW,casing-collarTop),
+    ...(capFace ? [shape(capFace[1],.38), ["fill",oval(c,capY,capW*.74,capH*.17)[1]],
+      shape(oval(c,capY,stem*.72,capH*.10)[1],.28)] : []),
+    tube(`M${P(c,capFace ? capY : cap)}L${P(X(by+bh),by+bh-1)}`,stem),
+    ["shade", `M${P(c+stem*.02,cap)}L${P(c+stem*.34,cap)}L${P(bx+stem*.34,by+bh)}L${P(bx+stem*.02,by+bh)}Z`,.46],
+    ...grip(bx,faceY,h,bh*.65),
+    shape(oval(bx,faceY,h*.98,faceH)[1],.58),
+    shape(oval(bx,faceY,h*.81,faceH*.70)[1],.28),
+    ["shade", `M${P(bx-h*.72,faceY)}Q${P(bx-h*.4,faceY-faceH)} ${P(bx+h*.52,faceY-faceH*.40)}Q${P(bx,faceY-faceH*.46)} ${P(bx-h*.72,faceY+.12*faceH)}Z`,.19],
   ];
 }
 
@@ -314,11 +356,19 @@ export function nearest(d, [x, y]) {
 // `size`: the post's and the screw's, to the photo's (1: a trumpet's photo at 1400 pixels).
 export function waterKey({ cup: [cx, cy, deg, tall = 15, wide = 22], lever, widths = [[0, 5], [0.42, 8.5], [0.6, 7], [1, 2.6]], pivot: [px, py], on: [d, width], size = 1 }) {
   const n = nearest(d, [px, py]), l = Math.hypot(px - n.x, py - n.y), ux = (px - n.x) / l, uy = (py - n.y) / l;
+  // The cork meets the nipple first. The metal cup folds around its outer
+  // edge; the lever seats on the back of the cup.
+  const profile = (d, weight) => shape(turned(d, deg, [cx, cy]), weight);
+  const local = (normal, across) => P(cx + normal * tall, cy + across * wide);
+  const cork = profile(`M${local(-.5,-.35)}Q${local(-.60,0)} ${local(-.5,.35)}L${local(.12,.42)}L${local(.12,-.42)}Z`,.46);
+  const shell = profile(`M${local(-.03,-.47)}Q${local(.02,0)} ${local(-.03,.47)}L${local(.35,.47)}Q${local(.64,.36)} ${local(.59,0)}Q${local(.64,-.36)} ${local(.35,-.47)}Z`,.58);
+  const screw = oval(px, py, 4.6 * size);
   return [
     ferrule([n.x + ux * (width / 2 - 1), n.y + uy * (width / 2 - 1)], [px, py], 7.5 * size),
-    box(cx, cy, tall, wide, deg),
-    taper(lever, widths),
-    oval(px, py, 4.6 * size),
+    taper(lever, widths), ribbon(lever, widths, .12, .74, .36),
+    cork, ["shade",cork[1],.60], shell, ["shade",shell[1],.19],
+    shape(screw[1], .58), ["shade",screw[1],.18],
+    line(`M${P(px-2.8*size,py+1.4*size)}L${P(px+2.8*size,py-1.4*size)}`,.33),
   ];
 }
 
@@ -326,12 +376,25 @@ export function waterKey({ cup: [cx, cy, deg, tall = 15, wide = 22], lever, widt
 // the stem with its rings, and the shank that goes into the receiver. Each is [from x, to x, half its height]
 // (the cup: its half heights at the rim and at the throat).
 export function mouthpiece({ y, rim: [r0, r1, rh], cup: [c0, c1, ch, th], stem: [s0, s1, sh], rings: ringsAt = [], shank: [k0, k1, kh] }) {
+  // The outside of the bowl meets the back of the rolled rim. From the
+  // side the shoulder partly hides the rim; the dark stripe bends around both.
+  const rw = r1 - r0, cw = c1 - c0;
+  const lip = (u, v) => P(r0 + u*rw, y + v*rh);
+  const bowl = (u, v) => P(c0 + u*cw, y + v*ch);
+  const flange = `M${lip(.22,-.98)}Q${lip(.49,-1.05)} ${lip(.82,-.95)}Q${lip(1.09,-.85)} ${lip(1.06,-.57)}L${lip(1.06,.59)}Q${lip(1.08,.90)} ${lip(.82,.97)}Q${lip(.43,1.05)} ${lip(.18,.96)}C${lip(-.04,.84)} ${lip(-.04,-.82)} ${lip(.22,-.98)}Z`;
+  const cup = `M${bowl(-.10,-1)}C${bowl(.44,-1)} ${P(c1-7,y-th-3)} ${P(c1,y-th)}Q${P(c1+2,y)} ${P(c1,y+th)}C${P(c1-7,y+th+3)} ${bowl(.43,1)} ${bowl(-.10,1)}Q${bowl(.03,.32)} ${bowl(-.10,-1)}Z`;
   return [
-    rect(k0, y - kh, k1, y + kh),
-    rect(s0, y - sh, s1, y + sh),
-    ...ringsAt.map(([a, b, h]) => rect(a, y - h, b, y + h, 1.5)),
-    ["shape", `M${P(c0, y - ch)}C${P(c0 + (c1 - c0) * 0.6, y - ch)} ${P(c1 - 7, y - th - 3)} ${P(c1, y - th)}V${f(y + th)}C${P(c1 - 7, y + th + 3)} ${P(c0 + (c1 - c0) * 0.6, y + ch)} ${P(c0, y + ch)}Z`],
-    rect(r0, y - rh, r1, y + rh, 5),
+    rect(k0, y - kh, k1, y + kh, 1.5),
+    rect(s0, y - sh, s1, y + sh, 1.5),
+    ["shade",rect(s0,y+sh*.08,s1,y+sh*.45)[1],.32],
+    ...ringsAt.map(([a, b, h]) => [rect(a, y - h, b, y + h, 2),
+      line(`M${P(a+1.4,y-h*.85)}Q${P(a-1,y)} ${P(a+1.4,y+h*.86)}`,.28)]),
+    shape(flange,.71),
+    ["shade",`M${lip(.05,-.13)}Q${lip(.51,-.22)} ${lip(1.03,-.12)}L${lip(1.03,.22)}Q${lip(.43,.11)} ${lip(.04,.22)}Z`,.56],
+    line(`M${lip(.60,-.95)}C${lip(.39,-.64)} ${lip(.42,.64)} ${lip(.58,.94)}`,.36),
+    shape(cup,.66),
+    ["shade",`M${bowl(-.02,-.16)}Q${bowl(.45,-.26)} ${bowl(.94,-.09)}L${bowl(.99,.10)}Q${bowl(.42,.04)} ${bowl(-.02,.16)}Z`,.54],
+    ["shade",`M${bowl(-.04,.65)}Q${bowl(.52,.65)} ${P(c1,y+th*.52)}L${P(c1,y+th*.88)}Q${bowl(.46,.93)} ${bowl(-.06,.93)}Z`,.21],
   ];
 }
 
@@ -359,6 +422,13 @@ export function rounded(points, r = 3) {
   }
   return ["shape", `${d}Z`];
 }
+// Broad reflected shapes measured on one uninterrupted piece of metal. A light
+// island winds in the opposite direction within a tier, exposing the earlier coat.
+export function polished(part, contours, densities = [.17, .22, .52]) {
+  const tones = contours.map((paths, i) => ["shade", paths.map(points => rounded(points, 8)[1]).join(""), densities[i]]);
+  return [part, ["shade", part[1], .09], ...tones];
+}
+
 // A key's cup (its pad's holder), seen face on or at a slant: an oval, turned `deg` clockwise.
 export const cup = (cx, cy, rx, ry = rx, deg = 0) => (deg ? ["shape", turned(oval(cx, cy, rx, ry)[1], deg, [cx, cy])] : oval(cx, cy, rx, ry));
 // The same as a line only (a rim inside a cup, a pearl's edge).
@@ -433,10 +503,11 @@ export function padKey([cx, cy], rx, ry, to, wide = 8, tail = 5) {
 
 // The drawing's file, as src/notations/art/ has it. `head` is its comment's lines; `groups` its parts, each
 // group under a line saying what it is.
-export function file({ head, width, height, scale, box: frame, marks, notes, extra = {}, groups }) {
+export function file({ head, width, height, scale, outline, box: frame, marks, notes, extra = {}, groups }) {
   const part = (p) => `    [${p.map((v) => JSON.stringify(v)).join(", ")}],`;
   const body = groups.map(([what, parts]) => [`    // ${what}`, ...flat(parts).map(part)].join("\n")).join("\n");
-  const more = Object.entries(extra).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},\n`).join("");
+  const more = Object.entries({ outline, ...extra }).filter(([,v]) => v !== undefined)
+    .map(([k, v]) => `  ${k}: ${JSON.stringify(v)},\n`).join("");
   return `${head.map((l) => `// ${l}`).join("\n")}
 import type { Art } from "../art";
 
