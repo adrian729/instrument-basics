@@ -139,6 +139,8 @@ The profiles in `brass/reflections/` trace three broad tonal regions within each
 
 The B♭ trumpet plate and its rotatable GLB come from the same tube and fitting surfaces reconstructed from the reference photographs in `brass/ytr8335la/`. The GLB adds the curved solder joints in `joints.py` for inspection from the side and rear. To change the shape, edit `model.py`, install Potrace 1.16, and run `uv run scripts/drawings/brass/ytr8335la/build.py` from the repository root. Then run the standard drawing and review exports for `trumpet`. The app and gallery serve the checked-in assets.
 
+The four-valve piccolo trumpet uses the YTR-9835 in B♭. Run `uv run scripts/drawings/brass/ytr9835/build.py` to rebuild its GLB and studio projection, then `node scripts/drawings/build.mjs piccolo-trumpet` and `node scripts/drawings/tools/review.mjs piccolo-trumpet` with Vite running. The underside photographs establish the angle of the third slide, the rear-facing second slide and the leadpipe thumb screw. The model uses the 101 mm bell and 11.30 mm bore as scale references. [Yamaha specifications](https://data.yamaha.com/en/download/files/2928433/#page=25) · [Underside and overhead photographs](https://reverb.com/item/91634564-yamaha-custom-bb-a-piccolo-trumpet-ytr-9835)
+
 ## Comparing the drawings
 
 Open the [drawing index](../../public/reviews/instruments/index.html) directly in a browser, or visit `/reviews/instruments/index.html` on the running app. Each instrument has its own HTML page. The full view and each close-up show the drawing before review, the reference photograph and the new drawing. Saxophone pages also include a comparison of the rear thumb keys. Their supplementary photographs are credited separately.

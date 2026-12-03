@@ -3,27 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <link rel="icon" href="../favicon.svg">
   <title>Yamaha YTR-8335LA · B♭ trumpet in 3D</title>
   <style>
+    :root { color-scheme: light dark; --surface: light-dark(#f5f4ed, #242825); --ink: light-dark(#23332a, #e1e6df); --accent: light-dark(#205a41, #b2d8be); --border: light-dark(#bdc5b7, #525d54); }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    :root[data-theme="light"] { color-scheme: light; }
     * { box-sizing: border-box; }
-    body { margin: 0; color: #23332a; background: #f5f4ed; font: 1rem/1.45 system-ui, sans-serif; }
+    body { margin: 0; color: var(--ink); background: var(--surface); font: 1rem/1.45 system-ui, sans-serif; }
     main { min-height: 100svh; display: flex; flex-direction: column; }
-    model-viewer { flex: 1; width: 100%; min-height: 14rem; --poster-color: #f5f4ed; --progress-bar-color: #48684c; }
-    .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .7rem 1rem; border-top: 1px solid #cdd1c5; }
-    button { font: inherit; font-size: .85rem; background: #fafaf7; color: #205a41; border: 1px solid #bdc5b7; border-radius: .2rem; padding: .4rem .7rem; cursor: pointer; }
-    button:hover, button:focus-visible { background: #e4ecdf; }
+    model-viewer { flex: 1; width: 100%; min-height: 14rem; background-color: var(--backdrop, var(--surface)); --poster-color: var(--backdrop, var(--surface)); --progress-bar-color: #48684c; }
+    .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .7rem 1rem; border-top: 1px solid var(--border); }
+    button { font: inherit; font-size: .85rem; background: light-dark(#fafaf7, #303932); color: var(--accent); border: 1px solid var(--border); border-radius: .2rem; padding: .4rem .7rem; cursor: pointer; }
+    button:hover, button:focus-visible { background: light-dark(#e4ecdf, #39473d); }
+    input[type=color] { width: 2rem; height: 1.65rem; padding: 1px; vertical-align: middle; cursor: pointer; }
+    [hidden] { display: none; }
     label { cursor: pointer; font-size: .85rem; white-space: nowrap; }
     input { accent-color: #205a41; }
-    .hint { margin: 0 0 0 auto; font-size: .8rem; color: #505951; }
+    .hint { margin: 0 0 0 auto; font-size: .8rem; color: light-dark(#505951, #afb9af); }
     .failure { margin: 1rem; }
     @media (max-width: 44rem) { .controls { padding: .45rem; } .hint { flex-basis: 100%; } }
   </style>
 </head>
 <body>
   <main aria-label="Rotatable B-flat trumpet">
-    <model-viewer id="trumpet" src="./instruments/assets/trumpet.glb"
+    <model-viewer id="trumpet"
       alt="First-generation Yamaha YTR-8335LA B-flat trumpet. The bell opens on the right, with the three piston buttons above the valve block."
       animation-name="Open water keys" animation-crossfade-duration="0" camera-controls touch-action="pan-y" interaction-prompt="none" camera-orbit="30deg 68deg 99%"
       min-camera-orbit="auto 0deg 7%" max-camera-orbit="auto 180deg 170%" shadow-intensity=".22"
@@ -33,9 +38,12 @@
       <button type="button" data-orbit="0deg 74deg">Player’s right</button>
       <button type="button" data-orbit="180deg 83deg">Player’s left</button>
       <button type="button" data-orbit="0deg 5deg">Above</button>
-      <button type="button" data-orbit="-29deg 139deg" data-target="-.044m -.027m 0m">Valve block</button>
-      <button type="button" data-orbit="35deg 112deg" data-target=".143m -.052m .007m" data-zoom=".17">Water keys</button>
-      <label><input id="lift-corks" type="checkbox" disabled> Lift corks</label>
+      <button id="valve-view" type="button" data-orbit="-29deg 139deg" data-target="-.044m -.027m 0m">Valve block</button>
+      <button id="drain-view" type="button" data-orbit="35deg 112deg" data-target=".143m -.052m .007m" data-zoom=".17">Water keys</button>
+      <button id="screw-view" type="button" data-orbit="-23deg 112deg" data-target="-.112m .009m .03m" data-zoom=".16" hidden>Leadpipe screw</button>
+      <label><input id="lift-corks" type="checkbox" disabled> <span id="lift-label">Lift corks</span></label>
+      <label>Background <input type="color" id="background"></label>
+      <button type="button" id="theme-background" hidden>Use theme background</button>
       <p class="hint">Drag or use arrow keys to rotate. Scroll or pinch to zoom.</p>
     </div>
     <p class="failure" hidden>The 3D view could not load. <a href="./instruments/assets/trumpet.glb" download>Download the trumpet model</a>.</p>

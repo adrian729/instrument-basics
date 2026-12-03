@@ -222,6 +222,22 @@ def illustration(surfaces, photo):
         if part.name.startswith("Bell tail,"):
             blend = np.minimum(0.94, blend * 1.27)
         tone[m] = tone[m] * (1 - blend) + observed[m] * blend
+    return engrave(surfaces, tone, ids, depth, project, seam_rows)
+
+
+def seam_rows(part):
+    if part.material == "silver":
+        return [4, 9, 17, 21, 24]
+    if part.name.startswith("Valve ") and part.name.endswith("casing"):
+        return [2, 9, 11]
+    if part.name.endswith("slide pull button"):
+        return [9]
+    return []
+
+
+def engrave(surfaces, tone, ids, depth, project, seam_rows):
+    mask = ids != 0
+    dims = mask.shape
     tone[~mask] = 0
     tone = cv2.GaussianBlur(tone, (0, 0), 0.55 * SCALE)
     # A shared ink line around the full silhouette and a finer line on each
@@ -236,15 +252,7 @@ def illustration(surfaces, photo):
     # the ring in perspective and only where that part is visible.
     seams = np.zeros(dims, np.uint8)
     for k, (part, *_) in enumerate(surfaces, 1):
-        if part.material == "silver":
-            rows = [4, 9, 17, 21, 24]
-        elif part.name.startswith("Valve ") and part.name.endswith("casing"):
-            rows = [2, 9, 11]
-        elif part.name.endswith("slide pull button"):
-            rows = [9]
-        else:
-            continue
-        for row in rows:
+        for row in seam_rows(part):
             ring = part.rings[row]
             following = np.roll(ring, -1, axis=0)
             q = np.linspace(0, 1, 6, endpoint=False)[None, :, None]

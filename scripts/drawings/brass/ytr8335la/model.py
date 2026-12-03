@@ -571,7 +571,7 @@ def mounting_point(crook, target):
     return candidates[i], unit(segments[i])
 
 
-def mounting_foot(w, name, crook, target, sections, pointed=False):
+def mounting_foot(w, name, crook, target, sections, pointed=False, pipe_radius=PIPE):
     """Solder a closed shoe to the curved outside of the actual bow.
 
     Its footprint spans both directions of curvature. Each ring wraps around
@@ -599,12 +599,12 @@ def mounting_foot(w, name, crook, target, sections, pointed=False):
             normal = unit(np.cross(axle, t))
             if normal @ outward < 0:
                 normal = -normal
-            wrapped = c + v * axle + normal * (np.sqrt(max(0, PIPE**2 - v * v)) + height)
-            planar = center + u * tangent + v * axle + outward * (PIPE + height)
+            wrapped = c + v * axle + normal * (np.sqrt(max(0, pipe_radius**2 - v * v)) + height)
+            planar = center + u * tangent + v * axle + outward * (pipe_radius + height)
             ring.append((1 - level) * wrapped + level * planar)
         rings.append(ring)
     w.surface(name, np.array(rings)[:, ::-1], "brass")
-    return center + outward * PIPE, outward
+    return center + outward * pipe_radius, outward
 
 
 def structural_braces(w):
@@ -719,22 +719,28 @@ def water_key(w, name, z, dx, dy, size):
 
     bow_name = "Main tuning slide" if name == "Main" else "Slide 3 crook and legs"
     bow_surface = next(s for s in w.parts if s.name == bow_name)
-    crook = bow_surface.rings.mean(axis=1)
+    if name == "Main":
+        inner = next(s for s in w.parts if s.name == "Main tuning slide bore")
+    else:
+        w.sweep("Third slide bore", bow_surface.rings.mean(axis=1), BORE, "deep bore")
+        inner = w.parts[-1]
+        inner.rings = inner.rings[:, ::-1]
+    before_pin = [p(1083, 374), p(1094, 363)]
+    after_pin = [p(1111, 333), p(1122, 318), p(1130, 302), p(1134.6, 287.6)]
+    mounted_water_key(w, name, bow_surface, inner, p(1064, 365.3), p(1101, 349),
+                      before_pin, after_pin, size, PIPE, 12.0 if name == "Main" else 10.0)
 
-    seat_goal = p(1064, 365.3)
+
+def mounted_water_key(w, name, bow_surface, inner, seat_goal, pivot_goal, before_pin, after_pin, size, pipe_radius, lift):
+    """Fit the seat, hinge and moving lever to the two walls of a curved bow."""
+    crook = bow_surface.rings.mean(axis=1)
     center, tangent = mounting_point(crook, seat_goal)
     axis = unit(seat_goal - center)
-    seat = center + axis * PIPE
+    seat = center + axis * pipe_radius
     # The nipple is an open annulus soldered around a drilled port. Carry
     # the cut through both skins of the crook, stopping well before the far wall.
     aperture = Drilling(seat, axis, 5.15 * size, 4.0)
     bow_surface.drilling = aperture
-    if name == "Main":
-        inner = next(s for s in w.parts if s.name == "Main tuning slide bore")
-    else:
-        w.sweep("Third slide bore", crook, BORE, "deep bore")
-        inner = w.parts[-1]
-        inner.rings = inner.rings[:, ::-1]
     inner.drilling = aperture
     mounting_foot(
         w,
@@ -764,7 +770,7 @@ def water_key(w, name, z, dx, dy, size):
                 (5.14, 5.14, 1.0, 0.5),
                 (5.14, 5.14, -1.60, 0),
             ]
-        ],
+        ], pipe_radius=pipe_radius,
     )
     for label, offset, stations, material in [
         (
@@ -797,13 +803,12 @@ def water_key(w, name, z, dx, dy, size):
             material,
         )
 
-    pivot_goal = p(1101, 349)
     center, tangent = mounting_point(crook, pivot_goal)
     outward = unit(pivot_goal - center)
     pin_axis = unit(np.cross(tangent, outward))
     if pin_axis @ Z < 0:
         pin_axis = -pin_axis
-    root = center + outward * (PIPE - 2)
+    root = center + outward * (pipe_radius - 2)
     pivot = root + outward * np.linalg.norm(pivot_goal - root)
     length = np.linalg.norm(pivot - root)
     # The hinge has one curved solder foot and two solid ears. Each ear
@@ -828,7 +833,7 @@ def water_key(w, name, z, dx, dy, size):
                 (0.1, 0.1, 3.55, 1),
             ]
         ],
-        pointed=True,
+        pointed=True, pipe_radius=pipe_radius,
     )
     for side in [-1, 1]:
         axis_center = root + side * pin_axis * 8.70 * size
@@ -886,13 +891,9 @@ def water_key(w, name, z, dx, dy, size):
     lever = arc(
         [
             seat + axis * 15.5 * size,
-            p(1083, 374),
-            p(1094, 363),
+            *before_pin,
             pivot,
-            p(1111, 333),
-            p(1122, 318),
-            p(1130, 302),
-            p(1134.6, 287.6),
+            *after_pin,
         ],
         70,
     )
@@ -963,7 +964,7 @@ def water_key(w, name, z, dx, dy, size):
             if face @ outward < 0:
                 face = -face
             z_off = 6.0 * size
-            pos = c + face * np.sqrt((PIPE + wire) ** 2 - z_off**2) + side * z_off * pin_axis
+            pos = c + face * np.sqrt((pipe_radius + wire) ** 2 - z_off**2) + side * z_off * pin_axis
             # Seat the tip on the exported wall, including the facets of
             # the tighter third-slide bend. The wire is tangent at its toe.
             feet = closest_point(skin, np.broadcast_to(pos, (len(skin), 3)))
@@ -1015,7 +1016,7 @@ def water_key(w, name, z, dx, dy, size):
     )
     # The butterfly spring winds about the same pin. Keep its two legs
     # planted on the bow while the central saddle follows the moving lever.
-    angle = np.deg2rad(12.0 if name == "Main" else 10.0)
+    angle = np.deg2rad(lift)
     if np.dot(np.cross(pin_axis, seat - pivot), axis) < 0:
         angle = -angle
     for part in w.parts:

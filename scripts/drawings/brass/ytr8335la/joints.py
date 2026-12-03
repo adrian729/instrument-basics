@@ -15,7 +15,9 @@ def receiver_wall(receiver, landing):
     lengths = np.linalg.norm(spans, axis=1)
     tangents = unit(spans)
     along = np.clip(np.sum((landing - centers[:-1]) * tangents, axis=1), 0, lengths)
-    distance = np.linalg.norm(centers[:-1] + along[:, None] * tangents - landing, axis=1)
+    distance = np.linalg.norm(
+        centers[:-1] + along[:, None] * tangents - landing, axis=1
+    )
     distance[lengths < 0.01] = np.inf
     index = np.argmin(distance)
     origin, axis = centers[index], tangents[index]
@@ -45,11 +47,16 @@ def turn_into_casing(branch, casing):
     u = np.clip(1 - (lengths[-1] - lengths) / reach, 0, 1)
     # A quadratic approach keeps the entering leg tangent at the start of the bend.
     curved = centers + (u * u)[:, None] * (dest - centers[-1])
-    before, after = unit(np.gradient(centers, axis=0)), unit(np.gradient(curved, axis=0))
+    before, after = (
+        unit(np.gradient(centers, axis=0)),
+        unit(np.gradient(curved, axis=0)),
+    )
     cross = np.cross(before, after)
     angles = np.arctan2(np.linalg.norm(cross, axis=1), np.sum(before * after, axis=1))
     rotation = Rotation.from_rotvec(unit(cross) * angles[:, None]).as_matrix()
-    return curved[:, None, :] + np.einsum("rij,rkj->rki", rotation, branch - centers[:, None, :])
+    return curved[:, None, :] + np.einsum(
+        "rij,rkj->rki", rotation, branch - centers[:, None, :]
+    )
 
 
 def solder(branch, receiver, fillet):
@@ -90,7 +97,9 @@ def solder(branch, receiver, fillet):
         outside = wall(shell)[0] > fillet
         lo, hi = np.where(outside, mid, lo), np.where(outside, hi, mid)
     at = end - 1 + mid
-    stem_n = unit((1 - mid[:, None]) * normals[end - 1, j] + mid[:, None] * normals[end, j])
+    stem_n = unit(
+        (1 - mid[:, None]) * normals[end - 1, j] + mid[:, None] * normals[end, j]
+    )
     _, toe_n = wall(shell)
     # Keep the original sweep up to the saddle, retaining its original bend.
     transition = []
@@ -99,7 +108,9 @@ def solder(branch, receiver, fillet):
         k = h.astype(int)
         f = (h - k)[:, None]
         transition.append((1 - f) * branch[k, j] + f * branch[k + 1, j])
-    fillet_normals = np.array([unit((1 - t) * stem_n + t * toe_n) for t in np.linspace(0, 1, 12)])
+    fillet_normals = np.array(
+        [unit((1 - t) * stem_n + t * toe_n) for t in np.linspace(0, 1, 12)]
+    )
     roundover = shell - fillet * fillet_normals
     toe = roundover[-1]
     tangent = unit(stem_n - np.sum(stem_n * toe_n, axis=1)[:, None] * toe_n)
@@ -118,23 +129,29 @@ def solder(branch, receiver, fillet):
     return rings, np.concatenate((fillet_normals, [toe_n, toe_n]))
 
 
+def fit_joint(result, name, start=None, end=None, radius=1.2):
+    rings = result[name].rings
+    if start is not None:
+        reverse, first_normals = solder(rings[::-1, ::-1], result[start], radius)
+        rings = reverse[::-1, ::-1]
+    if end is not None:
+        rings, last_normals = solder(rings, result[end], radius)
+    normals = ring_normals(rings).reshape(rings.shape)
+    if start is not None:
+        normals[: len(first_normals)] = first_normals[::-1, ::-1]
+    if end is not None:
+        normals[-len(last_normals) :] = last_normals
+    result[name] = replace(
+        result[name], rings=rings, vertex_normals=normals.reshape(-1, 3)
+    )
+
+
 def finish_joints(parts):
     """Fit the assembly in depth while keeping the studio illustration's outlines."""
     result = parts.copy()
 
     def fit(name, start=None, end=None, radius=1.2):
-        rings = result[name].rings
-        if start is not None:
-            reverse, first_normals = solder(rings[::-1, ::-1], parts[start], radius)
-            rings = reverse[::-1, ::-1]
-        if end is not None:
-            rings, last_normals = solder(rings, parts[end], radius)
-        normals = ring_normals(rings).reshape(rings.shape)
-        if start is not None:
-            normals[: len(first_normals)] = first_normals[::-1, ::-1]
-        if end is not None:
-            normals[-len(last_normals) :] = last_normals
-        result[name] = replace(parts[name], rings=rings, vertex_normals=normals.reshape(-1, 3))
+        fit_joint(result, name, start, end, radius)
 
     for i in (1, 2):
         # The air passages are drawn seamless from the narrow central tube
@@ -145,7 +162,8 @@ def finish_joints(parts):
         centers = rings.mean(axis=1)[:, None, :]
         radial = rings - centers
         result[name] = replace(
-            parts[name], rings=centers + unit(radial) * np.linalg.norm(radial, axis=2).min()
+            parts[name],
+            rings=centers + unit(radial) * np.linalg.norm(radial, axis=2).min(),
         )
         for kind in ("port", "upper stay", "lower stay"):
             fit(
@@ -159,7 +177,8 @@ def finish_joints(parts):
             name = f"Slide {i} {leg} casing joint"
             if i == 3:
                 result[name] = replace(
-                    parts[name], rings=turn_into_casing(parts[name].rings, parts["Valve 3 casing"])
+                    parts[name],
+                    rings=turn_into_casing(parts[name].rings, parts["Valve 3 casing"]),
                 )
             fit(name, end=f"Valve {i} casing")
     fit("Main inlet elbow into third valve", end="Valve 3 casing")
@@ -172,7 +191,12 @@ def finish_joints(parts):
     )
     fit(bell, start="Valve 1 casing")
     for x in (884.5, 921.5):
-        fit(f"Third slide stay {x}", "Slide 3 upper sleeve", "Slide 3 lower sleeve", 0.75)
+        fit(
+            f"Third slide stay {x}",
+            "Slide 3 upper sleeve",
+            "Slide 3 lower sleeve",
+            0.75,
+        )
     fit(
         "First slide to bell tail stay",
         "Slide 1 lower sleeve",
@@ -180,10 +204,18 @@ def finish_joints(parts):
         0.8,
     )
     for name in ("Receiver", "Tuning"):
-        fit(name + " bell brace", "Tapered leadpipe", "Bell tail, return bow and flare", 0.75)
+        fit(
+            name + " bell brace",
+            "Tapered leadpipe",
+            "Bell tail, return bow and flare",
+            0.75,
+        )
     # The receiver and its lip are turned sockets. Return their end faces to
     # the inserted shank and leadpipe; leave the detachable mouthpiece free.
-    for name, front, back in [("Mouthpiece receiver", 11.7, 13.13), ("Receiver lip", 11.7, None)]:
+    for name, front, back in [
+        ("Mouthpiece receiver", 11.7, 13.13),
+        ("Receiver lip", 11.7, None),
+    ]:
         rings = parts[name].rings.copy()
         for row, r in [(0, front), (-1, back)]:
             if r is not None:

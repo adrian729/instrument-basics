@@ -105,6 +105,9 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   fill();
   show(-1);
 
+  const piccolo = i.options.drawing === "piccolo-trumpet";
+  const modelUrl = "./reviews/trumpet-model.html" + (piccolo ? "?instrument=piccolo-trumpet" : "");
+  const modelName = piccolo ? "piccolo trumpet" : "B♭ trumpet";
   const root = h("div", { className: "view guide" },
     h("header", { className: "view-head" },
       h("div", { className: "view-title" },
@@ -127,11 +130,11 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
       h("h2", { id: "registers-title" }, "Its registers"),
       h("p", { className: "about" }, "Its written range on a line, from the lowest note to the highest, and where each register sits on it. A register opens its fingerings."),
       ladder(i)),
-    i.options.drawing === "trumpet" && h("section", { id: "model", attrs: { "aria-labelledby": "model-title" } },
-      h("h2", { id: "model-title" }, "The B♭ trumpet in 3D"),
-      h("p", { className: "about" }, "Yamaha YTR-8335LA. Rotate the model to follow the tubing around the three valves."),
-      h("iframe", { src: "./reviews/trumpet-model.html", title: "Rotatable Yamaha B♭ trumpet", loading: "lazy",
+    (piccolo || i.options.drawing === "trumpet") && h("section", { id: "model", attrs: { "aria-labelledby": "model-title" } },
+      h("h2", { id: "model-title" }, `The ${modelName} in 3D`),
+      h("p", { className: "about" }, piccolo ? "Yamaha YTR-9835 with its B♭ leadpipe. Rotate the model to follow the four valve slides." : "Yamaha YTR-8335LA. Rotate the model to follow the tubing around the three valves."),
+      h("iframe", { src: modelUrl, title: `Rotatable Yamaha ${modelName}`, loading: "lazy",
         style: "display:block; width:100%; height:clamp(23rem,55vh,37rem); border:1px solid var(--line); margin:1rem 0" }),
-      h("a", { href: "./reviews/trumpet-model.html" }, "Open large view")));
+      h("a", { href: modelUrl }, "Open large view")));
   return { root, renamed: fill };
 }

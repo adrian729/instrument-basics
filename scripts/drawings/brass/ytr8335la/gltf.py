@@ -1,0 +1,158 @@
+"""Export workshop surfaces and pinned water-key motion to a standalone glTF."""
+
+import numpy as np
+import trimesh
+from trimesh.visual.material import PBRMaterial
+from geometry import METRES, ring_normals
+
+
+# Base colours are sRGB bytes. Polished metal gets most of its light from
+# the environment, while felt, cork and pearl respond mainly to diffuse light.
+FINISH = {
+    "brass": ([233, 176, 77], 0.92, 0.24),
+    "bell interior": ([228, 170, 76], 0.89, 0.25),
+    "nickel": ([209, 206, 194], 0.89, 0.23),
+    "silver": ([226, 231, 236], 0.96, 0.21),
+    "pearl": ([233, 233, 220], 0.16, 0.27),
+    "felt": ([40, 35, 32], 0, 0.95),
+    "deep bore": ([34, 29, 24], 0.10, 0.87),
+    "cork": ([147, 105, 73], 0.02, 0.91),
+    "recess": ([54, 40, 29], 0.45, 0.64),
+}
+
+
+def water_key_animation(buffers, tree, parts):
+    # glTF stores rotations in a node's local frame. The levers and pads
+    # pivot rigidly on their pins. Only the two spring meshes need shape keys.
+    def accessor(label, data, kind):
+        data = np.asarray(data, dtype="<f4")
+        view = len(buffers)
+        buffers[label] = data.tobytes()
+        accessors = tree["accessors"]
+        index = len(accessors)
+        accessors[label] = dict(
+            bufferView=view,
+            componentType=5126,
+            count=len(data),
+            type=kind,
+            min=np.atleast_1d(data.min(axis=0)).tolist(),
+            max=np.atleast_1d(data.max(axis=0)).tolist(),
+        )
+        return index
+
+    times = accessor("key times", [0, 0.6], "SCALAR")
+    weights = accessor("spring tension", [0, 1], "SCALAR")
+    samplers, channels = [], []
+    for i, node in enumerate(tree["nodes"]):
+        part = parts.get(node["name"])
+        if part is None:
+            continue
+        if part.hinge is not None:
+            pivot, axis, angle = part.hinge
+            node.pop("matrix", None)
+            node["translation"] = (pivot * METRES).tolist()
+            end = np.r_[axis * np.sin(angle / 2), np.cos(angle / 2)]
+            output = accessor(part.name + " turn", [[0, 0, 0, 1], end], "VEC4")
+            path = "rotation"
+        elif part.open_rings is not None:
+            primitive = tree["meshes"][node["mesh"]]["primitives"][0]
+            delta = (part.open_rings - part.rings).reshape(-1, 3) * METRES
+            primitive["targets"] = [
+                {
+                    "POSITION": accessor(part.name + " travel", delta, "VEC3"),
+                    "NORMAL": accessor(
+                        part.name + " normals",
+                        ring_normals(part.open_rings) - ring_normals(part.rings),
+                        "VEC3",
+                    ),
+                }
+            ]
+            output, path = weights, "weights"
+        else:
+            continue
+        channels.append({"sampler": len(samplers), "target": {"node": i, "path": path}})
+        samplers.append({"input": times, "output": output, "interpolation": "LINEAR"})
+    tree["animations"] = [
+        dict(name="Open water keys", channels=channels, samplers=samplers)
+    ]
+
+
+def surface_mesh(part):
+    rings = part.rings
+    normals = (
+        part.vertex_normals if part.vertex_normals is not None else ring_normals(rings)
+    )
+    v, f = rings.reshape(-1, 3), part.triangles()
+    if part.drilling:
+        v, f, normals = part.drilling.cut(v, f, normals)
+    return part, v, f, normals
+
+
+def export_model(studio, parts, filename, model, finishes=FINISH):
+    scene = trimesh.Scene()
+    surfaces = []
+    for name, part in parts.items():
+        surface = surface_mesh(studio[name])
+        surfaces.append(surface)
+        _, v, f, normals = surface if part is studio[name] else surface_mesh(part)
+        rings = part.rings
+        rgb, metal, rough = finishes[part.material]
+        origin = part.hinge[0] if part.hinge is not None else np.zeros(3)
+        mesh = trimesh.Trimesh(vertices=(v - origin) * METRES, faces=f, process=False)
+        mesh.update_faces(mesh.nondegenerate_faces(height=1e-9))
+        mesh.vertex_normals = normals
+        mesh.visual = trimesh.visual.TextureVisuals(
+            material=PBRMaterial(
+                name=part.material,
+                baseColorFactor=[*rgb, 255],
+                metallicFactor=metal,
+                roughnessFactor=rough,
+            )
+        )
+        value = None
+        if part.material == "bell interior":
+            # The flaring sheet admits studio light near its mouth. Little
+            # light can reach the small bend over 40 cm farther down.
+            length = v[:, 0].max() - v[:, 0]
+            value = 0.018 + 0.982 * np.exp(-length / 132)
+        elif part.name.endswith(" drain nipple"):
+            # Light reaches the burnished seat from outside. It falls off
+            # inside the short drilled passage as the wall enters the bow.
+            light = np.ones(len(rings))
+            light[-6:] = [0.95, 0.77, 0.31, 0.12, 0.065, 0.045]
+            value = np.repeat(light, rings.shape[1])
+        elif part.material == "silver":
+            # Continue the silver finish around the rim. Only the cup,
+            # throat and backbore lose illumination with distance from it.
+            station = rings[:, :, 0].mean(axis=1)
+            inner = np.arange(len(station)) > np.argmax(station)
+            distance = (station - station.min()).clip(0)
+            light = np.where(
+                inner, 0.012 + 0.988 * np.exp(-((distance / 23.5) ** 1.6)), 1.0
+            )
+            value = np.repeat(light, rings.shape[1])
+        if value is not None:
+            mesh.visual.vertex_attributes["color"] = np.column_stack(
+                (
+                    np.repeat(np.round(value[:, None] * 255), 3, axis=1),
+                    np.full(len(v), 255),
+                )
+            ).astype("uint8")
+        scene.add_geometry(
+            mesh,
+            node_name=part.name,
+            geom_name=part.name,
+            transform=trimesh.transformations.translation_matrix(origin * METRES),
+        )
+    data = trimesh.exchange.gltf.export_glb(
+        scene,
+        include_normals=True,
+        buffer_postprocessor=lambda buffers, tree: water_key_animation(
+            buffers, tree, parts
+        ),
+        tree_postprocessor=lambda tree: tree["asset"].update(
+            copyright=f"CC BY-SA 4.0. Based on Yamaha Corporation’s {model} studio photograph."
+        ),
+    )
+    filename.write_bytes(data)
+    return surfaces
