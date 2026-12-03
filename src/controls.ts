@@ -16,7 +16,7 @@ const field = (name: string, id: string, control: HTMLElement, labelled: HTMLEle
 };
 
 // A segmented switch for one of a few choices: the one chosen pressed.
-function switchFor(key: "names" | "alternatives" | "by", list: Choice[]) {
+function switchFor(key: "names" | "alternatives" | "by" | "axis", list: Choice[]) {
   const buttons = list.map((c) => h("button", { type: "button", title: c.title, dataset: { [key]: c.value }, onclick: () => set(key, c.value as never) }, c.text));
   watch([key], () => { for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset[key] === choices[key])); });
   return h("div", { className: "switch", role: "group" }, ...buttons);
@@ -38,6 +38,12 @@ export const bySwitch = field("Instruments", "field-by", switchFor("by", [
   { value: "family", text: "By family", title: "Every instrument a card, family by family" },
   { value: "register", text: "By register", title: "Every instrument's range on a pitch scale, from the highest register to the lowest" },
 ]));
+
+// The register chart's: pitch up the page (the instruments side by side), or across it (a row each).
+export const axisSwitch = field("Pitch", "axis-name", switchFor("axis", [
+  { value: "up", text: "Up", title: "Pitch up the page, the instruments side by side" },
+  { value: "across", text: "Across", title: "Pitch across the page, high to low, an instrument a row" },
+]), undefined, "field field-axis");
 
 // A chart view's card size: a slider, from small to large (its value a card's least width, in rem: the styles
 // fit as many to a row as there's room for).

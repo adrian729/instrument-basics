@@ -12,7 +12,8 @@ export type View = "instrument" | "fingerings" | "overview";
 export type ChartView = Exclude<View, "instrument">;
 export type Alternatives = "folded" | "open"; // under each note: folded away, or shown
 export type By = "family" | "register"; // the home page's instruments: cards by family, or their ranges by register
-export type Choices = { home: boolean; instrument: InstrumentId; view: View; names: Names; alternatives: Alternatives; by: By; sizeFingerings: number; sizeOverview: number };
+export type Axis = "up" | "across"; // the register chart's pitch: up the page, the instruments side by side; or across it, a row each
+export type Choices = { home: boolean; instrument: InstrumentId; view: View; names: Names; alternatives: Alternatives; by: By; axis: Axis; sizeFingerings: number; sizeOverview: number };
 type Kept = Exclude<keyof Choices, "home">; // (what's remembered: where the page is isn't, the address says)
 
 // Each switch's choices, the first its default.
@@ -22,6 +23,7 @@ export const VALUES = {
   names: ["letters", "solfege"] as Names[],
   alternatives: ["folded", "open"] as Alternatives[],
   by: ["family", "register"] as By[],
+  axis: ["up", "across"] as Axis[],
 };
 // A card's least width in each chart view, in rem: what the size sliders choose between.
 export const SIZES = {
@@ -30,7 +32,7 @@ export const SIZES = {
 };
 
 const KEY: Record<Kept, string> = {
-  instrument: "instrument-basics-instrument", view: "instrument-basics-view", names: "instrument-basics-names", alternatives: "instrument-basics-alternatives", by: "instrument-basics-by",
+  instrument: "instrument-basics-instrument", view: "instrument-basics-view", names: "instrument-basics-names", alternatives: "instrument-basics-alternatives", by: "instrument-basics-by", axis: "instrument-basics-axis",
   sizeFingerings: "instrument-basics-size-fingerings", sizeOverview: "instrument-basics-size-overview",
 };
 const OLD_VIEWS: Record<string, View> = { full: "fingerings", compact: "overview" }; // (the view's names before there were three)
@@ -86,7 +88,7 @@ const oldLink = !valid("instrument", linked) && (GUIDE_PARTS.includes(hashId()) 
 export const choices: Choices = {
   home: !valid("instrument", linked) && !oldLink,
   instrument: opening, view: valid("view", linkedView) ? linkedView : openingView(opening),
-  names: read("names"), alternatives: read("alternatives"), by: read("by"), sizeFingerings: readSize("sizeFingerings"), sizeOverview: readSize("sizeOverview"),
+  names: read("names"), alternatives: read("alternatives"), by: read("by"), axis: read("axis"), sizeFingerings: readSize("sizeFingerings"), sizeOverview: readSize("sizeOverview"),
 };
 if (oldLink) history.replaceState(history.state, "", `?instrument=${choices.instrument}&view=${choices.view}${location.hash}`);
 

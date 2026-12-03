@@ -123,7 +123,7 @@ watch(["names"], () => {
   root.dataset.names = choices.names;
   shown?.renamed();
 });
-watch(["by"], () => front?.arrange()); // (the home page's instruments, the other way: its head and its switch stay)
+watch(["by", "axis"], () => front?.arrange()); // (the home page's instruments, the other way: its head and its switch stay)
 watch(["alternatives"], () => { for (const d of main.querySelectorAll("details")) d.open = choices.alternatives === "open"; });
 
 // A register's link in the Instrument view: the Fingerings view, at that register.

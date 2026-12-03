@@ -144,7 +144,6 @@ test.describe("the home page", () => {
     expect(Math.abs(soprano.height - 25 * step)).toBeLessThanOrEqual(2); // (C4 to C6)
     expect(Math.abs((soprano.y + soprano.height) - (clarinet.y + clarinet.height) + 10 * step)).toBeLessThanOrEqual(2); // (C4, ten over D3)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    expect(await page.locator(".ranges-scroll").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0); // (all of it in the page's width)
     // Remembered; a bar opens its instrument; and the other way round is a click away.
     await page.reload();
     await expect(page.locator(".ranges")).toBeVisible();

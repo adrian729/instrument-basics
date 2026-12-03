@@ -248,19 +248,32 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 
 /* The instruments by register: a pitch scale standing up, a semitone a step (--unit), from --low up; before it
    the registers, after it the instruments, each a bar from its lowest note to its highest, its name up it. A
-   part is a label, then its columns: a picture's room (the instruments' drawings), and the plot. */
-.ranges { --unit: 0.5rem; --label: 1.5rem; --picture: 3.25rem; --bar: 1.125rem; display: flex; flex-direction: column; gap: 1.5rem; }
-.ranges-scroll { overflow-x: auto; }
-.ranges-grid { position: relative; display: flex; align-items: flex-start; gap: 0.75rem; min-width: max-content; padding-bottom: 0.5rem; }
+   part is a label, then its columns: a picture's room (the instruments' drawings), and the plot. The registers and
+   the scale stay put; the instruments alone scroll sideways, each column wide enough (--col) for its drawing and
+   its name, a register's name kept in sight as its columns go by. */
+.ranges { --unit: 0.5rem; --label: 1.5rem; --picture: 4rem; --bar: 1.125rem; --col: 3rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.ranges-grid { position: relative; display: flex; align-items: flex-start; gap: 0.75rem; overflow-x: clip; } /* (clip: the registers' lines end at its edge) */
+.ranges-scroll { flex: 1; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 0.5rem; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* (an edge fades out where the instruments go on past it, and back in at their end) */
+@property --fade-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-right { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.ranges-scroll {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+  transition: --fade-left 0.2s, --fade-right 0.2s;
+}
+.ranges-scroll[data-more~="left"] { --fade-left: 3rem; }
+.ranges-scroll[data-more~="right"] { --fade-right: 3rem; }
+@media (prefers-reduced-motion: reduce) { .ranges-scroll { transition: none; } }
 .ranges-part { display: flex; flex-direction: column; }
 .ranges-label { height: var(--label); font-size: 0.65rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; white-space: nowrap; color: var(--muted); }
 .range-columns { display: flex; gap: 0.25rem; padding-top: var(--picture); }
-.ranges-groups { flex: 1; display: flex; gap: 0.5rem; }
+.ranges-groups { --bar: 1.375rem; display: flex; gap: 0.5rem; }
 .ranges-groups .range-columns { padding-top: 0; gap: 0; }
-.ranges-groups .range-columns > li { flex: 1 0 1rem; } /* (at least 1rem, widening to fill the page: past that, the chart scrolls, as on a phone) */
+.ranges-groups .range-columns > li { flex: 1 0 var(--col); } /* (widening to fill the page, if ever they don't) */
 .ranges-groups .range-plot { min-width: 0; }
 .ranges-groups .ranges-part { border-left: 1px solid var(--line); padding-left: 0.5rem; }
 .ranges-groups .ranges-label { margin-left: -0.5rem; border-top: 3px solid var(--voice); padding-top: 0.25rem; } /* (a register's instruments: under its colour) */
+.ranges-groups .ranges-label > span { position: sticky; left: 3rem; display: inline-block; } /* (clear of the faded edge) */
 .range-plot { position: relative; display: block; height: calc(var(--span) * var(--unit)); min-width: var(--bar); }
 .reach {
   position: absolute; left: 50%; translate: -50% 0; width: min(var(--bar), 100% - 2px); display: grid; place-items: center;
@@ -270,11 +283,11 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .reach.of-voice { border-color: var(--voice); background: var(--voice); color: var(--on-voice); }
 .ranges-groups .reach { border-color: color-mix(in srgb, var(--voice) 80%, var(--fg)); background: color-mix(in srgb, var(--voice) 16%, var(--card)); } /* (the outline a little nearer the text's colour: a light register's is seen) */
 .reach-name { writing-mode: vertical-rl; text-orientation: sideways; rotate: 180deg; font-size: 0.6875rem; line-height: 1.2; white-space: nowrap; }
-.reach-end { position: absolute; left: 50%; translate: -50% 0; font-size: 0.5rem; letter-spacing: -0.03em; line-height: 1.5; white-space: nowrap; color: var(--muted); } /* (small: clear of the next column's, at its narrowest) */
+.ranges-groups .reach-name { font-size: 0.75rem; }
+.reach-end { position: absolute; left: 50%; translate: -50% 0; font-size: 0.625rem; line-height: 1.5; white-space: nowrap; color: var(--muted); }
 .reach-end.top { bottom: 100%; }
 .reach-end.bottom { top: 100%; }
 .range-of { display: block; text-decoration: none; }
-.range-of { scroll-margin-left: 6.5rem; } /* (focused where the chart is scrolled sideways: clear of the scale kept in sight) */
 .range-of:focus-visible { outline-offset: -2px; } /* (inside: the last column's is at the chart's edge) */
 .range-picture { position: relative; display: block; height: var(--picture); }
 .range-picture .keys.sketch { inset: 0.2rem 0.05rem; width: calc(100% - 0.1rem); height: calc(100% - 0.4rem); }
@@ -285,12 +298,80 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .range-of:is(:hover, :focus-visible) .reach-name { font-weight: 500; }
 .range-of:is(:hover, :focus-visible) .reach-end { color: var(--fg); }
 /* The scale: each octave's C and its frequency, and a line from it across the chart. */
-.scale-part { position: sticky; left: 0; z-index: 1; padding-inline: 0.5rem; background: var(--bg); } /* (kept in sight where the chart scrolls sideways: a phone) */
+.scale-part { position: relative; z-index: 1; padding-inline: 0.5rem; } /* (the lines run through it, broken only where a label is) */
 .range-plot.scale { width: 4.75rem; margin-top: var(--picture); }
-.scale-mark { position: absolute; right: 0; bottom: calc((var(--at) - var(--low)) * var(--unit)); translate: 0 50%; font-size: 0.65rem; white-space: nowrap; color: var(--muted); }
+.scale-mark { position: absolute; right: 0; bottom: calc((var(--at) - var(--low)) * var(--unit)); translate: 0 50%; padding-inline: 0.3rem; background: var(--bg); font-size: 0.65rem; line-height: 1; white-space: nowrap; color: var(--muted); }
 .scale-mark b { color: var(--fg); font-weight: 500; }
 .ranges-lines { position: absolute; inset: calc(var(--label) + var(--picture)) 0 auto; height: calc(var(--span) * var(--unit)); pointer-events: none; }
 .ranges-lines span { position: absolute; left: 0; right: 0; bottom: calc((var(--at) - var(--low)) * var(--unit)); border-top: 1px dashed var(--line); }
+/* (each register's ends: a line from its bar across the rest of the chart, in its colour) */
+.voices-part .reach::before, .voices-part .reach::after { content: ""; position: absolute; left: 50%; width: 200vw; border-top: 1.5px dashed color-mix(in srgb, var(--voice) 25%, transparent); pointer-events: none; }
+.voices-part .reach::before { top: -1.5px; }
+.voices-part .reach::after { bottom: -1px; }
+@media (max-width: 600px) { .ranges { --picture: 3.25rem; --col: 2.25rem; } .range-plot.scale { width: 1.5rem; } .scale-mark span { display: none; } } /* (the octaves' C alone: room for the instruments) */
+
+/* The same chart with pitch across (the Pitch switch's "Across"): a row an instrument (its drawing, its name, its
+   bar), high notes at the left, low at the right; the scale's row stays at the top as the rows go by, and under it
+   the heading of the register they're in, with that register's range, see-through. On a phone, the name over the bar. */
+.home:not([data-by="register"]) .field-axis { display: none; }
+.rows { --row-picture: 3.5rem; --row-name: 12.5rem; --stick: 0px; --scale-h: 1.9rem; display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: var(--row-picture) var(--row-name) minmax(0, 1fr); column-gap: 0.75rem; align-items: center; min-height: 1.9rem; }
+.row > .range-of { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; color: inherit; text-decoration: none; }
+.row > .row-picture.stacked + .range-of { grid-column: 2 / -1; }
+.row-picture { position: relative; display: block; height: 1.9rem; }
+.row-picture.stacked { display: flex; gap: 2px; }
+.row-picture .keys.sketch { inset: 0.1rem; width: calc(100% - 0.2rem); height: calc(100% - 0.2rem); }
+.row-name { overflow: hidden; font-size: 0.75rem; white-space: nowrap; text-overflow: ellipsis; }
+.row-plot { position: relative; display: block; height: 1.9rem; }
+.row-line { position: absolute; inset-block: 0; right: calc((var(--at) - var(--low)) / var(--span) * 100%); border-right: 1px dashed var(--line); }
+.row-reach {
+  position: absolute; top: 0.45rem; bottom: 0.45rem; border-radius: 999px;
+  right: calc((var(--from) - var(--low)) / var(--span) * 100%); width: calc((var(--to) - var(--from) + 1) / var(--span) * 100%);
+  border: 1px solid color-mix(in srgb, var(--voice) 80%, var(--fg)); background: color-mix(in srgb, var(--voice) 16%, var(--card));
+}
+.row-reach.of-voice { border-color: var(--voice); background: var(--voice); }
+.row-end { position: absolute; top: 50%; translate: 0 -50%; font-size: 0.5625rem; white-space: nowrap; color: var(--muted); }
+.row-end.low { left: calc(100% + 0.3rem); }
+.row-end.high { right: calc(100% + 0.3rem); }
+.range-of:is(:hover, :focus-visible) .row-reach { background: color-mix(in srgb, var(--voice) 38%, var(--card)); }
+.range-of:is(:hover, :focus-visible) .row-name { text-decoration: underline; text-underline-offset: 0.25em; }
+.range-of:is(:hover, :focus-visible) .row-end { color: var(--fg); }
+.scale-row { position: sticky; top: var(--stick); z-index: 2; height: var(--scale-h); min-height: 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.scale-row .row-picture { height: auto; }
+.scale-row .row-name { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.row-mark { position: absolute; top: 50%; right: calc((var(--at) - var(--low)) / var(--span) * 100%); translate: 50% -50%; font-size: 0.65rem; white-space: nowrap; color: var(--muted); }
+.row-mark b { color: var(--fg); font-weight: 500; }
+.rows-part { margin-top: 1rem; }
+.rows-label {
+  position: sticky; top: calc(var(--stick) + var(--scale-h)); z-index: 1;
+  display: grid; grid-template-columns: var(--row-picture) var(--row-name) minmax(0, 1fr); column-gap: 0.75rem; align-items: center;
+  margin-bottom: 0.25rem; border-top: 3px solid var(--voice, var(--line)); padding-block: 0.2rem; pointer-events: none;
+  font-size: 0.65rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+/* (each register's ends: a line from its bar down the rest of the chart, in its colour, cut at the chart's foot) */
+.rows { overflow-y: clip; }
+.voice-rows .row-reach::before, .voice-rows .row-reach::after { content: ""; position: absolute; top: 50%; height: 100000px; border-left: 1.5px dashed color-mix(in srgb, var(--voice) 25%, transparent); pointer-events: none; }
+.voice-rows .row-reach::before { left: -1px; }
+.voice-rows .row-reach::after { right: -1.5px; }
+.rows-name { grid-column: 1 / 3; }
+.rows-label .row-plot { height: 1.1rem; }
+.rows-label .row-line { display: none; }
+.rows-label .row-reach { top: 0.3rem; bottom: 0.3rem; }
+.rows-label .row-end { letter-spacing: 0; text-transform: none; color: var(--fg); }
+@media (min-width: 58rem) and (min-height: 36rem) { .rows { --stick: var(--header-height, 3.4rem); } }
+@media (max-width: 600px) {
+  .rows { --row-picture: 2.75rem; --scale-h: 1.6rem; }
+  .rows-label { grid-template-columns: var(--row-picture) minmax(0, 1fr); }
+  .rows-name { grid-column: 1 / -1; }
+  .scale-row .row-picture { grid-row: auto; }
+  .row { grid-template-columns: var(--row-picture) minmax(0, 1fr); row-gap: 0; }
+  .row-picture { grid-row: span 2; }
+  .row-plot { grid-column: 2; height: 1.4rem; }
+  .row-reach { top: 0.3rem; bottom: 0.3rem; }
+  .row-mark span { display: none; } /* (the octaves' C alone: no room for their frequencies) */
+  .scale-row .row-name { display: none; }
+  .scale-row .row-plot { grid-row: 1; }
+}
 
 /* ---- The Instrument view (views/guide.ts) ---- */
 

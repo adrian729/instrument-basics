@@ -7,7 +7,7 @@
 // before it the registers (the voices they're named for), each a bar over its usual two octaves, in its
 // colour; after it every instrument, a bar from the lowest note it sounds to the highest under its drawing,
 // from the highest register to the lowest, each group in its register's colour.
-import { bySwitch } from "../controls";
+import { axisSwitch, bySwitch } from "../controls";
 import { INSTRUMENTS, SECTIONS, VOICES, type Instrument, type InstrumentId, type Voice } from "../data/instruments";
 import type { Pitch } from "../data/types";
 import { h } from "../lib/dom";
@@ -84,7 +84,7 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
       })));
     const scale = h("div", { className: "ranges-part scale-part", ariaHidden: "true" },
       h("p", { className: "ranges-label" }, "Pitch"),
-      h("div", { className: "range-plot scale" }, ...octaves.map((o) => h("span", { className: "scale-mark", style: `--at: ${o.at}` }, h("b", {}, said(o.pitch)), ` ${Math.round(hertz(o.pitch))} Hz`))));
+      h("div", { className: "range-plot scale" }, ...octaves.map((o) => h("span", { className: "scale-mark", style: `--at: ${o.at}` }, h("b", {}, said(o.pitch)), h("span", {}, ` ${Math.round(hertz(o.pitch))} Hz`)))));
     // A column an instrument's; or the same instrument's in each key system, where its range is the same in each (the
     // Boehm and German B♭ clarinets): their drawings one over the other, each opening its own, and one bar, named
     // without the system, opening the first.
@@ -101,26 +101,67 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
       if (same) same.push(x); else cols.push([x]);
       return cols;
     }, []);
-    const groups = VOICES.map((v) => ({ v, of: merged(all.filter((x) => x.i.voice === v.id).sort((a, b) => downward(a.i, b.i))) })).filter((g) => g.of.length)
+    const byVoice = VOICES.map((v) => ({ v, of: merged(all.filter((x) => x.i.voice === v.id).sort((a, b) => downward(a.i, b.i))) })).filter((g) => g.of.length);
+    const about = h("p", { className: "about" }, "Each instrument's bar runs from the lowest note it sounds to the highest: what's heard, not what's written. The registers are the voices instruments are named for, each over that voice's usual two octaves (the sopranino is the range over the soprano). An instrument is under its main register, its place in its family; its notes reach well past that voice's, and where its bar spans three quarters of a register's or more, it covers that register too.");
+
+    // Pitch across: a row an instrument, its bar from its highest note at the left to its lowest at the right,
+    // under the scale, kept in sight as the rows go by; the registers' rows first.
+    if (choices.axis === "across") {
+      const track = (from: number, to: number, ends: [string, string], className = "") => h("span", { className: "row-plot", ariaHidden: "true" },
+        ...octaves.map((o) => h("span", { className: "row-line", style: `--at: ${o.at}` })),
+        h("span", { className: `row-reach ${className}`, style: `--from: ${from}; --to: ${to}` },
+          h("span", { className: "row-end low" }, ends[0]), h("span", { className: "row-end high" }, ends[1])));
+      const scaleRow = h("div", { className: "row scale-row", ariaHidden: "true" }, h("span", { className: "row-picture" }), h("span", { className: "row-name" }, "Pitch"),
+        h("span", { className: "row-plot" }, ...octaves.map((o) => h("span", { className: "row-mark", style: `--at: ${o.at}` }, h("b", {}, said(o.pitch)), h("span", {}, ` ${Math.round(hertz(o.pitch))} Hz`)))));
+      const voiceRows = h("div", { className: "rows-part voice-rows" }, h("h3", { className: "rows-label" }, "Registers"), h("ul", {}, ...VOICES.map((v) => {
+        const whole = `${v.name}: ${said(v.low)} – ${said(v.high)}, ${Math.round(hertz(v.low))}–${Math.round(hertz(v.high))} Hz`;
+        return h("li", { className: "row", title: whole, dataset: { voice: v.id } }, h("span", { className: "row-picture" }),
+          h("span", { className: "row-name" }, v.name, h("span", { className: "visually-hidden" }, spoken(whole))), track(midi(v.low), midi(v.high), [said(v.low), said(v.high)], "of-voice"));
+      })));
+      const row = (xs: Entry[]) => {
+        const [x] = xs, name = cap(xs.length > 1 && x.i.system ? x.i.name.replace(`${x.i.system}-system `, "") : x.i.name), words = `${name}: it sounds ${x.from} – ${x.to}, ${x.hz[0]}–${x.hz[1]} Hz`;
+        const rest = [h("span", { className: "row-name" }, name), track(x.low, x.high, [x.from, x.to])];
+        if (xs.length === 1) return h("li", { className: "row" }, link(x.i, "range-of", words, h("span", { className: "row-picture" }, x.i.sketch(true)), ...rest));
+        return h("li", { className: "row" }, h("span", { className: "row-picture stacked" }, ...xs.map((y) => link(y.i, "range-pick", cap(y.i.name), h("span", {}, y.i.sketch(true))))),
+          link(x.i, "range-of", words, ...rest));
+      };
+      return [h("section", { className: "ranges across", style: `--low: ${low}; --span: ${top - low + 1}`, attrs: { "aria-labelledby": "ranges-title" } },
+        h("h2", { id: "ranges-title", className: "visually-hidden" }, "Every instrument's range, by register"),
+        h("div", { className: "rows" }, scaleRow, voiceRows,
+          h("ol", { className: "rows-groups" }, ...byVoice.map((g) => h("li", { className: "rows-part", dataset: { voice: g.v.id } }, h("h3", { className: "rows-label" }, h("span", { className: "rows-name" }, g.v.name),
+            h("span", { className: "visually-hidden" }, spoken(`: ${said(g.v.low)} – ${said(g.v.high)}`)), track(midi(g.v.low), midi(g.v.high), [said(g.v.low), said(g.v.high)], "of-voice")),
+          h("ul", {}, ...g.of.map(row)))))),
+        about)];
+    }
+    const groups = byVoice
       .map((g) => h("li", { className: "ranges-part", style: `flex-grow: ${g.of.length}`, dataset: { voice: g.v.id } },
-        h("h3", { className: "ranges-label" }, g.v.name),
+        h("h3", { className: "ranges-label" }, h("span", {}, g.v.name)),
         h("ul", { className: "range-columns" }, ...g.of.map(column))));
+    // The instruments, scrolling sideways: each edge faded where there's more past it.
+    const pane = h("div", { className: "ranges-scroll" }, h("ol", { className: "ranges-groups" }, ...groups));
+    const edges = () => {
+      const left = pane.scrollLeft > 1, right = pane.scrollLeft + pane.clientWidth < pane.scrollWidth - 1;
+      pane.dataset.more = [left && "left", right && "right"].filter(Boolean).join(" ");
+    };
+    pane.addEventListener("scroll", edges, { passive: true });
+    new ResizeObserver(edges).observe(pane);
     return [h("section", { className: "ranges", style: `--low: ${low}; --span: ${top - low + 1}`, attrs: { "aria-labelledby": "ranges-title" } },
       h("h2", { id: "ranges-title", className: "visually-hidden" }, "Every instrument's range, by register"),
-      h("div", { className: "ranges-scroll" }, h("div", { className: "ranges-grid" }, lines, voicesPart, scale, h("ol", { className: "ranges-groups" }, ...groups))),
-      h("p", { className: "about" }, "Each instrument's bar runs from the lowest note it sounds to the highest: what's heard, not what's written. The registers are the voices instruments are named for, each over that voice's usual two octaves (the sopranino is the range over the soprano). An instrument is under its main register, its place in its family; its notes reach well past that voice's, and where its bar spans three quarters of a register's or more, it covers that register too."))];
+      h("div", { className: "ranges-grid" }, lines, voicesPart, scale, pane),
+      about)];
   };
 
   const body = h("div", { className: "home-body" });
   const arrange = () => {
     root.dataset.by = choices.by;
+    root.dataset.axis = choices.axis;
     body.replaceChildren(...(choices.by === "register" ? registers() : families()));
   };
   const root = h("div", { className: "view home" },
     h("header", { className: "view-head" },
       h("h1", {}, "Fingering charts for woodwinds and brass"),
       h("p", { className: "lede" }, "Pick an instrument. Each has its drawing with every key named, every note of its range with the standard fingering and its alternatives, and an overview of them all at a glance."),
-      h("div", { className: "options" }, bySwitch)),
+      h("div", { className: "options" }, bySwitch, axisSwitch)),
     body);
   arrange();
   return { root, arrange };
