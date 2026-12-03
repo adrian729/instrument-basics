@@ -17,11 +17,12 @@ const live = document.querySelector("a.live");
 if (live && location.protocol === "file:") {
   live.href = "http://localhost:5174/" + live.search + live.hash;
 }
-if (location.protocol === "file:") {
-  const view = document.querySelector("iframe.model-view");
-  if (view) {
-    const url = "http://localhost:5174/reviews/trumpet-model.html";
-    view.src = url;
-    document.querySelector("#model .credit a").href = url;
-  }
+const view = document.querySelector("iframe.model-view");
+if (view) {
+  // Resolve the large-view link before the frame navigates. A file preview
+  // has no compiled viewer beside it, so the local dev server supplies it.
+  const link = document.querySelector("#model .credit a");
+  const base = location.protocol === "file:" ? "http://localhost:5174/reviews/instruments/" : location.href;
+  link.href = new URL(link.getAttribute("href"), base).href;
+  view.src = link.href;
 }

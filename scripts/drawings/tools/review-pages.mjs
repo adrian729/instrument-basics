@@ -110,7 +110,7 @@ function drawing(d) {
       <a class="live" href="../../?instrument=${d.route ?? d.id}&amp;view=instrument#legend">Open with fingerings ↗</a>
     </header>
     ${d.model3D ? `<section class="region" id="model"><h2>${d.id === "trumpet" ? "Trumpet" : text(d.label)} in 3D</h2>
-      <iframe class="model-view" title="Rotatable ${text(d.model)}" src="${d.model3D}"></iframe>
+      <iframe class="model-view" title="Rotatable ${text(d.model)}"></iframe>
       <p class="credit"><a href="${d.model3D}">Open large view</a> · <a href="./assets/${d.id}.glb" download>Download 3D model (GLB)</a></p>
     </section>
     ` : ""}${comparison(d, "Whole instrument", [-m,-m,d.w+2*m,d.h+2*m], "", d.baseline, true)}
