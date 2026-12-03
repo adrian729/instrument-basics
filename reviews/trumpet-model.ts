@@ -22,10 +22,12 @@ if (model.id === "cornet") {
   trumpet.alt = "Gold Yamaha YCR-6330II B-flat cornet with three pistons, a front leadpipe bow and separate main and third-slide water keys.";
   document.querySelector<HTMLButtonElement>("#valve-view")!.dataset.target = "-.017m -.033m 0m";
   const main = document.querySelector<HTMLButtonElement>("#drain-view")!;
-  main.dataset.target = ".088m -.089m .023m";
+  main.dataset.target = ".088m -.083m .038m";
   main.dataset.zoom = ".25";
   main.textContent = "Main water key";
   document.querySelector<HTMLElement>("#third-key-view")!.hidden = false;
+  document.querySelector<HTMLElement>("#braces-view")!.hidden = false;
+  document.querySelector<HTMLElement>("#stop-view")!.hidden = false;
 }
 const download = document.querySelector<HTMLAnchorElement>(".failure a")!;
 download.href = asset;

@@ -126,6 +126,17 @@ def illustrate(surfaces):
             tone[m] = (1 - blend) * tone[m] + blend * np.clip(
                 0.065 + 1.12 * value, 0, 0.89
             )
+        elif part.name.endswith(" stay"):
+            centers = part.rings.mean(axis=1)
+            axis = unit(centers[-1] - centers[0])
+            q = n[m] @ unit(np.cross(axis, SIGHT))
+            tone[m] = (
+                0.28 * tone[m]
+                + 0.10
+                + 0.12 * q**2
+                + 0.27 * np.exp(-(((q - 0.56) / 0.24) ** 2))
+                + 0.12 * np.exp(-(((q + 0.68) / 0.19) ** 2))
+            )
         elif part.material not in ("deep bore", "bell interior"):
             interior = cv2.erode(m.astype("uint8"), np.ones((9, 9), np.uint8))
             blend = (
@@ -145,6 +156,24 @@ def illustrate(surfaces):
             return [2, 5, 7]
         if part.name.endswith("finger button"):
             return [4, 6, 8]
+        if part.name in (
+            "Third slide to main return stay",
+            "Second casing to tuning tube stay",
+            "First casing to tuning tube stay",
+            "Leadpipe to middle casing stay",
+        ):
+            # The first and last shank-size sections are the two turned
+            # shoulders. The engraver clips their far halves against the mesh.
+            centers = part.rings.mean(axis=1)
+            radius = np.linalg.norm(part.rings[:, 0] - centers, axis=1)
+            shank = np.flatnonzero(radius < radius.min() * 1.05)
+            return [shank[0], shank[-1]]
+        if part.name == "Third slide stop screw":
+            return [3, 5]
+        if part.name == "Second slide pull stud":
+            # The neck and the turn onto the end face read separately even
+            # where the polished button reflects the larger bend behind it.
+            return [-8, -3]
         return []
 
     return engrave(surfaces, tone, ids, depth, project, seams, margin=MARGIN)

@@ -1,13 +1,15 @@
 """Yamaha YCR-6330II B-flat cornet. Locations surveyed in the studio view.
 
 X points down the bell, Y up through the pistons, Z toward the player's right.
-Workshop units are 0.4 mm. The reverse, stripped and bell-end views of the
-silver-plated 6330II establish the routing hidden in the gold studio view.
+Workshop units are 0.4 mm. Gamonbrass photographs 10, 14 and 17 (listing
+63650009) show the middle casing stays, bell socket and stopper. The underside
+views in 39903844 and the extended slides in 93958533 constrain their depths.
+Coordinates are estimated from the photographs; this is a visual model.
 """
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator
-from geometry import Workshop, X, Y, Z, arc, unit
+from geometry import Drilling, Workshop, X, Y, Z, arc, unit
 from joints import fit_joint, receiver_wall
 from model import mounted_water_key, mounting_foot
 
@@ -21,7 +23,11 @@ UP = np.array([0, np.cos(ELEVATION), -np.sin(ELEVATION)])
 CAMERA = (PRINCIPAL[0] - 710) * SCALE * X + FOCAL * SCALE * SIGHT
 BORE = 11.73 / 0.8
 PIPE = BORE + 0.78
-LEAD = 56
+LEAD = 63
+MAIN_UPPER = 64
+MAIN_LOWER = 86
+FIRST = 33
+THIRD = -12
 BELL = -66
 VALVES = (550, 646, 743)
 
@@ -41,6 +47,19 @@ def project(vertices):
 
 def survey(stations, count=60):
     return arc([point(*p) for p in stations], count)
+
+
+def bend_depth(v, start, end, near, far):
+    t = np.clip((v - start) / (end - start), 0, 1)
+    return near + (far - near) * t * t * (3 - 2 * t)
+
+
+def main_depth(v):
+    return bend_depth(v, 333, 630, LEAD, MAIN_LOWER)
+
+
+def tuning_depth(v):
+    return bend_depth(v, 475, 709.5, MAIN_UPPER, MAIN_LOWER)
 
 
 def hollow(
@@ -174,7 +193,7 @@ def valve_block(w, joints):
 
     # The rear view separates the short open spans between adjacent casings:
     # beaded upper/lower balusters, and the two staggered full-bore air ports.
-    for i, v in enumerate([477, 561], 1):
+    for i, v in enumerate([550, 579], 1):
         for kind, h, r in [
             ("upper stay", 399, 5.9),
             ("port", v, PIPE),
@@ -185,7 +204,14 @@ def valve_block(w, joints):
             a[0], b[0] = (point(x, 148)[0] for x in VALVES[i - 1 : i + 1])
             center = (a + b) / 2
             name = f"{i} to {i + 1} {kind}"
-            w.sweep(name, np.linspace(a, b, 32), r)
+            if kind == "port":
+                # Rear photo 15 shows short horizontal knuckles with their
+                # ends disappearing into the curved casings. In the underside
+                # view their outer walls stay within the bottom-cap silhouette.
+                offset = -7.0 * Z
+                w.sweep(name, np.linspace(a + offset, b + offset, 65), r, sides=72)
+            else:
+                w.sweep(name, np.linspace(a, b, 32), r)
             joints.append((name, f"Valve {i} casing", f"Valve {i + 1} casing", 1.0))
             if kind != "port":
                 w.turned(
@@ -205,25 +231,24 @@ def valve_block(w, joints):
 def bell(w, joints):
     back = survey(
         [
-            (549, 551, -2),
-            (549, 552, -27),
-            (539, 557, -45),
-            (519, 565, -59),
-            (492, 572, BELL),
-            (455, 574, BELL),
-            (400, 579, BELL),
-            (340, 597, BELL),
-            (270, 619, BELL),
-            (212, 625, BELL),
-            (153, 617, BELL),
-            (104, 590, BELL),
-            (68, 547, BELL),
-            (48, 494, BELL),
-            (43, 439, BELL),
-            (48, 378, BELL),
-            (67, 321, BELL),
-            (98, 274, BELL),
-            (143, 242, BELL),
+            # Seen from underneath, the tail approaches the side of valve one
+            # nearly axially. The offset is distributed around the crook.
+            (548, 572, -7),
+            (509, 572, -7),
+            (448, 572.4, -7),
+            (402, 577, -5),
+            (340, 597, 0),
+            (270, 618, 4),
+            (212, 625, 5),
+            (153, 617, 4),
+            (104, 590, 1),
+            (68, 547, -5),
+            (48, 494, -14),
+            (43, 439, -25),
+            (48, 378, -37),
+            (67, 321, -48),
+            (98, 274, -58),
+            (143, 242, -64),
             (198, 227, BELL),
             (260, 223.2, BELL),
         ],
@@ -277,6 +302,14 @@ def bell(w, joints):
         sides=144,
     )
     joints.append(("Bell branch and flare", "Valve 1 casing", None, 1.05))
+    a, b = point(450, 572.4, -7), point(489, 572, -7)
+    w.sleeve("Bell tail socket", a, b, PIPE + 1.05, lip=0.45)
+    w.sleeve("Bell tail socket bead", a, a + 2.5 * unit(b - a), PIPE + 1.5, lip=0.4)
+    for sleeve in w.parts[-2:]:
+        # Return the cut edges to the outside of the bell tail.
+        for ring in (sleeve.rings[0], sleeve.rings[-1]):
+            center = ring.mean(axis=0)
+            ring[:] = center + unit(ring - center) * (PIPE + 0.26)
 
 
 def mouthpipe(w, joints):
@@ -353,21 +386,24 @@ def mouthpipe(w, joints):
     # slide continues left under the casings, then folds back into valve three.
     right = survey(
         [
-            (903, 320.8, LEAD),
-            (947, 322.5, LEAD),
-            (987, 331, LEAD),
-            (1029, 351, LEAD),
-            (1065, 389, LEAD),
-            (1088, 443, LEAD),
-            (1097, 497, LEAD),
-            (1096, 550, LEAD),
-            (1084, 595, LEAD),
-            (1061, 636, LEAD),
-            (1032, 667, LEAD),
-            (987, 693, LEAD),
-            (936, 707, LEAD),
-            (882, 709.5, LEAD),
-            (824, 709.5, LEAD),
+            (u, v, main_depth(v))
+            for u, v in [
+                (903, 320.8),
+                (947, 322.5),
+                (987, 331),
+                (1029, 351),
+                (1065, 389),
+                (1088, 443),
+                (1097, 497),
+                (1096, 550),
+                (1084, 595),
+                (1061, 636),
+                (1032, 667),
+                (987, 693),
+                (936, 707),
+                (882, 709.5),
+                (824, 709.5),
+            ]
         ],
         100,
     )
@@ -382,28 +418,33 @@ def mouthpipe(w, joints):
     # The bore meets the inserted shank inside the receiver.
     loop = survey(
         [
-            (846, 709.5, LEAD),
-            (810, 709.5, LEAD),
-            (610, 709.5, LEAD),
-            (413, 709.5, LEAD),
-            (363, 707.8, LEAD),
-            (329, 691, LEAD),
-            (303.5, 662, LEAD),
-            (290.8, 618, LEAD),
-            (289.7, 574, LEAD),
-            (299, 536, LEAD),
-            (319, 501, LEAD),
-            (352, 480, LEAD),
-            (384, 475, LEAD),
-            (438, 475, LEAD),
-            (625, 475, LEAD),
-            (684, 475, LEAD),
-            (711, 479, LEAD),
-            (737, 495, LEAD),
-            (749.8, 520.5, LEAD),
-            (751.4, 543, LEAD),
-            (751, 558, 53),
-            (749.6, 569, 43),
+            (u, v, tuning_depth(v))
+            for u, v in [
+                (846, 709.5),
+                (810, 709.5),
+                (610, 709.5),
+                (413, 709.5),
+                (363, 707.8),
+                (329, 691),
+                (303.5, 662),
+                (290.8, 618),
+                (289.7, 574),
+                (299, 536),
+                (319, 501),
+                (352, 480),
+                (384, 475),
+                (438, 475),
+            ]
+        ]
+        + [
+            (625, 475, MAIN_UPPER),
+            (684, 475, MAIN_UPPER),
+            (711, 479, MAIN_UPPER),
+            (737, 495, MAIN_UPPER),
+            (749.8, 520.5, MAIN_UPPER),
+            (751.4, 543, MAIN_UPPER),
+            (751, 558, 60),
+            (749.6, 569, 47),
             (745.8, 572, 28),
             (738, 568, 13),
             (731, 559, 0),
@@ -413,7 +454,7 @@ def mouthpipe(w, joints):
     w.sweep("Main tuning slide and inlet elbow", loop, PIPE, sides=72)
     joints.append(("Main tuning slide and inlet elbow", None, "Valve 3 casing", 1.1))
     for label, v, start, end in [("upper", 475, 382, 692), ("lower", 709.5, 382, 838)]:
-        a, b = point(start, v, LEAD), point(end, v, LEAD)
+        a, b = point(start, v, tuning_depth(v)), point(end, v, tuning_depth(v))
         w.sleeve("Main " + label + " outer tube", a, b, 16.75, lip=0.5)
         for endname, center in [("lip", a), ("shoulder", b - 4 * X)]:
             w.sleeve(
@@ -425,32 +466,92 @@ def mouthpipe(w, joints):
             )
     w.sleeve(
         "Inlet elbow ferrule",
-        point(751, 535, LEAD),
-        point(751, 549, LEAD),
+        point(751, 535, MAIN_UPPER),
+        point(751, 549, MAIN_UPPER),
         16.1,
         lip=0.5,
     )
 
 
+def second_slide(w, joints):
+    # The loose second slide on the repair bench has two parallel shanks.
+    # Both sockets and both ends of the return share that same pull direction.
+    upper = point(594.5, 552, 59)
+    valve_axis = point(VALVES[1], 148)
+    outward = unit((upper[0] - valve_axis[0]) * X + upper[2] * Z)
+    across = unit(np.cross(Y, outward))
+    lower = upper - 40.8 * Y
+    radius = (upper[1] - lower[1]) / 2
+    heel = (upper + lower) / 2 + 3.8 * outward
+    t = np.linspace(0, np.pi, 81)
+    bend = heel + radius * (np.cos(t)[:, None] * Y + np.sin(t)[:, None] * outward)
+    # The detached shanks are each about one tube diameter long. The
+    # reduced brass ends telescope into the two fixed sockets.
+    stations = np.array([-2 * PIPE, -0.8, 0.4])[:, None] * outward
+    run = np.vstack((upper + stations, bend, lower + stations[::-1]))
+    shank_radii = [BORE, BORE, PIPE]
+    radii = np.r_[shank_radii, np.full(len(bend), PIPE), shank_radii[::-1]]
+    w.sweep("Slide 2 bow", run, radii, sides=72)
+    for leg, mouth in (("upper", upper), ("lower", lower)):
+        # Take each receiver inside the casing so its solder foot can be
+        # dressed to the cylinder. The socket bead sits square to the shank.
+        end = mouth - outward * (mouth[2] / outward[2])
+        name = f"Slide 2 {leg} receiver"
+        w.sweep(name, np.linspace(mouth, end, 48), PIPE + 0.9, sides=72)
+        joints.append((name, None, "Valve 2 casing", 1.05))
+        w.turned(
+            f"Slide 2 {leg} socket lip",
+            mouth,
+            -outward,
+            [
+                (-0.35, PIPE - 0.2),
+                (-0.35, PIPE + 1.1),
+                (0.25, PIPE + 1.65),
+                (1.3, PIPE + 1.65),
+                (1.9, PIPE + 1.34),
+                (6.0, PIPE + 1.34),
+                (6.55, PIPE + 1.15),
+                (6.7, PIPE + 0.7),
+            ],
+        )
+
+    # The stud is on the outside face of the return, close to mid-height.
+    # Its little solder foot and domed button are visible in photo 6.
+    anchor = bend[43] + across * (PIPE - 1.6)
+    w.turned(
+        "Second slide pull stud",
+        anchor,
+        across,
+        [
+            (0, 5.3),
+            (1.2, 5.4),
+            (2, 5.1),
+            (2.9, 3.75),
+            (4.4, 3.4),
+            (5.0, 3.7),
+            (5.5, 4.65),
+            (6.6, 5.0),
+            (8.5, 4.98),
+            (9.5, 4.5),
+            (10.3, 3.4),
+            (10.8, 1.8),
+            (10.95, 0),
+        ],
+        sides=72,
+    )
+    joints.append(("Second slide pull stud", "Slide 2 bow", None, 0.48))
+
+
 def slides(w, joints):
-    # The upper and lower legs are parallel. Only their short knuckles turn
-    # inward to meet the casing. Slide two comes forward and to the player's left
-    # in the picture, with a pull stud on its lower outer corner.
+    second_slide(w, joints)
     for i, depth, top, bottom, heel, tip, socket in [
-        (1, -5, 523, 599, 286, 246, 499),
-        (3, -8, 495.5, 564.5, 1218, 1254, 1040),
-        (2, 65, 557, 617, 596, 571, 605),
+        (1, FIRST, 523, 599, 286, 246, 499),
+        (3, THIRD, 495.5, 564.5, 1218, 1254, 1040),
     ]:
-        if i == 2:
-            shoulders = [point(593, v, 59) for v in [552, 613]]
-            ends = [point(606, v, 48) for v in [543, 605]]
-            crown = point(574, 584, 72)
-        else:
-            shoulders = [point(heel, v, depth) for v in [top, bottom]]
-            ends = [
-                point(socket + (-5 if i == 3 else 3), v, depth) for v in [top, bottom]
-            ]
-            crown = point(tip, (top + bottom) / 2, depth)
+        shoulders = [point(heel, v, depth) for v in [top, bottom]]
+        upper, lower = (814, socket - 5) if i == 3 else (socket + 3, socket + 3)
+        ends = [point(upper, top, depth), point(lower, bottom, depth)]
+        crown = point(tip, (top + bottom) / 2, depth)
         a, b = shoulders
         mid = (a + b) / 2
         t = np.linspace(0, np.pi, 65)
@@ -460,23 +561,26 @@ def slides(w, joints):
             hollow(w, "Slide 3 bow", "Third slide bore", run, PIPE)
         else:
             w.sweep(f"Slide {i} bow", run, PIPE, sides=72)
-        for leg, v, shoulder in zip(("upper", "lower"), (top, bottom), shoulders):
-            if i == 2:
-                high = leg == "upper"
-                pts = survey(
-                    [
-                        (603, 545 if high else 606, 50),
-                        (616, 536 if high else 597, 38),
-                        (630, 527 if high else 585, 24),
-                        (640, 522 if high else 579, 10),
-                        (641, 518 if high else 573, 0),
-                    ],
-                    32,
-                )
-            else:
-                x = VALVES[i - 1]
-                start = socket if i == 1 or leg == "lower" else 819
-                pts = np.linspace(point(start, v, depth), point(x - 7, v, depth), 38)
+        for leg, v in (("upper", top), ("lower", bottom)):
+            x = VALVES[i - 1]
+            start = socket if i == 1 or leg == "lower" else 819
+            outer = point(start, v, depth)
+            casing_x = point(x, 148)[0]
+            inward = X if i == 1 else -X
+            # A shallow dogleg feeds the third slide. The first slide sits
+            # farther round the side of its casing and turns in more sharply.
+            socket_end = outer.copy()
+            socket_end[0] = casing_x - inward[0] * (23 if i == 1 else 29)
+            elbow = socket_end + inward * (28 if i == 1 else 19)
+            dest = elbow.copy()
+            dest[2] = 0
+            t = np.linspace(0, np.pi / 2, 36)
+            bend = (
+                socket_end
+                + np.sin(t)[:, None] * (elbow - socket_end)
+                + (1 - np.cos(t))[:, None] * (dest - elbow)
+            )
+            pts = np.vstack((np.linspace(outer, socket_end, 16)[:-1], bend))
             name = f"Slide {i} {leg} receiver"
             w.sweep(name, pts, PIPE + 0.9, sides=72)
             joints.append((name, None, f"Valve {i} casing", 1.05))
@@ -488,42 +592,41 @@ def slides(w, joints):
                 PIPE + 1.35,
                 lip=0.4,
             )
-            if i != 2:
-                inner = point(383 if i == 1 else 1218, v, depth)
-                stop = point(
-                    498 if i == 1 else (819 if leg == "upper" else 1040), v, depth
+            if i == 3 and leg == "upper":
+                # The stripped horn retains a brass inner stocking here. In
+                # the pulled-slide photo the beaded mouth of the outer sleeve
+                # travels with the ring until its rim meets the stop pin.
+                a, b = point(814, v, depth), point(1038, v, depth)
+                w.sleeve("Third upper inner stocking", a, b, PIPE - 0.92, lip=0.35)
+                edge = point(823, v, depth)
+                w.turned(
+                    "Third slide stop collar",
+                    edge,
+                    -X,
+                    [
+                        (-2.0, PIPE + 0.40),
+                        (-2.0, PIPE + 0.75),
+                        (-1.6, PIPE + 1.10),
+                        (-0.8, PIPE + 2.10),
+                        (-0.2, PIPE + 2.45),
+                        (0.65, PIPE + 2.45),
+                        (1.25, PIPE + 2.05),
+                        (1.65, PIPE + 1.25),
+                        (1.65, PIPE + 0.40),
+                    ],
                 )
-                if i == 3 and leg == "upper":
-                    # The moving upper leg extends past the ring into the short receiver.
-                    w.sweep(
-                        "Third upper slide extension",
-                        np.linspace(point(1048, v, depth), stop - 6 * X, 36),
-                        PIPE,
-                    )
-                w.sleeve(
-                    f"Slide {i} {leg} bow ferrule", inner, stop, PIPE + 0.65, lip=0.45
-                )
-        if i == 2:
-            w.turned(
-                "Second slide pull stud",
-                point(600, 609, 61),
-                unit(Z + 0.25 * X),
-                [
-                    (0, 3.3),
-                    (6, 3.3),
-                    (9, 2.7),
-                    (10, 4.7),
-                    (11.7, 5.8),
-                    (15, 5.8),
-                    (16, 5.0),
-                    (16.2, 0),
-                ],
-            )
+            inner = point(383 if i == 1 else 1218, v, depth)
+            stop = point(498 if i == 1 else (819 if leg == "upper" else 1040), v, depth)
+            w.sleeve(f"Slide {i} {leg} bow ferrule", inner, stop, PIPE + 0.65, lip=0.45)
+            if i == 3 and leg == "upper":
+                for rim in (w.parts[-1].rings[0], w.parts[-1].rings[-1]):
+                    center = rim.mean(axis=0)
+                    rim[:] = center + unit(rim - center) * (PIPE - 0.35)
     # Flat mounting shoes are wrapped to the tube. The two sides of the
     # first saddle are a continuous horseshoe, visible in the rear photograph.
     for name, x, v, z, half, breadth, r in [
-        ("Thumb saddle", 448, 523, -5, 13, 6.2, PIPE + 0.65),
-        ("Third finger ring", 912, 495.5, -8, 29, 8.4, PIPE + 0.65),
+        ("Thumb saddle", 448, 523, FIRST, 13, 6.2, PIPE + 0.65),
+        ("Third finger ring", 912, 495.5, THIRD, 29, 8.4, PIPE + 0.65),
         ("Little finger hook", 863, 320.4, LEAD, 29, 6.8, 13.8),
     ]:
         axis = point(x, v, z)
@@ -533,7 +636,7 @@ def slides(w, joints):
             np.linspace(axis - 70 * X, axis + 70 * X, 41),
             axis + 30 * Y,
             [
-                (0.1, 0.1, -0.8, 0),
+                (0.1, 0.1, -0.3, 0),
                 (half, breadth, -0.4, 0),
                 (half, breadth, 0.3, 0),
                 (half * 0.83, breadth * 0.86, 1.2, 0),
@@ -568,27 +671,34 @@ def slides(w, joints):
         elif name == "Thumb saddle":
             p = survey(
                 [
-                    (403, 392, -5),
-                    (406, 414, -5),
-                    (404, 441, -5),
-                    (408, 465, -5),
-                    (425, 484, -5),
-                    (448, 494, -5),
-                    (472, 485, -5),
-                    (488, 466, -5),
-                    (495, 445, -5),
-                    (492, 418, -5),
-                    (495, 392, -5),
+                    (403, 392, FIRST),
+                    (406, 414, FIRST),
+                    (404, 441, FIRST),
+                    (408, 465, FIRST),
+                    (425, 484, FIRST),
+                    (448, 494, FIRST),
+                    (472, 485, FIRST),
+                    (488, 466, FIRST),
+                    (495, 445, FIRST),
+                    (492, 418, FIRST),
+                    (495, 392, FIRST),
                 ],
                 74,
             )
             p[:, 1] += foot[1] + 2 - p[:, 1].min()
-            w.sweep(name, p, 3.15, sides=36, capped=True)
+            # The thumb bears on a flattened band, flared at either end.
+            width = np.interp(
+                np.linspace(0, 1, len(p)),
+                [0, 0.13, 0.5, 0.87, 1],
+                [5.0, 4.0, 3.5, 4.0, 5.0],
+            )
+            w.sweep(name, p, width, sides=48, flat=0.57, across=Z, capped=True)
         else:
-            # One curled wire, with its bottom length seated in the shoe.
+            # The curled hook widens into a flat finger rest at its tip.
             p = survey(
                 [
-                    (858, 301, LEAD),
+                    (878, 301, LEAD),
+                    (861, 301, LEAD),
                     (843, 301, LEAD),
                     (827, 296, LEAD),
                     (816, 285, LEAD),
@@ -601,52 +711,99 @@ def slides(w, joints):
                 ],
                 60,
             )
-            p[:, 1:] += (foot + Y * 3.2 - p[0])[1:]
+            p[:, 1:] += (foot + Y * 2.7 - p[0])[1:]
+            distance = np.linalg.norm(p - p[0], axis=1)
+            p[:, 1] -= 1.15 * np.clip(1 - distance / 18, 0, 1) ** 2
             p[:, 1] -= np.linspace(0, 3.8, len(p))
             width = np.interp(
                 np.linspace(0, 1, len(p)),
-                [0, 0.35, 0.89, 0.96, 1],
-                [3.2, 2.9, 2.9, 3.65, 3.6],
+                [0, 0.11, 0.35, 0.89, 0.96, 1],
+                [2.8, 4.1, 3.9, 5.9, 6.9, 6.8],
             )
-            w.sweep(name, p, width, sides=36, capped=True)
+            w.sweep(name, p, width, sides=48, flat=0.50, across=Z, capped=True)
 
 
 def braces(w, joints):
+    hosts = {p.name: p for p in w.parts}
+
     def stay(name, a, b, r, host1, host2):
-        centers = np.linspace(a, b, 85)
-        hosts = {p.name: p for p in w.parts}
-        clearance = np.minimum(
+        centers = np.linspace(a, b, 129)
+        gap = np.minimum(
             receiver_wall(hosts[host1], a)(centers)[0],
             receiver_wall(hosts[host2], b)(centers)[0],
         )
-        # These stays have flared feet. The narrow round shank clears the
-        # two tubes until the last few millimetres on either side.
-        spread = 1.1 if "bell" in name.lower() else 1.8
-        profile = r * (1 + spread * np.exp(-np.maximum(clearance, 0) / 3.2))
-        w.sweep(name, centers, profile)
-        joints.append((name, host1, host2, 0.85))
+        # Each end is a turned socket with a wide solder foot, a short
+        # cylindrical boss and a narrow bead where the wire enters the socket.
+        radius = r * np.interp(
+            gap / r,
+            [0, 0.13, 0.22, 0.58, 0.69, 0.82, 1.15, 1.25, 1.39, 1.54],
+            [2.26, 2.26, 2.06, 1.88, 1.60, 1.37, 1.35, 1.43, 1.40, 1.0],
+        )
+        w.sweep(name, centers, radius, sides=48)
+        joints.append((name, host1, host2, 0.65))
 
-    # The receiver-to-bell stay slants both lengthwise and in depth.
-    stay(
+    # From above the diagonal brace has two laid-down ends. Its legs
+    # run along the tubes before turning into the narrow diagonal span.
+    a, b = point(253, 316.8, LEAD), point(478, 223.4, BELL)
+    normal = unit((b - a) - X * (b - a)[0])
+    start, end = a + 14.7 * normal, b - 23.8 * normal
+    w.sweep(
         "Receiver to bell stay",
-        point(251, 315, LEAD),
-        point(489, 225, BELL),
-        3.7,
-        "Mouthpiece receiver",
-        "Bell branch and flare",
+        arc(
+            [
+                start - 24 * X - 1.8 * normal,
+                start - 12 * X,
+                start - 3 * X + 1.4 * normal,
+                *np.linspace(start + 5 * X + 4 * normal, end - 6 * X - 4 * normal, 9),
+                end + 2 * X - 1.4 * normal,
+                end + 11 * X,
+                end + 27 * X + 1.8 * normal,
+            ],
+            140,
+        ),
+        3.9,
+        sides=48,
     )
+    joints.append(
+        ("Receiver to bell stay", "Mouthpiece receiver", "Bell branch and flare", 0.75)
+    )
+
+    # The overhead view shows one stay on either side of the middle
+    # casing. Both sit below the cap on small curved reinforcing plates.
+    middle = point(VALVES[1], 148)
+    for name, pos, host in [
+        ("Leadpipe", point(645, 319.5, LEAD), "Leadpipe and main return"),
+        ("Bell", point(645, 223.2, BELL), "Bell branch and flare"),
+    ]:
+        center = point(646, 278)
+        center[0] = pos[0] = middle[0]
+        mounting_foot(
+            w,
+            name + " stay casing plate",
+            np.linspace(center - 50 * Y, center + 50 * Y, 31),
+            center + np.sign(pos[2]) * Z * 30,
+            [
+                (0.1, 0.1, -0.28, 0),
+                (12.2, 18.3, -0.25, 0),
+                (12.3, 18.4, 0.34, 0),
+                (12.0, 18.0, 0.73, 0),
+                (0.1, 0.1, 0.79, 0),
+            ],
+            pipe_radius=24.15,
+        )
+        stay(name + " to middle casing stay", center, pos, 3.3, "Valve 2 casing", host)
     stay(
         "Third slide cross stay",
-        point(1095, 495.5, -8),
-        point(1095, 564.5, -8),
+        point(1095, 495.5, THIRD),
+        point(1095, 564.5, THIRD),
         4.4,
         "Slide 3 upper bow ferrule",
         "Slide 3 lower bow ferrule",
     )
     stay(
         "Third slide to main return stay",
-        point(899, 564.5, -8),
-        point(904, 709.5, LEAD),
+        point(899, 564.5, THIRD),
+        point(904, 709.5, MAIN_LOWER),
         4.15,
         "Slide 3 lower receiver",
         "Leadpipe and main return",
@@ -654,51 +811,77 @@ def braces(w, joints):
     stay(
         "Second casing to tuning tube stay",
         point(637, 657, 0),
-        point(637, 709.5, LEAD),
+        point(637, 709.5, MAIN_LOWER),
         4.8,
         "Valve 2 casing",
         "Main lower outer tube",
     )
     # On the repair bench the lower stop lug stays with the casing while
     # the cross stay comes off with the long bow. Its screw faces the player.
-    base = point(1014, 564.5, -8)
-    axis = unit(Y - 0.29 * Z)
+    base = point(1014, 564.5, THIRD)
+    # In the rear close-up the wheel face is seen obliquely; in the
+    # bell-down side view (93958533, photo 7) it is nearly edge-on.
+    # The pin runs across the gap, steeply up from the back of the lower leg.
+    incline = np.deg2rad(66)
+    axis = np.cos(incline) * Y - np.sin(incline) * Z
     w.turned(
         "Third slide stop lug",
         base,
         axis,
         [
-            (0, 8.5),
-            (13, 8.5),
-            (17.2, 8.3),
-            (18.7, 7.8),
-            (20, 6),
-            (26, 5.7),
-            (27.5, 4.7),
-            (27.5, 0),
+            (0, 9.0),
+            (15.5, 9.0),
+            (17.1, 9.15),
+            (18.2, 8.95),
+            (19.1, 7.7),
+            (20.1, 7.55),
+            (27.5, 7.55),
+            (28.2, 7.15),
+            (28.45, 6.7),
+            (28.45, 0),
         ],
     )
     joints.append(("Third slide stop lug", "Slide 3 lower receiver", None, 0.75))
-    head = base + 22.9 * axis
-    w.turned(
-        "Third slide stop screw",
-        head,
-        -Z,
-        [(-3, 2.4), (4.9, 2.4), (5.2, 4.1), (6.2, 4.8), (8, 4.7), (8.8, 3.9), (8.8, 0)],
-    )
-    for x, i in [(550, 1), (743, 3)]:
-        stay(
-            f"Bell to valve {i} stay",
-            point(x, 226, BELL),
-            point(x - 4, 278, 0),
-            4.4,
-            "Bell branch and flare",
-            f"Valve {i} casing",
+
+    # The repair photos show a transverse thumbscrew. Its plain end passes
+    # through the lug and stops just short of the moving upper slide wall.
+    through = np.sin(incline) * Y + np.cos(incline) * Z
+    pivot = base + 22.8 * axis
+    thread_radius = 3.5 / 0.8  # Yamaha Specs for Tecs, M3.5 slide stopper.
+    w.parts[-1].drilling = Drilling(pivot, through, thread_radius, 11)
+    upper = point(1014, 495.5, THIRD)
+    offset = upper - pivot
+    offset[0] = 0  # Clearance to the sliding cylinder is measured across its axis.
+    along = offset @ through
+    # The nearest edge of the flat pin tip, measured normal to the sleeve,
+    # clears its running surface and lies inside the raised collar radius.
+    distance = max(abs(offset @ axis) - 1.55, 0)
+    tip = along - np.sqrt((PIPE + 0.65 + 0.70) ** 2 - distance**2)
+    profile = [
+        (-13.0, 0),
+        (-13.0, 6.65),
+        (-12.6, 7.15),
+        (-11.9, 7.5),
+        (-8.8, 7.5),
+        (-8.0, 6.85),
+        (-7.9, thread_radius),
+        (-7.2, thread_radius),
+        (6.4, thread_radius),
+        (7.4, 2.1),
+        (tip - 0.6, 1.95),
+        (tip, 1.55),
+        (tip, 0),
+    ]
+    w.turned("Third slide stop screw", pivot, through, profile, "nickel", 192)
+    theta = np.arange(192) * 2 * np.pi / 192
+    for ring in w.parts[-1].rings[2:6]:
+        ring -= (
+            unit(ring - ring.mean(axis=0)) * (0.16 * (1 - np.cos(48 * theta)))[:, None]
         )
     stay(
         "First casing to tuning tube stay",
         point(542, 439, 0),
-        point(542, 475, LEAD),
+        point(542, 475, MAIN_UPPER),
         5,
         "Valve 1 casing",
         "Main upper outer tube",
@@ -712,7 +895,7 @@ def drains(w):
             "Main",
             "Leadpipe and main return",
             "Leadpipe bore",
-            LEAD,
+            MAIN_LOWER,
             (990, 736),
             (1061, 717),
             [(1015, 741), (1035, 736)],
@@ -723,7 +906,7 @@ def drains(w):
             "Third",
             "Slide 3 bow",
             "Third slide bore",
-            -8,
+            THIRD,
             (1250, 595),
             (1298, 565),
             [(1267, 600), (1280, 590)],
@@ -731,6 +914,7 @@ def drains(w):
             0.91,
         ),
     ]:
+        first_part = len(w.parts)
         mounted_water_key(
             w,
             name,
@@ -745,12 +929,8 @@ def drains(w):
             11,
             tip_width=2.65,
         )
-        for part in w.parts:
-            if (
-                part.name.startswith(name + " ")
-                and part.material == "nickel"
-                and "spring" not in part.name
-            ):
+        for part in w.parts[first_part:]:
+            if part.material == "nickel" and "spring" not in part.name:
                 part.material = "brass"
 
 
