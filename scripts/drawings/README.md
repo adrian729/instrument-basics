@@ -137,7 +137,7 @@ The flute and the clarinets stand in their photos and lie down in their drawings
 
 The profiles in `brass/reflections/` trace three broad tonal regions within each model’s bell outline. Foreground pipes, braces and ferrules were masked before tracing the polished surface. Each profile is painted with its own bell, before its nearer fittings. The numbered valve labels point to the finger buttons.
 
-The B♭ trumpet plate and its rotatable GLB come from the same tube and fitting surfaces reconstructed from the reference photographs in `brass/ytr8335la/`. To change the shape, edit `model.py`, install Potrace 1.16, and run `uv run scripts/drawings/brass/ytr8335la/build.py` from the repository root. Then run the standard drawing and review exports for `trumpet`. The app and gallery serve the checked-in assets.
+The B♭ trumpet plate and its rotatable GLB come from the same tube and fitting surfaces reconstructed from the reference photographs in `brass/ytr8335la/`. The GLB adds the curved solder joints in `joints.py` for inspection from the side and rear. To change the shape, edit `model.py`, install Potrace 1.16, and run `uv run scripts/drawings/brass/ytr8335la/build.py` from the repository root. Then run the standard drawing and review exports for `trumpet`. The app and gallery serve the checked-in assets.
 
 ## Comparing the drawings
 

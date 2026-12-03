@@ -38,6 +38,17 @@ def unit(v):
     return v / np.linalg.norm(v, axis=-1, keepdims=True).clip(1e-12)
 
 
+def ring_normals(rings):
+    around = np.roll(rings, -1, axis=1) - np.roll(rings, 1, axis=1)
+    normals = unit(np.cross(around, np.gradient(rings, axis=0)))
+    # Revolved caps end in a single pole. Give coincident vertices
+    # a shared face normal so the entire pearl lights continuously.
+    for end, adjacent in [(0, 1), (-1, -2)]:
+        if np.ptp(rings[end], axis=0).max() < 1e-8:
+            normals[end] = unit(normals[adjacent].mean(axis=0))
+    return normals.reshape(-1, 3)
+
+
 def arc(points, count=48):
     """Chord-length spline with end tangents taken from its straight legs."""
     p = np.array(points)
@@ -121,6 +132,7 @@ class Surface:
     drilling: Drilling | None = None
     hinge: tuple | None = None
     open_rings: np.ndarray | None = None
+    vertex_normals: np.ndarray | None = None
 
     def triangles(self):
         rows, sides = self.rings.shape[:2]

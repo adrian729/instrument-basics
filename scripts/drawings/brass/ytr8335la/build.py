@@ -9,8 +9,9 @@ from pathlib import Path
 import numpy as np
 import trimesh
 from trimesh.visual.material import PBRMaterial
-from geometry import METRES, unit
+from geometry import METRES, ring_normals
 from model import instrument
+from joints import finish_joints
 from plate import illustration
 
 HERE = Path(__file__).resolve().parent
@@ -28,17 +29,6 @@ FINISH = {
     "cork": ([147, 105, 73], 0.02, 0.91),
     "recess": ([54, 40, 29], 0.45, 0.64),
 }
-
-
-def ring_normals(rings):
-    around = np.roll(rings, -1, axis=1) - np.roll(rings, 1, axis=1)
-    normals = unit(np.cross(around, np.gradient(rings, axis=0)))
-    # Revolved caps end in a single pole. Give coincident vertices
-    # a shared face normal so the entire pearl lights continuously.
-    for end, adjacent in [(0, 1), (-1, -2)]:
-        if np.ptp(rings[end], axis=0).max() < 1e-8:
-            normals[end] = unit(normals[adjacent].mean(axis=0))
-    return normals.reshape(-1, 3)
 
 
 def water_key_animation(buffers, tree, parts):
@@ -95,16 +85,25 @@ def water_key_animation(buffers, tree, parts):
     tree["animations"] = [dict(name="Open water keys", channels=channels, samplers=samplers)]
 
 
+def surface_mesh(part):
+    rings = part.rings
+    normals = part.vertex_normals if part.vertex_normals is not None else ring_normals(rings)
+    v, f = rings.reshape(-1, 3), part.triangles()
+    if part.drilling:
+        v, f, normals = part.drilling.cut(v, f, normals)
+    return part, v, f, normals
+
+
 def model_assets():
     scene = trimesh.Scene()
+    studio = {p.name: p for p in instrument()}
+    parts = finish_joints(studio)
     surfaces = []
-    parts = {p.name: p for p in instrument()}
-    for part in parts.values():
+    for name, part in parts.items():
+        surface = surface_mesh(studio[name])
+        surfaces.append(surface)
+        _, v, f, normals = surface if part is studio[name] else surface_mesh(part)
         rings = part.rings
-        normals = ring_normals(rings)
-        v, f = rings.reshape(-1, 3), part.triangles()
-        if part.drilling:
-            v, f, normals = part.drilling.cut(v, f, normals)
         rgb, metal, rough = FINISH[part.material]
         origin = part.hinge[0] if part.hinge is not None else np.zeros(3)
         mesh = trimesh.Trimesh(vertices=(v - origin) * METRES, faces=f, process=False)
@@ -148,7 +147,6 @@ def model_assets():
             geom_name=part.name,
             transform=trimesh.transformations.translation_matrix(origin * METRES),
         )
-        surfaces.append((part, v, f, normals))
     data = trimesh.exchange.gltf.export_glb(
         scene,
         include_normals=True,
