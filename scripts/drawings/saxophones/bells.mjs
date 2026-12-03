@@ -14,12 +14,16 @@ const reflections = {
     lower:"M-64 4Q-38 -31 -7 -29Q16 -31 35 -18Q13 -26 -7 -25Q-44 -24 -64 10Z",
     density:.49,
   },
-  baritone: [
-    ["M-83.0438 30.2635Q-71.0852 42.752 -60.1029 48.5546Q-44.5629 23.8327 -21.6519 21.5956Q4.2998 17.9412 36.7316 34.5055Q56.6345 46.5629 71.2018 36.27Q77.9936 35.6156 77.7717 42.1486Q54.6913 82.3366 15.4187 88.7151Q-23.3501 97.7755 -51.0464 83.7314Q-69.2485 71.0508 -83.0438 30.2635Z",.23],
-    ["M-62.9923 65.5789Q-59.118 43.0284 -47.925 36.8529Q-12.1107 19.0631 31.6292 36.3752Q55.9731 47.402 61.8724 55.5906Q36.2446 72.5826 4.2198 74.1434Q-37.7815 79.0908 -62.9923 65.5789Z",.26],
-    ["M-18.8124 -59.8058C1.3462 -70.5383 33.2428 -66.0747 51.3461 -37.5831Q71.0781 -9.0574 63.3572 31.6313Q69.5715 -10.5548 49.2751 -35.6601C28.6519 -59.1685 2.2699 -62.6787 -18.1135 -55.7868Z",.38],
-    ["M-85.19 55.0619Q-67.6614 84.9869 -36.24 93.0975Q12.5921 106.5529 62.8268 69.4113Q31.9453 97.9743 -12.2442 98.2892Q-59.013 98.5807 -78.5885 70.3596Z",.25],
-  ],
+  baritone: {
+    // Measured in the plane of the elliptical lip. The back-wall
+    // reflection ends at the near throat, which has its own rolled highlight.
+    wallArc: "M-19 -61C4 -77 38 -65 54 -39C68 -16 65 13 61 34C65 2 62 -22 52 -37C35 -62 5 -72 -17 -57Z",
+    wall: "M-21 -44C-11 -42 8 -24 15 0Q20 14 13 25Q-8 22 -28 29C-32 10 -30 -19 -21 -44Z",
+    throat: "M-64 61C-63 39 -40 27 -12 23C17 19 46 28 59 42Q66 49 62 62C44 77 17 89 -11 89Q-45 87 -64 69Z",
+    nearWall: "M-59 65C-53 50 -30 42 -5 43C21 42 46 46 59 59C43 76 18 86 -9 87Q-39 87 -59 72Z",
+    leftWing: "M-88 25C-88 14 -79 16 -69 27Q-62 33 -53 33Q-69 45 -68 61C-81 54 -88 37 -88 25Z",
+    rightWing: "M60 36Q70 30 77 23Q87 13 86 31Q83 48 67 59L62 60Q66 47 60 36Z",
+  },
 };
 
 export function bellMouth(lip, model) {
@@ -28,11 +32,19 @@ export function bellMouth(lip, model) {
   const local = d => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_,u,v) =>
     P(x+rx*u/100*co-ry*v/100*si, y+rx*u/100*si+ry*v/100*co));
   if (model === "baritone") {
+    const r=reflections.baritone;
     return [
-      metal(cup(...lip),"bar",.56), ["finish",cup(x,y-.7,rx-1.1,ry-1.1,angle)[1],"flare"],
-      reflections.baritone.map(([curve,opacity])=>wash(local(curve),opacity)),
-      // The near rolled bead catches a sliver of light along the lower arc.
-      ["shape",local("M-91 35C-74 74 -44 95 -9 97C24 100 59 83 80 60L77 64C55 86 23 101 -9 99C-46 97 -74 77 -91 35Z"),.12],
+      metal(cup(...lip),"flare",.43),
+      wash(local(r.wallArc),.36),
+      wash(local(r.leftWing),.13), wash(local(r.rightWing),.14),
+      ["finish",local(r.wall),"bore"], wash(local(r.wall),.24),
+      wash(local(r.throat),.21), ["finish",local(r.throat),"shaft"],
+      // Only a narrow strip of light separates the two curved brass surfaces.
+      wash(local("M-61 57C-59 39 -35 29 -15 26Q-4 24 11 25C-24 26 -49 39 -55 54Z"),.26),
+      wash(local("M31 30Q54 34 61 45Q65 49 62 54L59 53Q59 40 31 30Z"),.30),
+      wash(local(r.nearWall),.17), ["finish",local(r.nearWall),"shaft"],
+      wash(local("M-67 67Q-40 90 -7 90Q32 92 61 66C36 94 -16 104 -56 80Z"),.31),
+      ["shape",local("M-85 44C-67 77 -42 92 -8 95C23 98 51 84 73 64C55 86 27 99 -8 98C-43 96 -72 78 -85 44Z"),.08],
     ];
   }
   const r=reflections[model], opening=local(r.opening);

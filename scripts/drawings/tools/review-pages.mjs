@@ -96,6 +96,7 @@ function rear(d) {
 function drawing(d) {
   const m = d.plateMargin ?? 0;
   const source = "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(d.photo.replaceAll(" ", "_"));
+  const otherPhotos = (d.sources ?? []).map(([label, url]) => ` · <a href="${text(url)}">${text(label)}</a>`).join("");
   return document(d.label + " · Drawing review", `<div class="layout">
   <a class="skip" href="#drawing">Skip to drawing</a>
   ${navigation(d)}
@@ -111,7 +112,7 @@ function drawing(d) {
     ${d.details.map(detail => comparison(d, ...detail)).join("\n    ")}
     ${d.group === "Saxophones" ? rear(d) : ""}
     <footer><p>Front photograph by ${d.id === "baritone-sax" ? "Amati Kraslice" : "Yamaha Corporation"}. Photograph and adapted drawings under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
-      <p><a href="${source}">Original front photograph</a> · <a href="${text(d.angle)}">${text(d.angleLabel ?? "Other views of this model")}</a></p>
+      <p><a href="${source}">Original front photograph</a> · <a href="${text(d.angle)}">${text(d.angleLabel ?? "Other views of this model")}</a>${otherPhotos}</p>
     </footer>
   </main>
 </div>`);
