@@ -46,7 +46,7 @@ def raster(xy, z, normals, triangles, k, depth, ids, normal):
                     normal[y, x, n] = a * normals[i, n] + b * normals[j, n] + c * normals[l, n]
 
 
-def trace(mask):
+def trace(mask, margin=MARGIN):
     height, width = mask.shape
     bitmap = f"P4\n{width} {height}\n".encode() + np.packbits(mask, axis=1).tobytes()
     # Potrace joins shallow runs into long Beziers, including the highlights
@@ -73,7 +73,7 @@ def trace(mask):
     svg = ET.fromstring(data.stdout)
     pen = SVGPathPen(None, ntos=lambda x: f"{x:.2f}".rstrip("0").rstrip("."))
     out = TransformPen(
-        pen, Transform(0.1 / SCALE, 0, 0, -0.1 / SCALE, -MARGIN, height / SCALE - MARGIN)
+        pen, Transform(0.1 / SCALE, 0, 0, -0.1 / SCALE, -margin, height / SCALE - margin)
     )
     for p in svg.iter("{http://www.w3.org/2000/svg}path"):
         parse_path(p.attrib["d"], out)
@@ -235,7 +235,7 @@ def seam_rows(part):
     return []
 
 
-def engrave(surfaces, tone, ids, depth, project, seam_rows):
+def engrave(surfaces, tone, ids, depth, project, seam_rows, margin=MARGIN):
     mask = ids != 0
     dims = mask.shape
     tone[~mask] = 0
@@ -257,19 +257,19 @@ def engrave(surfaces, tone, ids, depth, project, seam_rows):
             following = np.roll(ring, -1, axis=0)
             q = np.linspace(0, 1, 6, endpoint=False)[None, :, None]
             pts = ((1 - q) * ring[:, None, :] + q * following[:, None, :]).reshape(-1, 3)
-            xy = np.rint((project(pts) + MARGIN) * SCALE).astype(int)
+            xy = np.rint((project(pts) + margin) * SCALE).astype(int)
             px, py = xy.T
             front = (ids[py, px] == k) & (pts[:, 2] >= depth[py, px] - 1.0)
             for i in np.flatnonzero(front & np.roll(front, 1)):
                 cv2.line(seams, tuple(xy[i - 1]), tuple(xy[i]), 1, 2)
-    paths = [["shape", trace(mask), 0.76]]
+    paths = [["shape", trace(mask, margin), 0.76]]
     last = 0.0
     for level in [0.095, 0.15, 0.22, 0.30, 0.39, 0.49, 0.59, 0.70, 0.80]:
         # Each successive glaze raises the cumulative opacity to this level.
-        d = trace((tone > level - 0.027) & mask)
+        d = trace((tone > level - 0.027) & mask, margin)
         if d:
             paths.append(["shade", d, round((level - last) / (1 - last), 3)])
         last = level
-    paths.append(["shade", trace(seams != 0), 0.42])
-    paths.append(["shade", trace(edges != 0), 0.78])
+    paths.append(["shade", trace(seams != 0, margin), 0.42])
+    paths.append(["shade", trace(edges != 0, margin), 0.78])
     return paths

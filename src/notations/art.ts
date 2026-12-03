@@ -26,6 +26,7 @@ export type Inset = { detail?: Detail; from: Point; r: number; at: Point; zoom: 
 type Labels = { box: [number, number, number, number]; marks: Mark[]; notes: Note[]; insets?: Inset[] };
 export type Art = Labels & {
   width: number; height: number; scale: number; outline?: number; wide?: boolean; parts: Part[];
+  sketchMargin?: number; // room for an outline reconstructed beyond the photograph
   turned?: boolean; // (stood up on every screen: a clarinet, as it's played and charted)
   portrait?: Labels; // (a wide one's, for a narrow screen: see drawArt)
 };
@@ -169,7 +170,7 @@ export function drawSketch(a: Art, tiny = false): SVGSVGElement {
   const corners = [[0, 0], [a.width, 0], [a.width, a.height], [0, a.height]].map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]);
   const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
-  const k = Math.min(room.width / w, room.height / h), pad = 2 / k;
+  const k = Math.min(room.width / w, room.height / h), pad = Math.max(2 / k, a.sketchMargin ?? 0);
   const svg = el("svg", { viewBox: `${x0 - pad} ${y0 - pad} ${w + 2 * pad} ${h + 2 * pad}`, class: "keys sketch", "aria-hidden": "true" });
   paint(el("g", { transform: `rotate(${angle})`, class: "art" }, svg), a.parts.filter(([kind]) => kind !== "hidden"), k, tiny ? 0.5 : 0.9);
   return svg;

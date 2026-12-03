@@ -731,7 +731,7 @@ def water_key(w, name, z, dx, dy, size):
                       before_pin, after_pin, size, PIPE, 12.0 if name == "Main" else 10.0)
 
 
-def mounted_water_key(w, name, bow_surface, inner, seat_goal, pivot_goal, before_pin, after_pin, size, pipe_radius, lift):
+def mounted_water_key(w, name, bow_surface, inner, seat_goal, pivot_goal, before_pin, after_pin, size, pipe_radius, lift, *, tip_width=0.4):
     """Fit the seat, hinge and moving lever to the two walls of a curved bow."""
     crook = bow_surface.rings.mean(axis=1)
     center, tangent = mounting_point(crook, seat_goal)
@@ -898,7 +898,7 @@ def mounted_water_key(w, name, bow_surface, inner, seat_goal, pivot_goal, before
         70,
     )
     widths = np.interp(
-        np.linspace(0, 1, len(lever)), [0, 0.25, 0.49, 0.80, 0.98, 1], [3.1, 3.9, 5.3, 4.6, 2, 0.4]
+        np.linspace(0, 1, len(lever)), [0, 0.25, 0.49, 0.80, 0.98, 1], [3.1, 3.9, 5.3, 4.6, max(2, tip_width), tip_width]
     )
     distance = np.linalg.norm(lever - pivot, axis=1) / size
     widths = np.minimum(widths, np.interp(distance, [0, 10, 21], [2.4, 2.4, 5]))

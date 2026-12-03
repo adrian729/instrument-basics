@@ -1,12 +1,14 @@
 import "@google/model-viewer";
+import { brassModel } from "../src/data/brass/models";
 import type { ModelViewerElement } from "@google/model-viewer";
 
 const trumpet = document.querySelector<ModelViewerElement>("model-viewer")!;
-const piccolo = new URLSearchParams(location.search).get("instrument") === "piccolo-trumpet";
-const asset = "./instruments/assets/" + (piccolo ? "piccolo-trumpet" : "trumpet") + ".glb";
-if (piccolo) {
-  document.title = "Yamaha YTR-9835 · Piccolo trumpet in 3D";
-  document.querySelector("main")!.setAttribute("aria-label", "Rotatable piccolo trumpet");
+const model = brassModel(new URLSearchParams(location.search).get("instrument")) ?? brassModel("trumpet")!;
+const asset = "./instruments/assets/" + model.id + ".glb";
+document.title = model.make + " · " + model.name + " in 3D";
+document.querySelector("main")!.setAttribute("aria-label", "Rotatable " + model.name);
+document.querySelector(".controls")!.setAttribute("aria-label", model.name + " model controls");
+if (model.id === "piccolo-trumpet") {
   trumpet.alt = "Silver Yamaha YTR-9835 in B-flat with four piston valves and a water key on the long fourth slide.";
   document.querySelector<HTMLButtonElement>("#valve-view")!.dataset.target = "-.044m -.028m 0m";
   const drain = document.querySelector<HTMLButtonElement>("#drain-view")!;
@@ -16,7 +18,18 @@ if (piccolo) {
   document.querySelector<HTMLElement>("#screw-view")!.hidden = false;
   document.querySelector("#lift-label")!.textContent = "Lift cork";
 }
-document.querySelector<HTMLAnchorElement>(".failure a")!.href = asset;
+if (model.id === "cornet") {
+  trumpet.alt = "Gold Yamaha YCR-6330II B-flat cornet with three pistons, a front leadpipe bow and separate main and third-slide water keys.";
+  document.querySelector<HTMLButtonElement>("#valve-view")!.dataset.target = "-.017m -.033m 0m";
+  const main = document.querySelector<HTMLButtonElement>("#drain-view")!;
+  main.dataset.target = ".088m -.089m .023m";
+  main.dataset.zoom = ".25";
+  main.textContent = "Main water key";
+  document.querySelector<HTMLElement>("#third-key-view")!.hidden = false;
+}
+const download = document.querySelector<HTMLAnchorElement>(".failure a")!;
+download.href = asset;
+download.textContent = "Download the " + model.name + " model";
 trumpet.src = asset;
 
 const picker = document.querySelector<HTMLInputElement>("#background")!;

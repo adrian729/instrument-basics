@@ -43,6 +43,26 @@ test("the piccolo guide loads its four-valve model and opens its single drain", 
   }
 });
 
+test("the cornet guides use the B-flat model with separate views of the two drains", async ({ page }) => {
+  await page.goto("/?instrument=cornet&view=instrument#model");
+  const section = page.locator("main .guide > section:last-child");
+  await expect(section.getByRole("heading")).toHaveText("The B♭ cornet in 3D");
+  const frame = section.frameLocator("iframe");
+  const model = frame.locator("model-viewer");
+  await expect.poll(() => model.evaluate(e => (e as ModelViewerElement).loaded)).toBe(true);
+  await expect(model).toHaveJSProperty("src", "./instruments/assets/cornet.glb");
+  await frame.getByRole("button", { name: "Main water key", exact: true }).click();
+  const mainTarget = await model.evaluate(e => (e as ModelViewerElement).cameraTarget);
+  await frame.getByRole("button", { name: "Third-slide water key", exact: true }).click();
+  await expect(model).not.toHaveJSProperty("cameraTarget", mainTarget);
+  await frame.getByRole("checkbox", { name: "Lift corks" }).check();
+  await expect.poll(() => model.evaluate(e => (e as ModelViewerElement).currentTime)).toBeCloseTo(.6, 2);
+  for (const id of ["a-cornet", "c-cornet", "soprano-cornet"]) {
+    await page.goto(`/?instrument=${id}&view=instrument`);
+    await expect(page.locator("#model iframe")).toHaveAttribute("src", /instrument=cornet$/);
+  }
+});
+
 test("model backgrounds follow the guide theme and remember a custom color across instruments", async ({ page }) => {
   await page.goto("/?instrument=bb-trumpet&view=instrument#model");
   const frame = page.frameLocator("#model iframe");

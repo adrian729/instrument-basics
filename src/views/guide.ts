@@ -2,6 +2,7 @@
 // a photo with its keys named, beside the simplified diagram the cards use, so that one can be read against
 // the other (a key pointed at lights up in both; a note picked is fingered on both); how to read the diagrams;
 // and its registers on a line, each where it sits in the range and a link into the chart.
+import { brassModel } from "../data/brass/models";
 import type { Instrument, Shown } from "../data/instruments";
 import type { Note } from "../data/types";
 import { h } from "../lib/dom";
@@ -105,9 +106,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   fill();
   show(-1);
 
-  const piccolo = i.options.drawing === "piccolo-trumpet";
-  const modelUrl = "./reviews/trumpet-model.html" + (piccolo ? "?instrument=piccolo-trumpet" : "");
-  const modelName = piccolo ? "piccolo trumpet" : "B♭ trumpet";
+  const model = brassModel(i.options.drawing);
   const root = h("div", { className: "view guide" },
     h("header", { className: "view-head" },
       h("div", { className: "view-title" },
@@ -130,11 +129,11 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
       h("h2", { id: "registers-title" }, "Its registers"),
       h("p", { className: "about" }, "Its written range on a line, from the lowest note to the highest, and where each register sits on it. A register opens its fingerings."),
       ladder(i)),
-    (piccolo || i.options.drawing === "trumpet") && h("section", { id: "model", attrs: { "aria-labelledby": "model-title" } },
-      h("h2", { id: "model-title" }, `The ${modelName} in 3D`),
-      h("p", { className: "about" }, piccolo ? "Yamaha YTR-9835 with its B♭ leadpipe. Rotate the model to follow the four valve slides." : "Yamaha YTR-8335LA. Rotate the model to follow the tubing around the three valves."),
-      h("iframe", { src: modelUrl, title: `Rotatable Yamaha ${modelName}`, loading: "lazy",
+    model && h("section", { id: "model", attrs: { "aria-labelledby": "model-title" } },
+      h("h2", { id: "model-title" }, `The ${model.name} in 3D`),
+      h("p", { className: "about" }, `${model.make}. ${model.description}`),
+      h("iframe", { src: model.url, title: `Rotatable Yamaha ${model.name}`, loading: "lazy",
         style: "display:block; width:100%; height:clamp(23rem,55vh,37rem); border:1px solid var(--line); margin:1rem 0" }),
-      h("a", { href: modelUrl }, "Open large view")));
+      h("a", { href: model.url }, "Open large view")));
   return { root, renamed: fill };
 }
