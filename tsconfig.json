@@ -12,5 +12,5 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": false
   },
-  "include": ["src", "tests", "*.ts"]
+  "include": ["src", "reviews/*.ts", "tests", "*.ts"]
 }

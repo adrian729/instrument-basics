@@ -17,3 +17,11 @@ const live = document.querySelector("a.live");
 if (live && location.protocol === "file:") {
   live.href = "http://localhost:5174/" + live.search + live.hash;
 }
+if (location.protocol === "file:") {
+  const view = document.querySelector("iframe.model-view");
+  if (view) {
+    const url = "http://localhost:5174/reviews/trumpet-model.html";
+    view.src = url;
+    document.querySelector("#model .credit a").href = url;
+  }
+}

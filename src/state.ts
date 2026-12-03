@@ -64,7 +64,7 @@ for (const name of ["instrument", "view"] as const) {
   }
 }
 // The Instrument view's parts (their ids: its links', and an old link's "#legend").
-export const GUIDE_PARTS = ["about", "legend", "registers"];
+export const GUIDE_PARTS = ["about", "legend", "registers", "model"];
 // The view, when the address names none: the one its fragment is in (the Instrument view's parts; a register:
 // a chart, the one remembered if it's one), else the one remembered, else the first.
 function openingView(id: InstrumentId): View {

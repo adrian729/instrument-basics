@@ -92,3 +92,8 @@ footer p + p { margin-top: .3rem; }
   .landscape figcaption { border: 0; border-bottom: 1px solid var(--line); }
   .landscape .plate { height: auto; max-height: 11rem; }
 }
+
+.model-view {
+  display: block; width: 100%; height: clamp(22rem, 55vh, 38rem);
+  margin-top: 1rem; border: 1px solid var(--line); background: #f5f4ed;
+}

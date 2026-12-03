@@ -126,6 +126,12 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
     h("section", { className: "registers", id: "registers", attrs: { "aria-labelledby": "registers-title" } },
       h("h2", { id: "registers-title" }, "Its registers"),
       h("p", { className: "about" }, "Its written range on a line, from the lowest note to the highest, and where each register sits on it. A register opens its fingerings."),
-      ladder(i)));
+      ladder(i)),
+    i.options.drawing === "trumpet" && h("section", { id: "model", attrs: { "aria-labelledby": "model-title" } },
+      h("h2", { id: "model-title" }, "The B♭ trumpet in 3D"),
+      h("p", { className: "about" }, "Yamaha YTR-8335LA. Rotate the model to follow the tubing around the three valves."),
+      h("iframe", { src: "./reviews/trumpet-model.html", title: "Rotatable Yamaha B♭ trumpet", loading: "lazy",
+        style: "display:block; width:100%; height:clamp(23rem,55vh,37rem); border:1px solid var(--line); margin:1rem 0" }),
+      h("a", { href: "./reviews/trumpet-model.html" }, "Open large view")));
   return { root, renamed: fill };
 }
