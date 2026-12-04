@@ -80,6 +80,7 @@ test("model backgrounds follow the guide theme and remember a custom color acros
 
 for (const [id, make, detail] of [
   ["mellophone", "YMP-204MS", "Folded third slide"],
+  ["tenor-horn", "YAH-203", "Branch water key"],
 ]) {
   test(`the ${id} guide and drawing comparison open the same model`, async ({ page }) => {
     await page.goto(`/?instrument=${id}&view=instrument#model`);

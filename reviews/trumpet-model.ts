@@ -31,8 +31,10 @@ if (model.id === "cornet") {
 }
 const hornViews = {
   mellophone: { valve: "-.024m -.045m 0m", drain: ".027m -.109m .035m", bow: ".097m -.089m 0m", detail: "Folded third slide" },
+  "tenor-horn": { valve: "-.064m -.011m 0m", drain: "-.027m -.114m .019m", bow: "-.093m -.185m -.031m", detail: "Branch water key" },
 };
 const horn = Object.hasOwn(hornViews, model.id) ? hornViews[model.id as keyof typeof hornViews] : undefined;
+const upright = !!horn && model.id !== "mellophone";
 if (horn) {
   trumpet.alt = model.make + " " + model.name + ". " + model.description;
   for (const [id, target, label, orbit, zoom] of [
@@ -56,6 +58,23 @@ if (horn) {
     const third = document.querySelector<HTMLButtonElement>("#third-key-view")!;
     Object.assign(third.dataset, { target: ".121m -.116m 0m", orbit: "30deg 102deg", zoom: ".26" });
     third.hidden = false;
+  }
+  if (model.id === "tenor-horn") {
+    const branch = document.querySelector<HTMLButtonElement>("#braces-view")!;
+    Object.assign(branch.dataset, { orbit: "155deg 102deg", zoom: ".19" });
+    const slide = document.querySelector<HTMLButtonElement>("#second-slide-view")!;
+    Object.assign(slide.dataset, { target: "-.079m -.008m -.049m", orbit: "135deg 89deg", zoom: ".18" });
+    slide.hidden = false;
+    const brace = document.querySelector<HTMLButtonElement>("#receiver-brace-view")!;
+    Object.assign(brace.dataset, { target: ".054m .042m -.017m", orbit: "54deg 135deg", zoom: ".12" });
+    brace.hidden = false;
+  }
+  if (upright) {
+    for (const [orbit, name] of [["0deg 74deg", "Front"], ["180deg 83deg", "Back"]]) {
+      const button = document.querySelector<HTMLButtonElement>(`[data-orbit="${orbit}"]`)!;
+      button.textContent = name;
+      button.dataset.orbit = orbit.split(" ")[0] + " 90deg";
+    }
   }
   document.querySelector("#lift-label")!.textContent = "Lift corks";
 }
@@ -102,9 +121,10 @@ paint();
 let viewpoint = document.querySelector<HTMLButtonElement>("[data-orbit]")!;
 
 function frame() {
-  // Allow horizontal clearance in the narrow embedded viewer.
+  // The upright horns fill the height. The forward-facing bells also need
+  // horizontal clearance, especially in the narrow embedded viewer.
   const aspect = trumpet.clientWidth / Math.max(1, trumpet.clientHeight);
-  const fit = Math.max(model.id === "mellophone" ? .70 : .39, Math.min(1.03, 1.07 / aspect));
+  const fit = upright ? 1.055 : Math.max(model.id === "mellophone" ? .70 : .39, Math.min(1.03, 1.07 / aspect));
   const radius = Number(viewpoint.dataset.zoom ?? (viewpoint.dataset.target ? .51 : 1)) * fit * 100;
   trumpet.cameraTarget = viewpoint.dataset.target ?? (model.id === "mellophone" ? "auto -.027m auto" : "auto auto auto");
   trumpet.cameraOrbit = viewpoint.dataset.orbit + " " + radius + "%";

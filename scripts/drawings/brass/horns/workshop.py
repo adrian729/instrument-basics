@@ -17,19 +17,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ytr8335la"))
 
 from geometry import Workshop, X, Y, Z, arc, unit
 from gltf import FINISH
-from joints import fit_joint
+from joints import fit_joint, receiver_wall
 from model import mounted_water_key
 
 
 class Horn(Workshop):
     def __init__(
-        self, make, dimensions, focal, bell_mm, rim_pixels, rim_depth, silver=False
+        self,
+        make,
+        dimensions,
+        focal,
+        bell_mm,
+        rim_pixels,
+        rim_depth,
+        silver=False,
+        *,
+        pipe_step=None,
     ):
         super().__init__()
         self.make = make
         self.width, self.height = dimensions
         self.center = np.array(dimensions) / 2
         self.focal = focal
+        self.pipe_step = pipe_step
         # The catalogue dimension includes the rolled wire. Its centre sits
         # 0.45 workshop units inside the last outer ring of the bell sheet.
         self.scale = (bell_mm / 0.8 + 0.45) / (
@@ -73,7 +83,16 @@ class Horn(Workshop):
         curve = CubicHermiteSpline(
             s, pts, np.vstack([tangents[0], slopes, tangents[-1]])
         )
-        stations = np.unique(np.r_[s, np.linspace(0, s[-1], max(35, int(s[-1] / 3.8)))])
+        if self.pipe_step is None:
+            stations = np.unique(
+                np.r_[s, np.linspace(0, s[-1], max(35, int(s[-1] / 3.8)))]
+            )
+        else:
+            # The sweep estimates its frames from neighboring sections. Even
+            # spacing keeps the inside wall from folding at measured stations.
+            stations = np.linspace(
+                0, s[-1], max(35, int(np.ceil(s[-1] / self.pipe_step)) + 1)
+            )
         path = curve(stations)
         radii = PchipInterpolator(s, a[:, 3] * (1 - a[:, 2] / self.focal) * self.scale)(
             stations
@@ -227,8 +246,6 @@ class Horn(Workshop):
             a = a + ((b - a) @ tangent) * tangent
         direction = unit(b - a)
         # Intersect the actual sloping walls, including where a stay crosses planes.
-        from joints import receiver_wall
-
         walls = [
             receiver_wall(self.paths[t][2], p) for t, p in [(tube1, a), (tube2, b)]
         ]
@@ -327,6 +344,19 @@ class Horn(Workshop):
             (0.95 * h, r * 0.96),
             (h, r * 0.93),
         ]
+        if self.make.endswith("203"):
+            # The YAH-203's two casing sections meet at a single raised bead.
+            profile = [
+                (0, 0.96 * r),
+                (0.025 * h, r),
+                (0.652 * h, r),
+                (0.657 * h, 1.034 * r),
+                (0.663 * h, 1.052 * r),
+                (0.670 * h, 1.052 * r),
+                (0.676 * h, 1.029 * r),
+                (0.96 * h, 1.029 * r),
+                (h, 1.01 * r),
+            ]
         self.turned(casing, bottom, axis, profile, sides=96)
         self.paths[casing] = (
             np.linspace(bottom, top, 160),
@@ -378,10 +408,27 @@ class Horn(Workshop):
             (r * 0.05, r * 0.37),
             (r * 0.03, r * 0.28),
         ]
+        if self.make.endswith("203"):
+            cap_profile = [
+                (r * h, r * k)
+                for h, k in [
+                    (-0.53, 1.01),
+                    (-0.50, 1.072),
+                    (-0.32, 1.075),
+                    (-0.275, 1.091),
+                    (-0.045, 1.091),
+                    (-0.024, 1.068),
+                    (0.072, 1.019),
+                    (0.13, 0.94),
+                    (0.14, 0.87),
+                    (0.048, 0.83),
+                    (0.043, 0.295),
+                ]
+            ]
         self.turned(f"Valve {number} top cap", top, axis, cap_profile)
         self.knurl(
             self.parts[-1],
-            2,
+            3 if self.make.endswith("203") else 2,
             5,
             84,
             0.34 * self.scale,
@@ -400,6 +447,30 @@ class Horn(Workshop):
             ],
             "felt",
         )
+        if self.make.endswith("203"):
+            washer = self.parts[-1]
+            centers = washer.rings.mean(axis=1)
+            washer.rings = (
+                centers[:, None]
+                + 0.061 * r * axis
+                + 1.11 * (washer.rings - centers[:, None])
+            )
+            self.turned(
+                f"Valve {number} stem guide",
+                top,
+                axis,
+                np.array(
+                    [
+                        (0.09, 0.295),
+                        (0.163, 0.300),
+                        (0.166, 0.326),
+                        (0.156, 0.344),
+                        (0.087, 0.344),
+                    ]
+                )
+                * r,
+                "plate",
+            )
         height = np.dot(touch - top, axis)
         br = button_radius * self.scale
         button_depth = 0.53 * br
@@ -447,6 +518,14 @@ class Horn(Workshop):
                 ],
                 "pearl",
             )
+        if self.make.endswith("203"):
+            for part in self.parts:
+                if part.name in (
+                    f"Valve {number} button",
+                    f"Valve {number} top cap",
+                    f"Valve {number} bottom cap",
+                ):
+                    part.material = "plate"
         return casing
 
     @staticmethod
@@ -486,6 +565,19 @@ class Horn(Workshop):
             (-3, r * 0.72),
         ]
         tail_radius = r * 0.90
+        if self.make.endswith("203"):
+            # The receiver overlaps the outside of the straight leadpipe.
+            # Its bored shoulder meets the cut end, clearing the pipe's lumen.
+            pipe, radii, _ = self.paths["Leadpipe and main tuning slide"]
+            shoulder = (pipe[0] - a) @ axis
+            wall = radii[0] - 0.12
+            socket = [
+                (rec, 0.354 * rim_r),
+                (rec - 0.24 * span, 0.310 * rim_r),
+                (shoulder + 0.25, radii[0] - 0.96),
+                (shoulder, wall),
+                (-3, radii[np.argmin(abs((pipe - a) @ axis + 3))] - 0.12),
+            ]
         if self.make.endswith("204MS"):
             # The shank enters from one end and the leadpipe from the other.
             # Behind their joint the sleeve has to clear the entire air passage.
@@ -613,6 +705,65 @@ class Horn(Workshop):
                     (-0.25, 0.329),
                 ]
             )
+        if self.make.endswith("203"):
+            # The shank tapers into a bead and a short neck. The bowl swells
+            # quickly, then runs nearly parallel to the axis before the rim.
+            outer = np.array(
+                [
+                    (-0.24, 0.311),
+                    (0, 0.350),
+                    (0.055, 0.412),
+                    (0.14, 0.390),
+                    (0.193, 0.372),
+                    (0.210, 0.365),
+                    (0.225, 0.379),
+                    (0.254, 0.411),
+                    (0.278, 0.426),
+                    (0.298, 0.423),
+                    (0.318, 0.399),
+                    (0.345, 0.351),
+                    (0.357, 0.326),
+                    (0.371, 0.326),
+                    (0.382, 0.312),
+                    (0.395, 0.337),
+                    (0.418, 0.399),
+                    (0.45, 0.480),
+                    (0.495, 0.590),
+                    (0.535, 0.650),
+                    (0.588, 0.678),
+                    (0.643, 0.692),
+                    (0.686, 0.699),
+                    (0.740, 0.704),
+                    (0.768, 0.710),
+                    (0.778, 0.804),
+                    (0.794, 0.915),
+                    (0.815, 0.978),
+                    (0.842, 1.005),
+                    (0.924, 1.015),
+                    (0.955, 1.005),
+                    (0.980, 0.963),
+                    (1, 0.845),
+                ]
+            )
+            inside = np.array(
+                [
+                    (0.993, 0.775),
+                    (0.973, 0.715),
+                    (0.933, 0.685),
+                    (0.86, 0.631),
+                    (0.76, 0.535),
+                    (0.65, 0.402),
+                    (0.54, 0.277),
+                    (0.46, 0.183),
+                    (0.415, 0.133),
+                    (0.38, 0.120),
+                    (0.31, 0.120),
+                    (0.16, 0.141),
+                    (-0.08, 0.195),
+                    (-0.24, 0.242),
+                    (-0.24, 0.311),
+                ]
+            )
         q = np.vstack((outer, inside))
         self.turned(
             "Mouthpiece bowl and backbore",
@@ -624,7 +775,7 @@ class Horn(Workshop):
         )
         cup = self.parts[-1].name
         depth = (1 - inside[:, 0]) * span
-        if self.make.endswith("204MS"):
+        if self.make.endswith(("203", "204MS")):
             # The silver cup reflects light onto the approach to the throat.
             # Inside the throat the smaller aperture governs the falloff.
             throat = np.argmin(inside[:, 1])
@@ -676,11 +827,13 @@ class Horn(Workshop):
             rows = rows[:, ::-1]
         self.surface(name, rows, "brass")
 
-    def drain(self, name, tube, seat, pin, tail, size):
+    def drain(self, name, tube, seat, pin, tail, size, *, cup_arm=(), tip_width=0.4):
         path, r, outer = self.paths[tube]
         i = np.argmin(np.linalg.norm(self.project(path) - seat[:2], axis=1))
         inner = next(p for p in self.parts if p.name == tube + " bore")
-        before = (self.point(seat) + self.point(pin)) / 2
+        before = [self.point(p) for p in cup_arm] or [
+            (self.point(seat) + self.point(pin)) / 2
+        ]
         mounted_water_key(
             self,
             name,
@@ -688,11 +841,12 @@ class Horn(Workshop):
             inner,
             self.point(seat),
             self.point(pin),
-            [before],
+            before,
             [self.point(p) for p in tail],
             size,
             r[i],
             13,
+            tip_width=tip_width,
         )
         self.targets.setdefault("drain", self.point(pin))
 
@@ -741,6 +895,9 @@ class Horn(Workshop):
                 (b, air, -r * 0.16, port),
             ]
             diameter = port * 0.81
+            if self.make.endswith("203"):
+                passage = [(a, air, 0, port), (middle, air, 0, port), (b, air, 0, port)]
+                diameter = 11.6
             self.pipe(
                 f"Passage between valves {i} and {i + 1}",
                 passage,
@@ -761,7 +918,7 @@ class Horn(Workshop):
             capped=True,
         )
 
-    def lyre(self, tube, uv, offset, rad, screw_angle=0):
+    def lyre(self, tube, uv, offset, rad, screw_angle=0, *, flush=False):
         """Rounded rectangular holder, square aperture and transverse thumbscrew."""
         p, _r, _ = self.locate(tube, uv)
         center = p + np.asarray(offset) * self.scale
@@ -772,10 +929,15 @@ class Horn(Workshop):
         u = -screw_axis
         v = np.cross(axis, u)
         t = np.linspace(0, 2 * np.pi, 80, endpoint=False)
-        square = (
-            np.sign(np.cos(t))[:, None] * abs(np.cos(t))[:, None] ** 0.38 * u
-            + np.sign(np.sin(t))[:, None] * abs(np.sin(t))[:, None] ** 0.38 * v
-        )
+        cs, sn = np.cos(t), np.sin(t)
+        if flush:
+            # Even radial spacing along the flats keeps the coped edge smooth
+            # where the casting meets the front of the tube.
+            norm = (abs(cs) ** (2 / 0.38) + abs(sn) ** (2 / 0.38)) ** (0.38 / 2)
+            cs, sn = cs / norm, sn / norm
+        else:
+            cs, sn = np.sign(cs) * abs(cs) ** 0.38, np.sign(sn) * abs(sn) ** 0.38
+        square = cs[:, None] * u + sn[:, None] * v
         half = 1.72 * radius
         profile = [
             (-half, 0.49),
@@ -804,39 +966,55 @@ class Horn(Workshop):
                     section
                     + np.maximum(section @ u, 0)[:, None] * (-0.31 + 0.83 * arc) * u
                 )
+            elif flush:
+                # Leave material for the saddle behind the square passage.
+                section = section + 0.28 * radius * screw_axis
             socket.append(center + h * axis + section)
-        # A square lyre stem must pass through the holder above the slide.
-        # Seat the back of the casting just clear of the actual curved tube.
-        from joints import receiver_wall
-
         socket = np.asarray(socket)
         wall = receiver_wall(self.paths[tube][2], p)
-        samples = np.concatenate(
-            [socket[:-1] * (1 - t) + socket[1:] * t for t in np.linspace(0, 1, 13)]
-        )
-        lift = Z
-        low, high = 0, 3 * radius
-        for _ in range(24):
-            step = (low + high) / 2
-            if wall(samples + step * lift)[0].min() < 1:
-                low = step
-            else:
-                high = step
-        center = center + high * lift
-        self.surface("Lyre socket", socket + high * lift, "brass")
-        shoe = unit(center - p)
-        length = np.linalg.norm(center - p)
-        self.turned(
-            "Lyre socket foot",
-            center,
-            -shoe,
-            [
-                (radius * 0.86, radius * 0.59),
-                (radius + 0.35 * (length - radius), radius * 0.73),
-                (length, radius * 0.80),
-            ],
-        )
-        self.ports.append(("Lyre socket foot", None, tube))
+        if flush:
+            # Cope the back of the casting directly onto the round tube.
+            # Trim each section radially from the axis of the clear passage.
+            origins = np.array(
+                [center + h * axis + 0.28 * radius * screw_axis for h, _ in profile]
+            )[:, None]
+            low, high = np.zeros(socket.shape[:2]), np.ones(socket.shape[:2])
+            for _ in range(24):
+                mid = (low + high) / 2
+                gap, _ = wall(origins + mid[..., None] * (socket - origins))
+                low = np.where(gap > -0.6, mid, low)
+                high = np.where(gap > -0.6, high, mid)
+            self.surface(
+                "Lyre socket", origins + high[..., None] * (socket - origins), "brass"
+            )
+        else:
+            # Seat the raised socket clear of the wall and bridge the gap
+            # with a separate solder foot.
+            samples = np.concatenate(
+                [socket[:-1] * (1 - t) + socket[1:] * t for t in np.linspace(0, 1, 13)]
+            )
+            low, high = 0, 3 * radius
+            for _ in range(24):
+                step = (low + high) / 2
+                if wall(samples + step * Z)[0].min() < 1:
+                    low = step
+                else:
+                    high = step
+            center = center + high * Z
+            self.surface("Lyre socket", socket + high * Z, "brass")
+            shoe = unit(center - p)
+            length = np.linalg.norm(center - p)
+            self.turned(
+                "Lyre socket foot",
+                center,
+                -shoe,
+                [
+                    (radius * 0.86, radius * 0.59),
+                    (radius + 0.35 * (length - radius), radius * 0.73),
+                    (length, radius * 0.80),
+                ],
+            )
+            self.ports.append(("Lyre socket foot", None, tube))
         head = 0.93
         shoulder = 1.12
         self.turned(
@@ -852,7 +1030,7 @@ class Horn(Workshop):
                 ((shoulder + 0.50) * radius, (head - 0.07) * radius),
                 ((shoulder + 0.53) * radius, 0),
             ],
-            "nickel" if self.make.endswith("204MS") else "brass",
+            "nickel" if self.make.endswith(("203", "204MS")) else "brass",
         )
         self.knurl(self.parts[-1], 3, 5, 40, 0.24)
 
