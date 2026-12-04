@@ -29,6 +29,36 @@ if (model.id === "cornet") {
   document.querySelector<HTMLElement>("#braces-view")!.hidden = false;
   document.querySelector<HTMLElement>("#stop-view")!.hidden = false;
 }
+const hornViews = {
+  mellophone: { valve: "-.024m -.045m 0m", drain: ".027m -.109m .035m", bow: ".097m -.089m 0m", detail: "Folded third slide" },
+};
+const horn = Object.hasOwn(hornViews, model.id) ? hornViews[model.id as keyof typeof hornViews] : undefined;
+if (horn) {
+  trumpet.alt = model.make + " " + model.name + ". " + model.description;
+  for (const [id, target, label, orbit, zoom] of [
+    ["valve-view", horn.valve, "Valve block", "-22deg 83deg", ".38"],
+    ["drain-view", horn.drain, "Main water key", "18deg 102deg", ".25"],
+    ["braces-view", horn.bow, horn.detail, "38deg 98deg", ".39"],
+  ]) {
+    const button = document.getElementById(id) as HTMLButtonElement;
+    Object.assign(button.dataset, { target, orbit, zoom });
+    button.textContent = label;
+    button.hidden = false;
+  }
+  if (model.id === "mellophone") {
+    document.querySelector<HTMLElement>("#receiver-brace-view")!.hidden = false;
+    document.querySelector<HTMLElement>("#underside-view")!.hidden = false;
+    document.querySelector<HTMLElement>("#second-slide-view")!.hidden = false;
+    const branch = document.querySelector<HTMLButtonElement>("#first-key-view")!;
+    Object.assign(branch.dataset, { target: ".047m -.122m -.025m", orbit: "150deg 104deg", zoom: ".26" });
+    branch.textContent = "Branch water key";
+    branch.hidden = false;
+    const third = document.querySelector<HTMLButtonElement>("#third-key-view")!;
+    Object.assign(third.dataset, { target: ".121m -.116m 0m", orbit: "30deg 102deg", zoom: ".26" });
+    third.hidden = false;
+  }
+  document.querySelector("#lift-label")!.textContent = "Lift corks";
+}
 const download = document.querySelector<HTMLAnchorElement>(".failure a")!;
 download.href = asset;
 download.textContent = "Download the " + model.name + " model";
@@ -72,12 +102,11 @@ paint();
 let viewpoint = document.querySelector<HTMLButtonElement>("[data-orbit]")!;
 
 function frame() {
-  // A trumpet fills a much wider rectangle than its bounding sphere.
-  // Leave room for the mouthpiece and bell on both phone and landscape screens.
+  // Allow horizontal clearance in the narrow embedded viewer.
   const aspect = trumpet.clientWidth / Math.max(1, trumpet.clientHeight);
-  const fit = Math.max(.39, Math.min(1.03, 1.07 / aspect));
+  const fit = Math.max(model.id === "mellophone" ? .70 : .39, Math.min(1.03, 1.07 / aspect));
   const radius = Number(viewpoint.dataset.zoom ?? (viewpoint.dataset.target ? .51 : 1)) * fit * 100;
-  trumpet.cameraTarget = viewpoint.dataset.target ?? "auto auto auto";
+  trumpet.cameraTarget = viewpoint.dataset.target ?? (model.id === "mellophone" ? "auto -.027m auto" : "auto auto auto");
   trumpet.cameraOrbit = viewpoint.dataset.orbit + " " + radius + "%";
 }
 

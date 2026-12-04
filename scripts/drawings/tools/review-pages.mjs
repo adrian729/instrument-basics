@@ -113,7 +113,11 @@ function drawing(d) {
       <iframe class="model-view" title="Rotatable ${text(d.model)}"></iframe>
       <p class="credit"><a href="${d.model3D}">Open large view</a> · <a href="./assets/${d.id}.glb" download>Download 3D model (GLB)</a></p>
     </section>
-    ` : ""}${comparison(d, "Whole instrument", [-m,-m,d.w+2*m,d.h+2*m], "", d.baseline, true)}
+    ` : ""}${(d.modelComparisons ?? []).map(panel => `<section class="region" id="${text(panel.id)}">
+      <h2>${text(panel.title)}</h2>
+      <a href="${asset(d, panel.image)}"><img class="model-comparison" loading="lazy" src="${asset(d, panel.image)}" alt="${text(panel.alt)}"></a>
+    </section>
+    `).join("")}${comparison(d, "Whole instrument", [-m,-m,d.w+2*m,d.h+2*m], "", d.baseline, true)}
     ${d.details.map(detail => comparison(d, ...detail)).join("\n    ")}
     ${d.group === "Saxophones" ? rear(d) : ""}
     <footer><p>Front photograph by ${d.id === "baritone-sax" ? "Amati Kraslice" : "Yamaha Corporation"}. Photograph and adapted drawings under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>

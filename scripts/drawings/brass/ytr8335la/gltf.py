@@ -88,9 +88,19 @@ def surface_mesh(part):
     return part, v, f, normals
 
 
-def export_model(studio, parts, filename, model, finishes=FINISH):
+def export_model(
+    studio, parts, filename, model, finishes=FINISH, joint_light=None, *, occluded=()
+):
     scene = trimesh.Scene()
     surfaces = []
+    if occluded:
+        from PIL import Image
+
+        # A linear ramp lets a material read the fraction of light reaching
+        # each ring of a bore through glTF's ambient occlusion channel.
+        ramp = Image.fromarray(np.tile(np.arange(256, dtype=np.uint8), (2, 1))).convert(
+            "RGB"
+        )
     for name, part in parts.items():
         surface = surface_mesh(studio[name])
         surfaces.append(surface)
@@ -131,6 +141,15 @@ def export_model(studio, parts, filename, model, finishes=FINISH):
                 inner, 0.012 + 0.988 * np.exp(-((distance / 23.5) ** 1.6)), 1.0
             )
             value = np.repeat(light, rings.shape[1])
+        if joint_light is not None and name in joint_light:
+            contact = joint_light[name]
+            value = contact if value is None else value * contact
+        if name in occluded:
+            mesh.visual.uv = np.column_stack(
+                ((0.5 + 255 * value) / 256, np.full(len(v), 0.5))
+            )
+            mesh.visual.material.occlusionTexture = ramp
+            value = None
         if value is not None:
             mesh.visual.vertex_attributes["color"] = np.column_stack(
                 (
