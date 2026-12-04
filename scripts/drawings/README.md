@@ -137,7 +137,7 @@ The flute and the clarinets stand in their photos and lie down in their drawings
 
 The profiles in `brass/reflections/` trace three broad tonal regions within each model’s bell outline. Foreground pipes, braces and ferrules were masked before tracing the polished surface. Each profile is painted with its own bell, before its nearer fittings. The numbered valve labels point to the finger buttons.
 
-The F mellophone and E♭ tenor horn use the same fitted meshes for the rotatable model and the fingering drawing. Their measured paths and depth stations live in `brass/horns/`. The scale comes from the rolled bell diameter. Hidden tubing runs are reconstructed from the reverse and oblique photographs linked on each comparison page. [Yamaha brass specifications](https://asia-latinamerica-mea.yamaha.com/files/download/brochure/2/2221592/2023Wind_EU_DB_R7_1.pdf)
+The F mellophone, E♭ tenor horn and B♭ baritone horn use the same fitted meshes for the rotatable model and the fingering drawing. Their measured paths and depth stations live in `brass/horns/`. The scale comes from the rolled bell diameter. Hidden tubing runs are reconstructed from the reverse and oblique photographs linked on each comparison page. [Yamaha brass specifications](https://asia-latinamerica-mea.yamaha.com/files/download/brochure/2/2221592/2023Wind_EU_DB_R7_1.pdf)
 
 For these instruments, run `uv run scripts/drawings/brass/horns/build.py <drawing>` with Potrace installed, then `node scripts/drawings/build.mjs <drawing>`. To refresh the scrollable comparisons, run `node scripts/drawings/tools/review.mjs <drawing>` with Vite running on port 5174, followed by `node scripts/drawings/tools/review-pages.mjs`.
 

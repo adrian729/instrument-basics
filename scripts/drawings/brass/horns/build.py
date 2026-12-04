@@ -43,6 +43,7 @@ def plate(w, parts, slug):
     # stamp. This carries the long studio reflection straight through it.
     clean = {
         "tenor-horn": (306, 39, 197, 242),
+        "baritone-horn": (510, 73, 313, 390),
     }
     if slug in clean:
         center, half, high, low = clean[slug]
@@ -86,6 +87,13 @@ def plate(w, parts, slug):
                     * np.clip((488 - v) / 57, 0, 1)
                 )
                 frac = 0.74 * (1 - cover)
+            if slug == "baritone-horn":
+                # In the photograph the softbox highlight narrows into the
+                # dark vertical reflection. Keep it continuous in the ink plate.
+                width = np.clip(103 - 0.62 * v, 13, 105)
+                face = np.exp(-(((u - 510) / width) ** 4))
+                face *= np.clip((v - 9) / 18, 0, 1) * np.clip((138 - v) / 30, 0, 1)
+                broad = broad * (1 - 0.78 * face) + 0.15 * face
         elif p.name.endswith("casing"):
             frac = 0
         if p.name == "Mouthpiece bowl and backbore":
@@ -104,7 +112,7 @@ def plate(w, parts, slug):
 
     def shoulders(p):
         if p.name.endswith("top cap"):
-            return [2, 3, 5, 8] if slug == "tenor-horn" else [2, 5]
+            return [2, 3, 5, 8] if slug in ("tenor-horn", "baritone-horn") else [2, 5]
         if p.name.endswith("bottom cap"):
             return [4, 5]
         if p.name.endswith("button"):
@@ -112,10 +120,14 @@ def plate(w, parts, slug):
         if p.name == "Mouthpiece bowl and backbore":
             if slug == "tenor-horn":
                 return [5, 9, 12, 14, 24, 27, 29]
+            if slug == "baritone-horn":
+                return [3, 6, 9, 12, 15, 22, 24, 27]
             return [4, 6, 15, 17] if w.make.endswith("204MS") else [2, 4, 7, 14, 16, 19]
         if p.name.startswith("Second slide socket "):
             return [-5]
         if p.name == "Tapered leadpipe receiver":
+            if slug == "baritone-horn":
+                return [3, 5, 8, 10, 14]
             return [2, 4, 6, 9]
         if p.name == "Lyre socket":
             return [-10, -5] if w.make.endswith("204MS") else [1, 11, 13]
@@ -127,7 +139,7 @@ def plate(w, parts, slug):
     grooves = np.zeros(dims, np.uint8)
     for k, (part, *_) in enumerate(surfaces, 1):
         if part.name.endswith("top cap"):
-            rows = [3, 4] if slug == "tenor-horn" else [2, 4]
+            rows = [3, 4] if slug in ("tenor-horn", "baritone-horn") else [2, 4]
         elif part.name.endswith(("button", "bottom cap")):
             rows = [4, 5]
         elif part.name == "Lyre clamping screw":
@@ -151,7 +163,7 @@ def plate(w, parts, slug):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "drawing", choices=["mellophone", "tenor-horn"]
+        "drawing", choices=["mellophone", "tenor-horn", "baritone-horn"]
     )
     parser.add_argument(
         "output", choices=["model", "drawing", "both"], default="both", nargs="?"

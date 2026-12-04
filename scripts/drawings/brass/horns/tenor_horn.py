@@ -5,7 +5,14 @@ from itertools import pairwise
 
 import numpy as np
 from scipy.interpolate import BSpline, PchipInterpolator
-from workshop import Horn, X, ellipse, receiver_wall, unit
+from workshop import (
+    Horn,
+    X,
+    ellipse,
+    receiver_wall,
+    unit,
+    water_key_blade,
+)
 
 
 def slide_bow(cx, cy, rx, ry, start, end, left_depth, right_depth, radius):
@@ -282,20 +289,6 @@ def soldered_stay(w, name, first, second, shaft_radius, feet):
     ):
         rings = rings[:, ::-1]
     w.surface(name, rings, "brass")
-
-
-def water_key_blade(w, name, outline):
-    # The lever is a single casting. The lower edge carries smoothly past
-    # the pivot while the upper face bears against the spring.
-    lever = next(p for p in w.parts if p.name == name + " water lever")
-    edge = PchipInterpolator(*np.array(outline).T, extrapolate=False)
-    for ring in lever.rings:
-        screen = w.project(ring)
-        lower = edge(screen[:, 0].mean())
-        y = screen[:, 1]
-        if np.isfinite(lower) and lower > y.max() and np.ptp(y) > 0.1:
-            depth_scale = (1 - ring[:, 2] / (w.scale * w.focal)) * w.scale
-            ring[:, 1] -= (lower - y.max()) * (y - y.min()) / np.ptp(y) * depth_scale
 
 
 def instrument():

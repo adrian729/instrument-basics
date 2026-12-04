@@ -32,6 +32,7 @@ if (model.id === "cornet") {
 const hornViews = {
   mellophone: { valve: "-.024m -.045m 0m", drain: ".027m -.109m .035m", bow: ".097m -.089m 0m", detail: "Folded third slide" },
   "tenor-horn": { valve: "-.064m -.011m 0m", drain: "-.027m -.114m .019m", bow: "-.093m -.185m -.031m", detail: "Branch water key" },
+  "baritone-horn": { valve: "-.073m .044m 0m", drain: "-.112m -.233m .011m", bow: "-.062m -.177m -.025m", detail: "Inner bows" },
 };
 const horn = Object.hasOwn(hornViews, model.id) ? hornViews[model.id as keyof typeof hornViews] : undefined;
 const upright = !!horn && model.id !== "mellophone";
@@ -69,6 +70,14 @@ if (horn) {
     Object.assign(brace.dataset, { target: ".054m .042m -.017m", orbit: "54deg 135deg", zoom: ".12" });
     brace.hidden = false;
   }
+  if (model.id === "baritone-horn") {
+    const brace = document.querySelector<HTMLButtonElement>("#receiver-brace-view")!;
+    Object.assign(brace.dataset, { target: ".058m .105m -.009m", orbit: "156deg 84deg", zoom: ".15" });
+    brace.hidden = false;
+    const slide = document.querySelector<HTMLButtonElement>("#second-slide-view")!;
+    Object.assign(slide.dataset, { target: "-.082m .015m .027m", orbit: "17deg 82deg", zoom: ".22" });
+    slide.hidden = false;
+  }
   if (upright) {
     for (const [orbit, name] of [["0deg 74deg", "Front"], ["180deg 83deg", "Back"]]) {
       const button = document.querySelector<HTMLButtonElement>(`[data-orbit="${orbit}"]`)!;
@@ -76,7 +85,7 @@ if (horn) {
       button.dataset.orbit = orbit.split(" ")[0] + " 90deg";
     }
   }
-  document.querySelector("#lift-label")!.textContent = "Lift corks";
+  document.querySelector("#lift-label")!.textContent = model.id === "baritone-horn" ? "Lift cork" : "Lift corks";
 }
 const download = document.querySelector<HTMLAnchorElement>(".failure a")!;
 download.href = asset;

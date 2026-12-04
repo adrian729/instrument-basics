@@ -81,6 +81,7 @@ test("model backgrounds follow the guide theme and remember a custom color acros
 for (const [id, make, detail] of [
   ["mellophone", "YMP-204MS", "Folded third slide"],
   ["tenor-horn", "YAH-203", "Branch water key"],
+  ["baritone-horn", "YBH-301", "Inner bows"],
 ]) {
   test(`the ${id} guide and drawing comparison open the same model`, async ({ page }) => {
     await page.goto(`/?instrument=${id}&view=instrument#model`);
@@ -100,6 +101,12 @@ for (const [id, make, detail] of [
       await expect.poll(() => viewer.evaluate(e => (e as ModelViewerElement).cameraOrbit)).toContain("165deg");
       await frame.getByRole("button", { name: "Second-valve slide", exact: true }).click();
       await expect(viewer).toHaveJSProperty("cameraTarget", "-.039m -.081m .031m");
+    }
+    if (id === "baritone-horn") {
+      await frame.getByRole("button", { name: "Receiver brace", exact: true }).click();
+      await expect(viewer).toHaveJSProperty("cameraTarget", ".058m .105m -.009m");
+      await frame.getByRole("button", { name: "Second-valve slide", exact: true }).click();
+      await expect(viewer).toHaveJSProperty("cameraTarget", "-.082m .015m .027m");
     }
     await frame.getByRole("checkbox", { name: /Lift cork/ }).check();
     await expect.poll(() => viewer.evaluate(e => (e as ModelViewerElement).currentTime)).toBeCloseTo(.6, 2);
