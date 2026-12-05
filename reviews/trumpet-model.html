@@ -6,25 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="../favicon.svg">
   <title>Yamaha YTR-8335LA · B♭ trumpet in 3D</title>
-  <style>
-    :root { color-scheme: light dark; --surface: light-dark(#f5f4ed, #242825); --ink: light-dark(#23332a, #e1e6df); --accent: light-dark(#205a41, #b2d8be); --border: light-dark(#bdc5b7, #525d54); }
-    :root[data-theme="dark"] { color-scheme: dark; }
-    :root[data-theme="light"] { color-scheme: light; }
-    * { box-sizing: border-box; }
-    body { margin: 0; color: var(--ink); background: var(--surface); font: 1rem/1.45 system-ui, sans-serif; }
-    main { min-height: 100svh; display: flex; flex-direction: column; }
-    model-viewer { flex: 1; width: 100%; min-height: 14rem; background-color: var(--backdrop, var(--surface)); --poster-color: var(--backdrop, var(--surface)); --progress-bar-color: #48684c; }
-    .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .7rem 1rem; border-top: 1px solid var(--border); }
-    button, select { font: inherit; font-size: .85rem; background: light-dark(#fafaf7, #303932); color: var(--accent); border: 1px solid var(--border); border-radius: .2rem; padding: .4rem .7rem; cursor: pointer; }
-    button:hover, button:focus-visible, select:focus-visible { background: light-dark(#e4ecdf, #39473d); }
-    input[type=color] { width: 2rem; height: 1.65rem; padding: 1px; vertical-align: middle; cursor: pointer; }
-    [hidden] { display: none; }
-    label { cursor: pointer; font-size: .85rem; white-space: nowrap; }
-    input { accent-color: #205a41; }
-    .hint { margin: 0 0 0 auto; font-size: .8rem; color: light-dark(#505951, #afb9af); }
-    .failure { margin: 1rem; }
-    @media (max-width: 44rem) { .controls { padding: .45rem; } .hint { flex-basis: 100%; } }
-  </style>
+  <link rel="stylesheet" href="./model-viewer.css">
 </head>
 <body>
   <main aria-label="Rotatable B-flat trumpet">

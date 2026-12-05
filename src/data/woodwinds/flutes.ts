@@ -11,6 +11,11 @@ const WFG = "https://www.wfg.woodwind.org/flute/";
 const pages = (prefix: string, names: string[]) => names.map((n, i) => `<a href="${WFG}${prefix}_${i + 1}.html">${n}</a>`).join(", ");
 const PINKY = (lifted: string) => `<b>The right pinky stays down</b> on the E♭ key for most notes. The diagrams show the few where it's ${lifted}.`;
 
+export const concertFluteModel = {
+  name: "concert flute", make: "Yamaha YFL-482H", url: "./reviews/flute-model.html",
+  description: "Press the finger touches or choose a fingering from the chart. Rotate the flute to follow its hinges, contacts and pads.",
+};
+
 export const FLUTES: Group = {
   id: "flutes",
   name: "Flutes",
@@ -24,7 +29,7 @@ export const FLUTES: Group = {
     define({
       id: "flute", group: "flutes", name: "flute", kind: "Flute", title: "The concert flute, in C", clef: "treble", transposition: { steps: 0, semitones: 0 }, options: { foot: true, drawing: "flute" },
       facts: [
-        "<b>The foot joint</b> gives the lowest notes: the right pinky presses the plate for low C♯ and the adjacent roller for low C. Most flutes have this C foot; a B foot adds a key for low B, and often the gizmo key, which helps top C.",
+        "<b>The foot joint</b> gives the lowest notes. Press the plate for low C♯ or the adjacent roller for low C. On this B foot, lay the right pinky across both rollers for low B. The small gizmo closes the B pad alone for high C.",
         "<b>It sounds as written.</b> The concert flute is in C: the note on the page is the note you hear.",
         PINKY("lifted or moved, as for low D, middle D, the foot joint's notes and the top notes from high B♭ up"),
       ],

@@ -79,7 +79,7 @@ export const FLUTE_NOTATION: Notation<FluteFingering> = {
     "<b>Filled is pressed, outlined is up.</b> The numbers are your fingers: 1 the index, 2 the middle, 3 the ring finger.",
     `Above the body, the left pinky's <b>G♯</b>. Below it, the keys on your side of the instrument: the left thumb keys, the right hand's side lever and trill keys, and the right pinky's <b>E♭</b>${options.foot ? ", with the foot joint's plate for low <b>C♯</b> and the adjacent roller for low <b>C</b>" : ""}.`,
     "The back view shows where your left thumb goes. Hold the head joint up to match it. Use the longer <b>B</b> touch for most notes. When a fingering calls for thumb <b>B♭</b>, move to the rounded touch just above it.",
-    ...(options.foot ? ["The foot joint's <b>B</b> key and <b>giz</b>mo are a B foot's: on a C foot, use the fingerings without them."] : []),
+    ...(options.foot ? ["On a B foot, the <b>C</b> and <b>B</b> symbols together mean one pinky spanning both rollers. The separate <b>giz</b>mo closes only the B pad. On a C foot, choose a fingering without B or giz."] : []),
     "The dashed <b>D</b> and <b>D♯</b> are the trill keys' touches, between your right-hand fingers, pressed with whichever finger is free. The <b>side</b> B♭ lever, by right 1, is pressed with the side of that finger. Only a few notes use these.",
     `Open-hole and closed-hole ${name}s are fingered alike.`,
   ],

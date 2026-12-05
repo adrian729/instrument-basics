@@ -17,9 +17,9 @@ export const FLUTE: Register<FluteFingering>[] = [
     id: "low", name: "First octave", nav: "1st octave",
     about: "The low register, with a slow, relaxed air stream. The right pinky's foot-joint keys give the lowest notes: low C♯ and C on every flute, low B with a B foot.",
     notes: rows(parseFlute, [
-      ["B3", ["B 123 | 123 lowB", "Only with a B foot. The right pinky on the low B key.", FLUTE_ONLY]],
+      ["B3", ["B 123 | 123 lowC lowB", "On a B foot, press both rollers together with the right pinky.", FLUTE_ONLY]],
       ["C4", ["B 123 | 123 lowC", "The lowest note on a C foot. The right pinky on the low C roller."]],
-      ["C#4", ["B 123 | 123 lowC#", "The right pinky on the low C♯ roller."]],
+      ["C#4", ["B 123 | 123 lowC#", "The right pinky on the low C♯ paddle."]],
       ["D4", ["B 123 | 123", "Right pinky off: the E♭ key stays shut."]],
       ["D#4", "B 123 | 123 Eb"],
       ["E4", "B 123 | 12- Eb"],
@@ -65,8 +65,8 @@ export const FLUTE: Register<FluteFingering>[] = [
       ["G#6", "- -23 G# | --- Eb", ["- -23 G# | -23 Eb", "Flatter: good for ff. The piccolo's standard fingering."]],
       ["A6", "B -2- | 1-- Eb", ["B -2- | 1-3 lowC#", "For slurs to F or F♯."]],
       ["A#6", ["B --- | 1-- trD", "Left hand off but the thumb; right 1 and the D trill key."], ["B --- | 1-- trD#", "The D♯ trill key instead. Sharp."], ["B 1-- | 1-- trD", "For slurs with F or A."]],
-      ["B6", ["B 1-3 | --- trD#", "The D♯ trill key, right pinky off."], ["Bb 1-3 | --- trD# lowB", "Clearer, less shrill and more in tune. Needs a B foot.", FLUTE_ONLY], ["B 1-3 | --3 trD#", "Flat."]],
-      ["C7", ["- 123 G# | 1--", "The top of the usual range. Right pinky off."], ["- 123 G# | 1-- giz", "On a B foot: the gizmo key, for a clearer, surer C.", FLUTE_ONLY], ["- 123 G# | 1-3", "Better balanced in the hands, on a C foot."], ["B 123 G# | 1--", "More in tune, but stuffy."]],
+      ["B6", ["B 1-3 | --- trD#", "The D♯ trill key, right pinky off."], ["Bb 1-3 | --- trD# lowC lowB", "Use both rollers. Clearer, less shrill and more in tune. Needs a B foot.", FLUTE_ONLY], ["B 1-3 | --3 trD#", "Flat."]],
+      ["C7", ["- 123 G# | 1-- giz", "On the B foot, press the raised gizmo with the right pinky.", FLUTE_ONLY], ["- 123 G# | 1--", "Lift the right pinky. Standard on a C foot."], ["- 123 G# | 1-3 giz", "Keep the gizmo down and add right 3 for balance.", FLUTE_ONLY], ["- 123 G# | 1-3", "Better balanced in the hands, on a C foot.", ["alto-flute"]], ["B 123 G# | 1--", "More in tune, but stuffy."]],
     ]),
   },
   {
@@ -74,10 +74,10 @@ export const FLUTE: Register<FluteFingering>[] = [
     about: "The fourth octave: in contemporary music and a few solos, hardly ever in orchestral parts. Very fast air, and loud. Every flute answers these differently: try each fingering.",
     notes: rows(parseFlute, [
       ["C#7", ["- -2- G# | 1--", "", FLUTE_ONLY], ["- -23 G# | 1--", "Flat.", FLUTE_ONLY], ["- -2- | 1-- giz", "On a B foot, with the gizmo key: try it if the first is hard to make speak.", FLUTE_ONLY]],
-      ["D7", ["B --3 | 12- lowC", "The right pinky on the low C roller.", FLUTE_ONLY], ["B --3 | 12- Eb", "The E♭ key instead of low C: the top notes differ from flute to flute, so try both.", FLUTE_ONLY], ["Bb --- | --3 lowB", "Speaks well. Needs a B foot.", FLUTE_ONLY], ["Bb --- | --3", "Easy to finger, but harder to make speak than with a foot key down.", FLUTE_ONLY]],
+      ["D7", ["B --3 | 12- lowC", "The right pinky on the low C roller.", FLUTE_ONLY], ["B --3 | 12- Eb", "The E♭ key instead of low C: the top notes differ from flute to flute, so try both.", FLUTE_ONLY], ["Bb --- | --3 lowC lowB", "Use both rollers. Speaks well. Needs a B foot.", FLUTE_ONLY], ["Bb --- | --3", "Easy to finger, but harder to make speak than with a foot key down.", FLUTE_ONLY]],
       ["D#7", ["B --3 G# | -2- trD", "Right 2 and the D trill key.", FLUTE_ONLY], ["B --3 | -2-", "Flat, with fewer keys.", FLUTE_ONLY]],
       ["E7", ["- 12- | -2- trD#", "Sharp. On an open-hole flute, cover most of left 3's hole to bring it down.", FLUTE_ONLY], ["- 12- | --3 Eb lowC# trD#", "Sharp, but speaks very easily.", FLUTE_ONLY]],
-      ["F7", ["- -2- | -2- trD#", "Left 2, right 2 and the D♯ trill key.", FLUTE_ONLY], ["B 1-3 | 1-3 Eb lowB", "Sharp. Needs a B foot.", FLUTE_ONLY]],
+      ["F7", ["- -2- | -2- trD#", "Left 2, right 2 and the D♯ trill key.", FLUTE_ONLY], ["B 1-3 | 1-3 Eb lowC lowB", "E♭ and both rollers. Sharp. Needs a B foot.", FLUTE_ONLY]],
     ]),
   },
 ];

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="./model-viewer.css">
+  <link rel="stylesheet" href="./flute-model.css">
+  <title>Yamaha YFL-482H · Concert flute in 3D</title>
+</head>
+<body>
+  <main aria-label="Rotatable concert flute">
+    <model-viewer alt="Silver Yamaha YFL-482H transverse flute, with five open finger rings, inline G keys and a B footjoint."
+      src="./instruments/assets/flute.glb" camera-controls disable-tap touch-action="pan-y" interaction-prompt="none"
+      camera-orbit="-10deg 76deg 100%" min-camera-orbit="auto 0deg 1%" max-camera-orbit="auto 180deg 170%"
+      field-of-view="17deg" shadow-intensity=".12" exposure=".73" environment-image="./instruments/assets/brass-studio.hdr"></model-viewer>
+    <div class="controls" role="group" aria-label="Flute model controls">
+      <button type="button" data-orbit="-10deg 76deg">Three-quarter</button>
+      <button type="button" data-orbit="0deg 90deg">Front</button>
+      <button type="button" data-orbit="172deg 114deg">Back</button>
+      <button type="button" data-orbit="-18deg 63deg" data-target="-.280m .002m .009m" data-zoom=".14">Embouchure</button>
+      <button type="button" data-view="lip-plate" data-orbit="-100deg 72deg" data-target="-.280m .002m .007m" data-zoom=".11">Lip plate profile</button>
+      <button type="button" data-orbit="12deg 36deg" data-target=".126m .005m .009m" data-zoom=".095">Tone-hole rim</button>
+      <button type="button" data-orbit="4deg 88deg" data-target=".027m 0m .009m" data-zoom=".24">Left-hand keys</button>
+      <button type="button" data-view="thumb" data-orbit="150deg 148deg" data-target="-.008m -.008m -.010m" data-zoom=".15">Thumb keys</button>
+      <button type="button" data-orbit="163deg 34deg" data-target=".066m .006m .007m" data-zoom=".16">Under the keys</button>
+      <button type="button" data-view="f-linkage" data-orbit="3deg 113deg" data-target=".067m -.002m .014m" data-zoom=".26">F key linkage</button>
+      <button type="button" data-view="side-b-flat" data-orbit="0deg 145deg" data-target=".0975m -.005m .015m" data-zoom=".10">Side B♭ lever</button>
+      <button type="button" data-orbit="-7deg 115deg" data-target=".142m -.003m .009m" data-zoom=".21">Trill levers</button>
+      <button type="button" data-orbit="12deg 93deg" data-target=".261m -.003m .009m" data-zoom=".23">B foot</button>
+      <button type="button" data-view="foot-controls" data-orbit="-9deg 86deg" data-target=".216m -.003m .013m" data-zoom=".12">Foot controls</button>
+      <label>Background <input type="color" id="background"></label>
+      <button type="button" id="theme-background" hidden>Use theme background</button>
+      <p class="hint">Drag or use arrow keys to rotate. Scroll or pinch to zoom.</p>
+    </div>
+    <section class="flute-action" aria-label="Working key mechanism">
+      <div class="action-preset"><label>Fingering chart <select id="chart" disabled><option value="">Individual keys</option></select></label>
+        <label><input id="finger-contacts" type="checkbox" checked> Show finger contacts</label>
+        <label><input id="latch" type="checkbox"> Latch keys</label>
+        <button type="button" id="release" disabled>Release all</button></div>
+      <p>Press and hold a key on the flute or below. Lift to release. Green marks show where a finger presses. Turn on “Latch keys” to build a fingering one tap at a time.</p>
+      <div id="touches"></div>
+      <dl aria-live="polite">
+        <dt>Turned assemblies</dt><dd id="moving">None</dd>
+        <dt>Closed pads</dt><dd id="closed"></dd>
+        <dt>Open pads</dt><dd id="open"></dd>
+      </dl>
+      <p>On the five open rings, the pad seals the rim and your fingertip covers the center.</p>
+    </section>
+    <p class="failure" hidden>The 3D view could not load. <a href="./instruments/assets/flute.glb" download>Download the flute model</a>.</p>
+  </main>
+  <script type="module" src="./flute-model.ts"></script>
+</body>
+</html>

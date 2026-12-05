@@ -122,7 +122,7 @@ test.describe("the data", () => {
       expect(first(notes, "C#5")).toMatchObject({ thumb: null, left: [false, false, false], right: [false, false, false], eFlat: true });
       expect(first(notes, "D5")).toMatchObject({ left: [false, true, true], eFlat: false }); // left 1 lifted
     }
-    expect(first(FLUTE, "B3")).toMatchObject({ right: [true, true, true], eFlat: false, foot: ["lowB"] });
+    expect(first(FLUTE, "B3")).toMatchObject({ right: [true, true, true], eFlat: false, foot: ["lowC", "lowB"] });
     expect(first(FLUTE, "C4")).toMatchObject({ right: [true, true, true], eFlat: false, foot: ["lowC"] });
     expect(first(FLUTE, "C#4")).toMatchObject({ right: [true, true, true], eFlat: false, foot: ["lowC#"] });
     expect(first(FLUTE, "F#6")).toMatchObject({ right: [false, false, true], eFlat: true }); // the flute's and the piccolo's differ here

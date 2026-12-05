@@ -53,6 +53,7 @@ ul { padding: 0; list-style: none; }
 .region + .region { border-top: 1px solid var(--line); }
 .observation { margin-top: .4rem; max-width: 80ch; color: var(--muted); }
 .comparison { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.35rem, 1vw, .9rem); margin-top: 1rem; }
+.comparison.pair { grid-template-columns: repeat(2, minmax(0,1fr)); }
 figure { overflow: hidden; border: 1px solid var(--line); background: var(--paper); }
 figcaption { border-bottom: 1px solid var(--line); background: #f0f1eb; padding: .45rem .7rem; font-size: .78rem; }
 figure:nth-child(2) { background: white; }
