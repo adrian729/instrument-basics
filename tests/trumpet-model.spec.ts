@@ -78,10 +78,32 @@ test("model backgrounds follow the guide theme and remember a custom color acros
   await expect(page.locator("model-viewer")).toHaveCSS("background-color", "rgb(36, 40, 37)");
 });
 
+test("the flugelhorn guides share the B-flat model with three separate drains", async ({ page }) => {
+  await page.goto("/?instrument=flugelhorn&view=instrument#model");
+  const section = page.locator("main .guide > section:last-child");
+  await expect(section.getByRole("heading")).toHaveText("The B♭ flugelhorn in 3D");
+  const frame = section.frameLocator("iframe");
+  const model = frame.locator("model-viewer");
+  await expect.poll(() => model.evaluate(e => (e as ModelViewerElement).loaded)).toBe(true);
+  await expect(model).toHaveJSProperty("src", "./instruments/assets/flugelhorn.glb");
+  const targets = new Set<string>();
+  for (const name of ["First-slide water key", "Third-slide water key", "Main water key"]) {
+    await frame.getByRole("button", { name, exact: true }).click();
+    targets.add(await model.evaluate(e => (e as ModelViewerElement).cameraTarget));
+  }
+  expect(targets.size).toBe(3);
+  await frame.getByRole("checkbox", { name: "Lift pads" }).check();
+  await expect.poll(() => model.evaluate(e => (e as ModelViewerElement).currentTime)).toBeCloseTo(.6, 2);
+  await page.goto("/?instrument=eb-flugelhorn&view=instrument");
+  await expect(page.locator("#model iframe")).toHaveAttribute("src", /instrument=flugelhorn$/);
+  await expect(page.locator("#model h2")).toHaveText("The B♭ flugelhorn in 3D");
+});
+
 for (const [id, make, detail] of [
   ["mellophone", "YMP-204MS", "Folded third slide"],
   ["tenor-horn", "YAH-203", "Branch water key"],
   ["baritone-horn", "YBH-301", "Inner bows"],
+  ["euphonium", "YEP-621S", "Fourth valve"],
 ]) {
   test(`the ${id} guide and drawing comparison open the same model`, async ({ page }) => {
     await page.goto(`/?instrument=${id}&view=instrument#model`);
@@ -172,5 +194,92 @@ test("the mellophone mouthpiece has a visible throat and an opaque bore", async 
       frame.close();
       return darkBore && visibleThroat;
     }, orbit === endOn), { message: "Mouthpiece throat contrast and bore opacity at " + orbit }).toBe(true);
+  }
+});
+
+test("switching the euphonium finish preserves the mouthpiece, camera and water-key pose", async ({ page }) => {
+  await page.goto("/?instrument=euphonium&view=instrument#model");
+  const frame = page.frameLocator("#model iframe");
+  const viewer = frame.locator("model-viewer");
+  const finish = frame.getByRole("combobox", { name: "Finish" });
+  await expect(finish).toHaveValue("Silver plate");
+  await frame.getByRole("button", { name: "Valve block" }).click();
+  await frame.getByRole("checkbox", { name: "Lift cork" }).check();
+  await expect.poll(() => viewer.evaluate(e => (e as ModelViewerElement).currentTime)).toBeCloseTo(.6, 2);
+  const target = await viewer.evaluate(e => (e as ModelViewerElement).cameraTarget);
+  for (const name of ["Lacquered brass", "Silver plate"]) {
+    await finish.selectOption(name);
+    await expect.poll(() => viewer.evaluate(e => {
+      const materials = (e as ModelViewerElement).model!.materials;
+      return materials.some(m => m.name === "warm brass" && m.isActive);
+    })).toBe(name === "Lacquered brass");
+    expect(await viewer.evaluate(e => (e as ModelViewerElement).model!.getMaterialByName("plate")!.isActive)).toBe(true);
+    await expect(viewer).toHaveJSProperty("cameraTarget", target);
+    await expect.poll(() => viewer.evaluate(e => (e as ModelViewerElement).currentTime)).toBeCloseTo(.6, 2);
+  }
+});
+
+test("the flugelhorn keeps its polished surfaces after a finish round trip", async ({ page }) => {
+  await page.goto("/reviews/trumpet-model.html?instrument=flugelhorn");
+  const viewer = page.locator("model-viewer");
+  const finish = page.getByRole("combobox", { name: "Finish" });
+  await expect(finish).toBeEnabled();
+
+  const goldPixels = () => viewer.evaluate(async element => {
+    const horn = element as ModelViewerElement;
+    const frame = await createImageBitmap(await horn.toBlob());
+    const canvas = document.createElement("canvas");
+    canvas.width = 160;
+    canvas.height = 100;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+    frame.close();
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let gold = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] > 200 && data[i] - data[i + 2] > 25) gold++;
+    }
+    return gold;
+  });
+  await expect.poll(goldPixels).toBeGreaterThan(300);
+  const original = await goldPixels();
+  await finish.selectOption("Silver plate");
+  await expect.poll(goldPixels).toBeLessThan(original * .1);
+  await finish.selectOption("Lacquered brass");
+  await expect.poll(goldPixels).toBeGreaterThan(original * .98);
+});
+
+test("the euphonium changes finish at the two mouthpipe joints", async ({ page }) => {
+  await page.goto("/reviews/trumpet-model.html?instrument=euphonium");
+  const finish = page.getByRole("combobox", { name: "Finish" });
+  const viewer = page.locator("model-viewer");
+  await expect(finish).toBeEnabled();
+
+  // Pick the middle of each visible piece from the front of the instrument.
+  async function colorAt(target: string) {
+    return viewer.evaluate(async (element, target) => {
+      const horn = element as ModelViewerElement;
+      horn.cameraTarget = target;
+      horn.cameraOrbit = "0deg 90deg 25%";
+      await horn.updateComplete;
+      horn.jumpCameraToGoal();
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const { x, y, width, height } = horn.getBoundingClientRect();
+      return horn.materialFromPoint(x + width / 2, y + height / 2)!.pbrMetallicRoughness.baseColorFactor;
+    }, target);
+  }
+  for (const name of ["Lacquered brass", "Silver plate"]) {
+    await finish.selectOption(name);
+    const pipe = await colorAt(".094m .096m .013m");
+    const receiver = await colorAt(".132m .096m -.027m");
+    const cup = await colorAt(".188m .096m -.075m");
+    expect(Math.max(...cup.slice(0, 3)) - Math.min(...cup.slice(0, 3))).toBeLessThan(.05);
+    if (name === "Lacquered brass") {
+      expect(receiver[1] - receiver[2]).toBeGreaterThan(.3);
+      expect(pipe[0] - pipe[1]).toBeGreaterThan(receiver[0] - receiver[1]);
+    } else {
+      expect(receiver).toEqual(cup);
+      expect(pipe).toEqual(cup);
+    }
   }
 });

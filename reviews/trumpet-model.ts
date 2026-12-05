@@ -9,7 +9,7 @@ document.title = model.make + " · " + model.name + " in 3D";
 document.querySelector("main")!.setAttribute("aria-label", "Rotatable " + model.name);
 document.querySelector(".controls")!.setAttribute("aria-label", model.name + " model controls");
 if (model.id === "piccolo-trumpet") {
-  trumpet.alt = "Silver Yamaha YTR-9835 in B-flat with four piston valves and a water key on the long fourth slide.";
+  trumpet.alt = "Yamaha YTR-9835 in B-flat with four piston valves and a water key on the long fourth slide.";
   document.querySelector<HTMLButtonElement>("#valve-view")!.dataset.target = "-.044m -.028m 0m";
   const drain = document.querySelector<HTMLButtonElement>("#drain-view")!;
   drain.dataset.target = ".108m -.051m 0m";
@@ -19,7 +19,7 @@ if (model.id === "piccolo-trumpet") {
   document.querySelector("#lift-label")!.textContent = "Lift cork";
 }
 if (model.id === "cornet") {
-  trumpet.alt = "Gold Yamaha YCR-6330II B-flat cornet with three pistons, a front leadpipe bow and separate main and third-slide water keys.";
+  trumpet.alt = "Yamaha YCR-6330II B-flat cornet with three pistons, a front leadpipe bow and separate main and third-slide water keys.";
   document.querySelector<HTMLButtonElement>("#valve-view")!.dataset.target = "-.017m -.033m 0m";
   const main = document.querySelector<HTMLButtonElement>("#drain-view")!;
   main.dataset.target = ".088m -.083m .038m";
@@ -29,10 +29,34 @@ if (model.id === "cornet") {
   document.querySelector<HTMLElement>("#braces-view")!.hidden = false;
   document.querySelector<HTMLElement>("#stop-view")!.hidden = false;
 }
+if (model.id === "flugelhorn") {
+  trumpet.alt = "Yamaha YFH-8310Z B-flat flugelhorn with a sliding leadpipe, three vertical pistons and a third-slide trigger.";
+  const valves = document.querySelector<HTMLButtonElement>("#valve-view")!;
+  valves.dataset.target = "-.021m .003m 0m";
+  valves.dataset.orbit = "164deg 97deg";
+  valves.dataset.zoom = ".36";
+  const brace = document.querySelector<HTMLButtonElement>("#braces-view")!;
+  brace.dataset.target = ".100m .022m .006m";
+  brace.dataset.orbit = "24deg 124deg";
+  brace.dataset.zoom = ".27";
+  brace.textContent = "Bell brace";
+  brace.hidden = false;
+  const main = document.querySelector<HTMLButtonElement>("#drain-view")!;
+  main.dataset.target = ".174m -.109m -.006m";
+  main.dataset.zoom = ".26";
+  main.textContent = "Main water key";
+  const third = document.querySelector<HTMLButtonElement>("#third-key-view")!;
+  third.dataset.target = ".003m -.111m .021m";
+  third.hidden = false;
+  document.querySelector("#lift-label")!.textContent = "Lift pads";
+  document.querySelector<HTMLElement>("#first-key-view")!.hidden = false;
+  document.querySelector<HTMLElement>("#trigger-view")!.hidden = false;
+}
 const hornViews = {
   mellophone: { valve: "-.024m -.045m 0m", drain: ".027m -.109m .035m", bow: ".097m -.089m 0m", detail: "Folded third slide" },
   "tenor-horn": { valve: "-.064m -.011m 0m", drain: "-.027m -.114m .019m", bow: "-.093m -.185m -.031m", detail: "Branch water key" },
   "baritone-horn": { valve: "-.073m .044m 0m", drain: "-.112m -.233m .011m", bow: "-.062m -.177m -.025m", detail: "Inner bows" },
+  euphonium: { valve: "-.080m .057m 0m", drain: "-.101m -.237m .012m", bow: "-.144m -.058m 0m", detail: "Fourth valve" },
 };
 const horn = Object.hasOwn(hornViews, model.id) ? hornViews[model.id as keyof typeof hornViews] : undefined;
 const upright = !!horn && model.id !== "mellophone";
@@ -78,6 +102,11 @@ if (horn) {
     Object.assign(slide.dataset, { target: "-.082m .015m .027m", orbit: "17deg 82deg", zoom: ".22" });
     slide.hidden = false;
   }
+  if (model.id === "euphonium") {
+    const brace = document.querySelector<HTMLButtonElement>("#receiver-brace-view")!;
+    Object.assign(brace.dataset, { target: ".107m .103m -.032m", orbit: "139deg 94deg", zoom: ".13" });
+    brace.hidden = false;
+  }
   if (upright) {
     for (const [orbit, name] of [["0deg 74deg", "Front"], ["180deg 83deg", "Back"]]) {
       const button = document.querySelector<HTMLButtonElement>(`[data-orbit="${orbit}"]`)!;
@@ -85,7 +114,7 @@ if (horn) {
       button.dataset.orbit = orbit.split(" ")[0] + " 90deg";
     }
   }
-  document.querySelector("#lift-label")!.textContent = model.id === "baritone-horn" ? "Lift cork" : "Lift corks";
+  document.querySelector("#lift-label")!.textContent = model.id === "baritone-horn" || model.id === "euphonium" ? "Lift cork" : "Lift corks";
 }
 const download = document.querySelector<HTMLAnchorElement>(".failure a")!;
 download.href = asset;
@@ -148,7 +177,14 @@ trumpet.addEventListener("error", () => {
 });
 
 const corks = document.querySelector<HTMLInputElement>("#lift-corks")!;
-trumpet.addEventListener("load", () => { corks.disabled = !trumpet.availableAnimations.includes("Open water keys"); });
+const finish = document.querySelector<HTMLSelectElement>("#finish")!;
+trumpet.addEventListener("load", () => {
+  corks.disabled = !trumpet.availableAnimations.includes("Open water keys");
+  const variants = trumpet.availableVariants;
+  finish.replaceChildren(...variants.map(name => new Option(name, name)));
+  finish.disabled = variants.length < 2;
+});
+finish.addEventListener("change", () => { trumpet.variantName = finish.value; });
 let transition = 0;
 corks.addEventListener("change", () => {
   cancelAnimationFrame(transition);

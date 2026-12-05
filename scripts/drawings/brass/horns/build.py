@@ -44,6 +44,7 @@ def plate(w, parts, slug):
     clean = {
         "tenor-horn": (306, 39, 197, 242),
         "baritone-horn": (510, 73, 313, 390),
+        "euphonium": (646, 85, 303, 433),
     }
     if slug in clean:
         center, half, high, low = clean[slug]
@@ -112,12 +113,14 @@ def plate(w, parts, slug):
 
     def shoulders(p):
         if p.name.endswith("top cap"):
-            return [2, 3, 5, 8] if slug in ("tenor-horn", "baritone-horn") else [2, 5]
+            return [2, 3, 5, 8] if slug in ("tenor-horn", "baritone-horn", "euphonium") else [2, 5]
         if p.name.endswith("bottom cap"):
             return [4, 5]
         if p.name.endswith("button"):
             return [4, 6]
         if p.name == "Mouthpiece bowl and backbore":
+            if slug == "euphonium":
+                return [3, 8, 15, 26, 31, 34, 39]
             if slug == "tenor-horn":
                 return [5, 9, 12, 14, 24, 27, 29]
             if slug == "baritone-horn":
@@ -126,24 +129,31 @@ def plate(w, parts, slug):
         if p.name.startswith("Second slide socket "):
             return [-5]
         if p.name == "Tapered leadpipe receiver":
+            if slug == "euphonium":
+                return [3, 5, 9, 12]
             if slug == "baritone-horn":
                 return [3, 5, 8, 10, 14]
             return [2, 4, 6, 9]
         if p.name == "Lyre socket":
+            if slug == "euphonium":
+                return [1, 6, 8]
             return [-10, -5] if w.make.endswith("204MS") else [1, 11, 13]
         if p.name == "Lyre clamping screw":
-            return [5, 7] if w.make.endswith("204MS") else [3, 5]
+            return [5, 7] if slug in ("euphonium", "mellophone") else [3, 5]
         return []
 
     paths = engrave(surfaces, tone, ids, depth, w.project, shoulders, MARGIN)
     grooves = np.zeros(dims, np.uint8)
     for k, (part, *_) in enumerate(surfaces, 1):
         if part.name.endswith("top cap"):
-            rows = [3, 4] if slug in ("tenor-horn", "baritone-horn") else [2, 4]
+            rows = [3, 4] if slug in ("tenor-horn", "baritone-horn", "euphonium") else [2, 4]
         elif part.name.endswith(("button", "bottom cap")):
             rows = [4, 5]
         elif part.name == "Lyre clamping screw":
-            rows = [5, 7] if w.make.endswith("204MS") else [3, 4]
+            if slug == "euphonium":
+                rows = [5, 6]
+            else:
+                rows = [5, 7] if w.make.endswith("204MS") else [3, 4]
         else:
             continue
         for a, b in part.rings[rows, ::4].transpose(1, 0, 2):
@@ -163,7 +173,7 @@ def plate(w, parts, slug):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "drawing", choices=["mellophone", "tenor-horn", "baritone-horn"]
+        "drawing", choices=["mellophone", "tenor-horn", "baritone-horn", "euphonium"]
     )
     parser.add_argument(
         "output", choices=["model", "drawing", "both"], default="both", nargs="?"

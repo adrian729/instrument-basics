@@ -731,7 +731,10 @@ def water_key(w, name, z, dx, dy, size):
                       before_pin, after_pin, size, PIPE, 12.0 if name == "Main" else 10.0)
 
 
-def mounted_water_key(w, name, bow_surface, inner, seat_goal, pivot_goal, before_pin, after_pin, size, pipe_radius, lift, *, tip_width=0.4):
+def mounted_water_key(
+    w, name, bow_surface, inner, seat_goal, pivot_goal, before_pin, after_pin,
+    size, pipe_radius, lift, *, tip_width=0.4, spring_foot=None,
+):
     """Fit the seat, hinge and moving lever to the two walls of a curved bow."""
     crook = bow_surface.rings.mean(axis=1)
     center, tangent = mounting_point(crook, seat_goal)
@@ -835,6 +838,7 @@ def mounted_water_key(w, name, bow_surface, inner, seat_goal, pivot_goal, before
         ],
         pointed=True, pipe_radius=pipe_radius,
     )
+    hinge_foot = w.parts[-1]
     for side in [-1, 1]:
         axis_center = root + side * pin_axis * 8.70 * size
         heights = np.array(
@@ -932,7 +936,7 @@ def mounted_water_key(w, name, bow_surface, inner, seat_goal, pivot_goal, before
     )
     # Yamaha's spring is a single wire with opposed coils, one on each
     # side of the lever. Its central U bears on the lever; the free legs
-    # react against the fixed bow. No winding runs through the lever.
+    # react against the bow or its hinge foot.
     k = np.argmin(distance)
     forward = unit(lever[k + 2] - lever[k - 2])
     under = unit(np.cross(forward, pin_axis))
@@ -976,17 +980,20 @@ def mounted_water_key(w, name, bow_surface, inner, seat_goal, pivot_goal, before
             stand_off = wire * 0.995 + lift * size - np.linalg.norm(delta)
             return pos + face * (stand_off / (face @ normal))
 
-        leg = arc(
-            [
+        if spring_foot is None:
+            stations = [
                 contact(25),
                 contact(21, 0.12),
                 contact(15, 1.7),
                 contact(10, 4.4),
                 coils[0] + 2.7 * size * under,
                 coils[0],
-            ],
-            44,
-        )
+            ]
+        else:
+            stations = spring_foot(
+                hinge_foot, root, sign * tangent, outward, side * pin_axis, coils[0], under, size
+            )
+        leg = arc(stations, 44)
         tip = k + np.argmin(abs(distance[k:] - 15.3))
         normal = unit(np.cross(unit(lever[tip + 1] - lever[tip - 1]), pin_axis))
         if normal @ under < 0:
@@ -1015,7 +1022,7 @@ def mounted_water_key(w, name, bow_surface, inner, seat_goal, pivot_goal, before
         capped=True,
     )
     # The butterfly spring winds about the same pin. Keep its two legs
-    # planted on the bow while the central saddle follows the moving lever.
+    # planted while the central saddle follows the moving lever.
     angle = np.deg2rad(lift)
     if np.dot(np.cross(pin_axis, seat - pivot), axis) < 0:
         angle = -angle

@@ -212,7 +212,7 @@ def instrument():
         ],
         hollow=True,
     )
-    w.finishes["gold brass"] = ([225, 166, 112], 0.93, 0.245)
+    w.finishes["gold brass"] = ([225, 166, 112], 0.94, 0.18)
     first_valve_inlet(w, lead)
     w.mouthpiece(receiver, rim, 0.53 * np.linalg.norm(b - a) / w.scale, 53, 19.6)
     # The outgoing and returning legs nearly hide each other in the end

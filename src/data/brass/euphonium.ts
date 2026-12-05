@@ -12,6 +12,7 @@ export const EUPHONIUM: Group = {
   sources: [
     ["Fingerings", `Micah Everett's <a href="${EVERETT}">chromatic fingering chart for euphonium (treble clef)</a>, University of Mississippi, in its order of preference.`],
     ["Range", `Its range and its 4th valve: Wikipedia's ${WIKIPEDIA("Euphonium")}.`],
+    ["Model", 'The <a href="https://uk.yamaha.com/en/musical-instruments/brass-woodwinds/products/euphoniums/yep-621/specs.html">Yamaha YEP-621S</a> has a silver-plated finish, three upright valves and a fourth valve at the side.'],
     DRAWN("YEP-621 euphonium", "Yamaha Euphonium YEP-621.tif"),
   ],
   instruments: [

@@ -188,8 +188,8 @@ def illustration(surfaces):
 def build():
     parts = instrument()
     silver = {
-        "brass": ([222, 224, 225], 0.93, 0.235),
-        "bell interior": ([221, 222, 221], 0.92, 0.25),
+        "brass": FINISH["silver"],
+        "bell interior": FINISH["silver"],
     }
     surfaces = export_model(
         parts, parts, ASSETS / "piccolo-trumpet.glb", "YTR-9835", {**FINISH, **silver}

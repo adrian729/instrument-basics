@@ -3,16 +3,17 @@
 import numpy as np
 import trimesh
 from trimesh.visual.material import PBRMaterial
+from finishes import add_variants, tube_sections
 from geometry import METRES, ring_normals
 
 
-# Base colours are sRGB bytes. Polished metal gets most of its light from
+# Colours are linear glTF factors expressed in 0–255 units. Polished metal gets most of its light from
 # the environment, while felt, cork and pearl respond mainly to diffuse light.
 FINISH = {
-    "brass": ([233, 176, 77], 0.92, 0.24),
-    "bell interior": ([228, 170, 76], 0.89, 0.25),
+    "brass": ([241, 184, 82], 0.94, 0.18),
+    "bell interior": ([237, 180, 80], 0.94, 0.20),
     "nickel": ([209, 206, 194], 0.89, 0.23),
-    "silver": ([226, 231, 236], 0.96, 0.21),
+    "silver": ([242, 241, 237], 0.98, 0.16),
     "pearl": ([233, 233, 220], 0.16, 0.27),
     "felt": ([40, 35, 32], 0, 0.95),
     "deep bore": ([34, 29, 24], 0.10, 0.87),
@@ -93,6 +94,7 @@ def export_model(
 ):
     scene = trimesh.Scene()
     surfaces = []
+    sections = {}
     if occluded:
         from PIL import Image
 
@@ -110,6 +112,22 @@ def export_model(
         origin = part.hinge[0] if part.hinge is not None else np.zeros(3)
         mesh = trimesh.Trimesh(vertices=(v - origin) * METRES, faces=f, process=False)
         mesh.update_faces(mesh.nondegenerate_faces(height=1e-9))
+        spans = tube_sections(filename.stem, part, parts, mesh.faces)
+        if spans:
+            sections[name] = spans
+        # A pinched guard or coincident cap rings can have a zero tangent.
+        # Let the adjacent faces supply the normal at those individual vertices.
+        missing = np.abs(np.linalg.norm(normals, axis=1) - 1) > 1e-4
+        if missing.any():
+            normals = normals.copy()
+            repaired = mesh.vertex_normals[missing].copy()
+            unused = np.linalg.norm(repaired, axis=1) < 1e-8
+            if unused.any():
+                # Unreferenced vertices still need valid normals in glTF.
+                from scipy.spatial import cKDTree
+                nearest = cKDTree(v[~missing]).query(v[missing][unused])[1]
+                repaired[unused] = normals[~missing][nearest]
+            normals[missing] = repaired / np.linalg.norm(repaired, axis=1)[:, None]
         mesh.vertex_normals = normals
         mesh.visual = trimesh.visual.TextureVisuals(
             material=PBRMaterial(
@@ -163,15 +181,21 @@ def export_model(
             geom_name=part.name,
             transform=trimesh.transformations.translation_matrix(origin * METRES),
         )
+    def finish_tree(tree):
+        tree["asset"]["copyright"] = f"CC BY-SA 4.0. Based on Yamaha Corporation’s {model} studio photograph."
+        add_variants(tree, filename.stem, {
+            **FINISH, "lining": FINISH["bell interior"], "silver plate": FINISH["silver"],
+            "lacquered gold brass": ([237, 172, 91], 0.94, 0.18),
+            "warm brass": ([234, 157, 118], 0.94, 0.18),
+        }, sections)
+
     data = trimesh.exchange.gltf.export_glb(
         scene,
         include_normals=True,
         buffer_postprocessor=lambda buffers, tree: water_key_animation(
             buffers, tree, parts
         ),
-        tree_postprocessor=lambda tree: tree["asset"].update(
-            copyright=f"CC BY-SA 4.0. Based on Yamaha Corporation’s {model} studio photograph."
-        ),
+        tree_postprocessor=finish_tree,
     )
     filename.write_bytes(data)
     return surfaces

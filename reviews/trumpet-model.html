@@ -15,8 +15,8 @@
     main { min-height: 100svh; display: flex; flex-direction: column; }
     model-viewer { flex: 1; width: 100%; min-height: 14rem; background-color: var(--backdrop, var(--surface)); --poster-color: var(--backdrop, var(--surface)); --progress-bar-color: #48684c; }
     .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .7rem 1rem; border-top: 1px solid var(--border); }
-    button { font: inherit; font-size: .85rem; background: light-dark(#fafaf7, #303932); color: var(--accent); border: 1px solid var(--border); border-radius: .2rem; padding: .4rem .7rem; cursor: pointer; }
-    button:hover, button:focus-visible { background: light-dark(#e4ecdf, #39473d); }
+    button, select { font: inherit; font-size: .85rem; background: light-dark(#fafaf7, #303932); color: var(--accent); border: 1px solid var(--border); border-radius: .2rem; padding: .4rem .7rem; cursor: pointer; }
+    button:hover, button:focus-visible, select:focus-visible { background: light-dark(#e4ecdf, #39473d); }
     input[type=color] { width: 2rem; height: 1.65rem; padding: 1px; vertical-align: middle; cursor: pointer; }
     [hidden] { display: none; }
     label { cursor: pointer; font-size: .85rem; white-space: nowrap; }
@@ -32,7 +32,7 @@
       alt="First-generation Yamaha YTR-8335LA B-flat trumpet. The bell opens on the right, with the three piston buttons above the valve block."
       animation-name="Open water keys" animation-crossfade-duration="0" camera-controls touch-action="pan-y" interaction-prompt="none" camera-orbit="30deg 68deg 99%"
       min-camera-orbit="auto 0deg 7%" max-camera-orbit="auto 180deg 170%" shadow-intensity=".22"
-      field-of-view="17deg" exposure=".94" environment-image="neutral" loading="eager"></model-viewer>
+      field-of-view="17deg" exposure=".94" environment-image="./instruments/assets/brass-studio.hdr" loading="eager"></model-viewer>
     <div class="controls" role="group" aria-label="Trumpet model controls">
       <button type="button" data-orbit="30deg 68deg">Three-quarter</button>
       <button type="button" data-orbit="0deg 74deg">Player’s right</button>
@@ -47,8 +47,10 @@
       <button id="drain-view" type="button" data-orbit="35deg 112deg" data-target=".143m -.052m .007m" data-zoom=".17">Water keys</button>
       <button id="third-key-view" type="button" data-orbit="35deg 106deg" data-target=".148m -.060m 0m" data-zoom=".22" hidden>Third-slide water key</button>
       <button id="first-key-view" type="button" data-orbit="-22deg 106deg" data-target="-.055m -.066m .018m" data-zoom=".23" hidden>First-slide water key</button>
+      <button id="trigger-view" type="button" data-orbit="20deg 82deg" data-target=".016m -.066m .030m" data-zoom=".38" hidden>Third-slide trigger</button>
       <button id="screw-view" type="button" data-orbit="-23deg 112deg" data-target="-.112m .009m .03m" data-zoom=".16" hidden>Leadpipe screw</button>
       <label><input id="lift-corks" type="checkbox" disabled> <span id="lift-label">Lift corks</span></label>
+      <label>Finish <select id="finish" disabled></select></label>
       <label>Background <input type="color" id="background"></label>
       <button type="button" id="theme-background" hidden>Use theme background</button>
       <p class="hint">Drag or use arrow keys to rotate. Scroll or pinch to zoom.</p>
