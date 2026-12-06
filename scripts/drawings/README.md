@@ -14,6 +14,8 @@ The "realistic" drawings (`src/notations/art/<id>.ts`) are drawn by hand over th
 - `build.mjs`: writes `src/notations/art/<id>.ts` from `<id>.mjs`. `node scripts/drawings/build.mjs` builds them all; `node scripts/drawings/build.mjs cornet` builds one. Every drawing's `.ts` file is generated: change the `.mjs`, then build.
 - `tools/`: for looking and measuring (below).
 
+The [standalone sketch gallery](../../public/reviews/sketches/gallery.html) preserves all 18 line drawings and their adjustable overlays. With the dev server running, open `/reviews/sketches/gallery.html` to compare them with the realistic drawings. To regenerate one SVG, install Potrace and run `uv run scripts/drawings/ink-studies.py piccolo` from the repository root. Omit the drawing ID to regenerate them all.
+
 The flute, piccolo, clarinet and saxophone measurement notes are at the end of this file. The piccolo's script keeps its own few helpers (`spoon`: a cup and its arm in one outline, `arm`, `blade`, `disc`), as do the clarinets' (`hidden`: a dashed outline, for what's behind the body).
 
 ## The method

@@ -19,6 +19,10 @@ const svg = (tag, attrs) => {
 $("#name").textContent = study.name;
 $("#maker").textContent = study.make;
 document.title = study.name + " · Drawing studies";
+const guide = new URL("../../", location.href);
+guide.search = new URLSearchParams({instrument: study.guideId, view: "instrument"});
+guide.hash = "legend";
+$("#guide").href = guide.href;
 $("#asset").href = sketch;
 $("#photo").href = "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(study.photo.replaceAll(" ", "_"));
 $("#owner").textContent = study.owner ?? "Yamaha Corporation";
@@ -69,14 +73,6 @@ const update = treatmentControls(params, (state, opacity) => {
     }
     if (p.isStudy) p.base.setAttribute("opacity",opacity);
   }
-  const guide = new URL("../../",location.href);
-  guide.search = state;
-  guide.searchParams.set("instrument",study.guideId);
-  guide.searchParams.set("view","instrument");
-  guide.hash = "legend";
-  $("#guide").href = guide.href;
-  state.delete("instrument");
-  $("#cards").href = "../../?" + state;
   $("#gallery").href = "./gallery.html?" + state + "#" + id;
   state.set("instrument",id);
   if (detail.selectedIndex) state.set("detail",String(detail.selectedIndex));

@@ -12,7 +12,6 @@
 // Then its labels, in the same pixels: marks (a key's: its finger's number in a circle, as on the cards, or its name in a pill, with a line to it),
 // notes (words, with a line to what they name, if it isn't plain) and insets (a part of the drawing shown bigger,
 // in a circle, with its own marks), and the box the drawing's shown in. scale makes its pixels the page's.
-import { addInk, type InkPreview } from "./ink-preview";
 import { el, text } from "../lib/dom";
 
 export type Point = [number, number];
@@ -61,16 +60,16 @@ export const pressed = (diagram: Element) => new Map([...diagram.querySelectorAl
 // places and its box are in the turned drawing's pixels (x across from the left, y down from the top). A
 // clarinet is always drawn so (turned); a wide one (a flute) may have it as a second layout, for a narrow
 // screen (portrait), the page showing one or the other (styles.css).
-export function drawArt(a: Art, label: string, preview?: InkPreview): SVGSVGElement | HTMLElement {
-  const main = render(a, a, a.turned ?? false, label, a.portrait ? "landscape" : "", preview);
+export function drawArt(a: Art, label: string): SVGSVGElement | HTMLElement {
+  const main = render(a, a, a.turned ?? false, label, a.portrait ? "landscape" : "");
   if (!a.portrait) return main;
   const both = document.createElement("div");
   both.className = "art-layouts";
-  both.append(main, render(a, a.portrait, true, label, "portrait", preview));
+  both.append(main, render(a, a.portrait, true, label, "portrait"));
   return both;
 }
 
-function render(a: Art, l: Labels, turned: boolean, label: string, layout: string, preview?: InkPreview): SVGSVGElement {
+function render(a: Art, l: Labels, turned: boolean, label: string, layout: string): SVGSVGElement {
   const s = a.scale;
   const [x0, y0, x1, y1] = l.box;
   const svg = el("svg", {
@@ -80,7 +79,7 @@ function render(a: Art, l: Labels, turned: boolean, label: string, layout: strin
   // A point of the drawing's in the layout: turned, a quarter clockwise, (x, y) is (height − y, x).
   const turn = (p: Point): Point => (turned ? [a.height - p[1], p[0]] : p);
   const spin = turned ? ` translate(${a.height} 0) rotate(90)` : "";
-  paintPlate(el("g", { transform: `scale(${s})${spin}`, class: "art" }, svg), a, s, a.outline, preview);
+  paint(el("g", { transform: `scale(${s})${spin}`, class: "art" }, svg), a.parts, s, a.outline);
   const id = `inset-${++drawn}`;
   (l.insets ?? []).forEach((inset, i) => {
     const k = s * inset.zoom, [fx, fy] = turn(inset.from), [ax, ay] = inset.at, big = inset.r * inset.zoom;
@@ -98,29 +97,18 @@ function render(a: Art, l: Labels, turned: boolean, label: string, layout: strin
     const [ox, oy] = inset.detail?.center ?? [fx, fy];
     const lens = el("g", { transform: `translate(${ax * s} ${ay * s}) scale(${k}) translate(${-ox} ${-oy})` }, g);
     if (inset.detail) {
-      const tone = preview?.underlay ?? 1;
-      const paintDetail = (parts: Part[]) => {
-        if (tone < 1) {
-          const contours = parts.filter(([kind]) => kind === "shape" || kind === "tube" || kind === "open");
-          paint(el("g", { class: "art" }, lens), contours, k, LINE * 1.2);
-        }
-        if (tone) paint(el("g", { class: "art", opacity: tone }, lens), parts, k);
-      };
-      paintDetail(inset.detail.parts);
+      paint(el("g", { class: "art" }, lens), inset.detail.parts, k);
       for (const touch of inset.detail.touches) {
         const key = el("g", { class: "key", "data-key": touch.key }, lens);
         if (inset.detail.touchWidth) el("path", { d: touch.d, class: "touch-target", "stroke-width": inset.detail.touchWidth, "vector-effect": "non-scaling-stroke" }, key);
         el("path", { d: touch.d, class: "touch", "vector-effect": "non-scaling-stroke" }, key);
-        if (touch.bevel && tone) {
-          const bevel = el("g", { opacity: tone, "pointer-events": "none" }, key);
-          el("path", { d: touch.bevel, class: "touch-bevel" }, bevel);
-        }
+        if (touch.bevel) el("path", { d: touch.bevel, class: "touch-bevel", "pointer-events": "none" }, key);
         if (touch.opening) el("path", { d: touch.opening, class: "touch-opening", "pointer-events": "none" }, key);
         if (touch.text) text(key, touch.at[0], touch.at[1], touch.text, { style: `font-size:${10.5 / k}px` });
       }
-      if (inset.detail.foreground) paintDetail(inset.detail.foreground);
+      if (inset.detail.foreground) paint(el("g", { class: "art" }, lens), inset.detail.foreground, k);
     } else {
-      paintPlate(el("g", { transform: spin, class: "art" }, lens), a, k, a.outline, preview);
+      paint(el("g", { transform: spin, class: "art" }, lens), a.parts, k, a.outline);
     }
     el("ellipse", { ...frame, class: "inset-edge" }, svg);
   });
@@ -173,7 +161,7 @@ function render(a: Art, l: Labels, turned: boolean, label: string, layout: strin
 // along its diagonal, the mouthpiece up, where lying flat or standing it would be a hairline.
 const ROOM = { width: 224, height: 168 };
 const TINY = { width: 34, height: 44 }; // (the room over its bar in the home page's chart: a thinner line)
-export function drawSketch(a: Art, tiny = false, preview?: InkPreview): SVGSVGElement {
+export function drawSketch(a: Art, tiny = false): SVGSVGElement {
   const room = tiny ? TINY : ROOM;
   const shape = a.width / a.height;
   // Long instruments run diagonally across the card in either source orientation.
@@ -184,14 +172,8 @@ export function drawSketch(a: Art, tiny = false, preview?: InkPreview): SVGSVGEl
   const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
   const k = Math.min(room.width / w, room.height / h), pad = Math.max(2 / k, a.sketchMargin ?? 0);
   const svg = el("svg", { viewBox: `${x0 - pad} ${y0 - pad} ${w + 2 * pad} ${h + 2 * pad}`, class: "keys sketch", "aria-hidden": "true" });
-  paintPlate(el("g", { transform: `rotate(${angle})`, class: "art" }, svg), a, k, tiny ? 0.5 : 0.9, preview, a.parts.filter(([kind]) => kind !== "hidden"));
+  paint(el("g", { transform: `rotate(${angle})`, class: "art" }, svg), a.parts.filter(([kind]) => kind !== "hidden"), k, tiny ? 0.5 : 0.9);
   return svg;
-}
-
-function paintPlate(g: SVGGElement, art: Art, scale: number, weight: number | undefined, preview?: InkPreview, parts = art.parts) {
-  if (!preview) return paint(g, parts, scale, weight);
-  if (preview.underlay) paint(el("g", { opacity: preview.underlay }, g), parts, scale, weight);
-  addInk(g, art, preview);
 }
 
 // The parts, at a scale of k page pixels to the drawing's (the outline the same width at any).
