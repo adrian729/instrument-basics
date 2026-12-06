@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drawing studies · Instrument Basics</title>
+  <link rel="icon" href="../../favicon.svg">
+  <link rel="stylesheet" href="./study.css">
+</head>
+<body>
+  <header class="masthead">
+    <div><a href="../../">Instrument Basics</a><span class="slash" aria-hidden="true">/</span>Drawing studies</div>
+    <nav aria-label="Drawing studies">
+      <a id="gallery" href="./gallery.html">All drawings</a>
+      <label><span class="sr-only">Instrument</span><select id="instrument"></select></label>
+    </nav>
+  </header>
+  <main>
+    <header class="title-row">
+      <div><h1 id="name">Piccolo flute</h1><p id="maker">Yamaha YPC-82</p><p id="variants"></p></div>
+      <div class="page-links"><a id="guide" href="../../?instrument=piccolo&amp;view=instrument&amp;drawing=outline#legend">In the instrument guide <span aria-hidden="true">↗</span></a>
+        <a id="cards" href="../../?drawing=outline">On the home cards <span aria-hidden="true">↗</span></a></div>
+    </header>
+
+    <div class="toolbar">
+      <fieldset class="switch"><legend class="sr-only">Drawing treatment</legend>
+        <label><input type="radio" name="treatment" value="outline" checked><span>Line drawing</span></label>
+        <label><input type="radio" name="treatment" value="overlay"><span>Overlay</span></label>
+      </fieldset>
+      <label id="tone-control" hidden>Realistic layer <input id="tone" type="range" min="0" max="100" step="1" value="45"><output for="tone">45%</output></label>
+    </div>
+
+    <div class="pair" id="whole"></div>
+    <div class="detail-bar"><h2>Detail</h2><label><span class="sr-only">Area to inspect</span><select id="detail"></select></label></div>
+    <div class="pair" id="crop"></div>
+
+    <footer><span>Drawings adapted from the studio photograph by <span id="owner">Yamaha Corporation</span>. <a id="photo" href="#">Source photo</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span>
+      <a id="asset" href="./piccolo-ink.svg">Open line drawing SVG <span aria-hidden="true">↗</span></a></footer>
+  </main>
+  <script type="module" src="./study.js"></script>
+</body>
+</html>

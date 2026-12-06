@@ -3,6 +3,7 @@
 // words, through its notation. A group is the picker's: one instrument in its sizes or keys, shown together
 // (woodwinds/flutes.ts...), or one alone (brass/cornet.ts), in a section (woodwinds, brass); instruments.ts
 // lists them all.
+import { inkPreview } from "../notations/ink-preview";
 import type { DiagramMode, Notation } from "../notations/types";
 import type { Fingered, Register } from "./types";
 import { ART, type ArtId } from "../notations/art/index";
@@ -114,7 +115,7 @@ export function define<F extends Fingered>(about: About, notation: Notation<F>, 
     mains: VOICE_OF[about.id],
     voices: tagged(VOICE_OF[about.id], heard(notes[0]), heard(notes.at(-1)!)),
     whole: whole(heard(notes[0]), heard(notes.at(-1)!)),
-    drawing: () => drawArt(ART[about.options.drawing], `A drawing of ${about.options.drawnAs ?? `the ${about.name}`}, its keys named`),
-    sketch: (tiny) => drawSketch(ART[about.options.drawing], tiny),
+    drawing: () => drawArt(ART[about.options.drawing], `A drawing of ${about.options.drawnAs ?? `the ${about.name}`}, its keys named`, inkPreview(about.options.drawing)),
+    sketch: (tiny) => drawSketch(ART[about.options.drawing], tiny, inkPreview(about.options.drawing)),
   };
 }
