@@ -7,7 +7,12 @@ const origin = process.env.REVIEW_ORIGIN || "http://localhost:5174";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({ viewport: { width: 2790, height: 900 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
-  for (const [view, width, height] of [["front", 2790, 210], ["thumb", 620, 830], ["thumb-profile", 424, 916], ["f-linkage", 1040, 260]]) {
+  // Match these three close-ups to separate regions of Yamaha's front photo.
+  const details = [[1544, 0, 120, 80], [2634, 84, 48, 32], [1114, 168, 45, 30]];
+  const detailImages = [];
+  const cameraViews = [["front", 2790, 210], ["thumb", 620, 830], ["thumb-profile", 424, 916],
+    ["f-linkage", 1040, 260], ...details.map(box => ["keywork", 420, 280, box])];
+  for (const [view, width, height, box] of cameraViews) {
     await page.goto(new URL("/reviews/flute-model.html", origin).href);
     await page.waitForFunction(() => document.querySelector("model-viewer")?.loaded);
     const viewer = page.locator("model-viewer");
@@ -19,16 +24,17 @@ try {
       Object.assign(el.style, { position: "fixed", inset: "0", zIndex: "2", background: "#fff",
         flex: "none", width: w + "px", height: h + "px", minHeight: "0" });
     }, [width, height]);
-    await viewer.evaluate(async (el, view) => {
+    await viewer.evaluate(async (el, {view, box}) => {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       // The guide uses perspective. These comparison plates use a parallel projection
       // so the photographer's scale also holds for parts in front of the bore axis.
       const scene = el[Object.getOwnPropertySymbols(el).find(s => s.description === "scene")];
       const camera = scene.camera.clone();
-      if (view === "front") {
+      if (view === "front" || box) {
+        const [x, y, w, h] = box ?? [0, 0, 2790, 210];
         camera.position.set(0, 0, 1.8);
         camera.rotation.set(0, 0, 0);
-        camera.projectionMatrix.makeOrthographic(-1393/3900, 1397/3900, 119/4000, -91/4000, .001, 8);
+        camera.projectionMatrix.makeOrthographic((x-1393)/3900, (x+w-1393)/3900, (119-y)/4000, (119-y-h)/4000, .001, 8);
       } else if (view === "thumb") {
         const target = camera.position.clone().set(.012, -.010, -.010);
         camera.position.copy(target).add(camera.position.clone().set(.09, -.68, -.75));
@@ -65,7 +71,7 @@ try {
       scene.getCamera = () => camera;
       scene.queueRender();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    }, view);
+    }, {view, box});
     await page.waitForFunction(() => document.querySelector("model-viewer").modelIsVisible);
     const poses = [];
     for (const held of view === "f-linkage" ? [false, true] : [false]) {
@@ -115,8 +121,21 @@ try {
       }
       return canvas.toDataURL("image/webp", .96).split(",")[1];
     }, { poses, width, height });
-    await writeFile(new URL("flute-model-" + view + ".webp", output), Buffer.from(webp, "base64"));
+    if (box) detailImages.push(webp);
+    else await writeFile(new URL("flute-model-" + view + ".webp", output), Buffer.from(webp, "base64"));
   }
+  const strip = await page.evaluate(async images => {
+    const canvas = Object.assign(document.createElement("canvas"), {width: 420, height: 280 * images.length});
+    const ctx = canvas.getContext("2d");
+    for (const [i, data] of images.entries()) {
+      const img = new Image();
+      img.src = "data:image/webp;base64," + data;
+      await img.decode();
+      ctx.drawImage(img, 0, i * 280);
+    }
+    return canvas.toDataURL("image/webp", .96).split(",")[1];
+  }, detailImages);
+  await writeFile(new URL("flute-model-keywork.webp", output), Buffer.from(strip, "base64"));
 
   // Use the player's fingering selector for each pose and keep the camera
   // stationary across a pair so the travel of the actual metal is visible.

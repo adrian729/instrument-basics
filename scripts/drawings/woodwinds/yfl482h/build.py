@@ -35,7 +35,7 @@ from dimensions import (
     VENT_MM,
     station,
 )
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import CubicSpline, PchipInterpolator
 from surfaces import (
     BODY_RADIUS,
     CORK,
@@ -256,12 +256,12 @@ def rail(w, name, line, posts, breaks):
                 {core, f"{name} hinge {start}–{finish}"},
             )
         )
+    radius = 1.24 if name == "G-sharp" else 1.38
     for a, b in itertools.pairwise(ends):
         start = station(a) + (1.53 if a in posts else 0.035)
         end = station(b) - (1.53 if b in posts else 0.035)
         if end > start + 0.25:
             length = end - start
-            radius = 1.24 if name == "G-sharp" else 1.38
             w.lathe(
                 f"{name} hinge {a}–{b}",
                 [start, y, z],
@@ -275,45 +275,61 @@ def rail(w, name, line, posts, breaks):
                     (length, 0.73),
                     (0, 0.73),
                 ],
-                sides=32,
+                sides=48,
             )
     # Use the joint's axis as the saddle curvature and extend the post into its bearing.
+    neck = max(0.55, post_length - np.sqrt(width**2 - 1.10**2) + 0.20)
+    stem = np.array(
+        [
+            (0, 2.50),
+            (0.10, 2.42),
+            (0.22, 1.70),
+            (0.33, 1.25),
+            (0.49, 1.11),
+            (0.60, 1.12),
+            (0.67, 1.25),
+            (0.74, 1.29),
+            (0.82, 1.17),
+            (0.90, 1.09),
+            (1.0, 1.10),
+        ]
+    )
+    t = np.linspace(0, 1, 25)
+    stem_profile = list(zip(t * neck, PchipInterpolator(*stem.T)(t)))
+    pole = np.sqrt(width**2 - 0.81**2)
+    land = min(1.50, pole)
+    n = normal(angle)
     for px in posts:
         x = station(px)
-        n = normal(angle)
         w.lathe(
             f"{name} pillar {px}",
             at(x, angle, 9.36),
             n,
-            [
-                (0, 2.50),
-                (0.09 * post_length, 2.42),
-                (0.15 * post_length, 1.73),
-                (0.21 * post_length, 1.31),
-                (0.30 * post_length, 1.14),
-                (0.41 * post_length, 1.12),
-                (0.49 * post_length, 1.26),
-                (0.56 * post_length, 1.31),
-                (0.65 * post_length, 1.08),
-                (post_length - 0.98, 1.06),
-            ],
+            stem_profile,
+            sides=48,
         )
+        # A spherical post head is faced off next to a moving sleeve. At
+        # exposed ends the sphere runs up to the smaller pivot screw instead.
+        bore = 0.72
+        lo = -pole if px == posts[0] else -land
+        hi = pole if px == posts[-1] else land
+        latitude = np.linspace(np.arcsin(lo / width), np.arcsin(hi / width), 37)
+        sphere = np.column_stack((width * np.sin(latitude), width * np.cos(latitude)))
+        # Narrow bevels separate the curved metal, machined ends and bore.
         profile = [
-            (-width * 0.94, 0.72),
-            (-width * 0.94, width * 0.42),
-            (-width * 0.7, width * 0.79),
-            (0, width),
-            (width * 0.7, width * 0.79),
-            (width * 0.94, width * 0.42),
-            (width * 0.94, 0.72),
-            (-width * 0.94, 0.72),
+            (lo - 0.012, bore),
+            (lo - 0.012, sphere[0, 1] - 0.016),
+            *sphere,
+            (hi + 0.012, sphere[-1, 1] - 0.016),
+            (hi + 0.012, bore),
+            (lo - 0.012, bore),
         ]
-        w.lathe(f"{name} bearing {px}", [x, y, z], X, profile, sides=40)
+        w.lathe(f"{name} bearing {px}", [x, y, z], X, profile, sides=64)
     for px, sign in [(posts[0], -1), (posts[-1], 1)]:
         # The axial head of the pivot screw sits just proud of the end bearing.
         w.slotted_screw(
             f"{name} pivot screw {px}",
-            np.array([station(px) + sign * (width + 0.17), y, z]),
+            np.array([station(px) + sign * (pole + 0.17), y, z]),
             sign * X,
             0.79,
             normal(39),
@@ -323,23 +339,25 @@ def rail(w, name, line, posts, breaks):
 def rib(w, name, px_start, px_end, angle, width):
     # Stamped rib soldered to the tube. Its ends taper beyond the outer
     # pillars, particularly clearly on the low B end of the footjoint.
-    rings = []
-    for px, fraction in [
-        (px_start, 0),
-        (px_start + 4, 0.44),
-        (px_start + 10, 0.83),
-        (px_start + 18, 1),
-        (px_end - 18, 1),
-        (px_end - 10, 0.83),
-        (px_end - 4, 0.44),
-        (px_end, 0),
-    ]:
-        angles = np.linspace(angle - width * fraction, angle + width * fraction, 15)
-        p = [(a, BODY_RADIUS - 0.04) for a in angles] + [
-            (a, BODY_RADIUS - 0.04 + 0.34 * fraction) for a in angles[::-1]
-        ]
-        rings.append([at(station(px), a, r) for a, r in p])
-    w.surface(name, np.asarray(rings), SILVER)
+    # Round both ends in plan and roll the thin edge onto the curved tube.
+    # Sections are taken in the plane of the tube cross section, so the
+    # underside stays seated along the full length of the rib.
+    t = np.linspace(0, np.pi / 2, 20)
+    cap = 18 * (1 - np.cos(t))
+    straight = np.arange(px_start + 34, px_end - 18, 16)
+    x = station(np.r_[px_start + cap, straight, px_end - cap[::-1]])
+    fraction = np.r_[np.sin(t), np.ones(len(straight)), np.sin(t[::-1])]
+    theta = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    span = width * fraction[:, None]
+    bevel = np.minimum(span, 1.0)
+    side = np.tanh(2.5 * np.cos(theta)) / np.tanh(2.5)
+    sweep = np.deg2rad(angle + (span - bevel) * side + bevel * np.cos(theta))
+    radius = BODY_RADIUS - 0.07 + (0.18 * fraction[:, None]) * (1 + np.sin(theta))
+    rings = np.stack(
+        np.broadcast_arrays(x[:, None], radius * np.sin(sweep), radius * np.cos(sweep)),
+        axis=-1,
+    )
+    w.surface(name, rings, SILVER)
 
 
 def pad_cup(w, name, pos, n, r, kind):
@@ -401,7 +419,7 @@ def pad_cup(w, name, pos, n, r, kind):
         ]
     else:
         profile += [(1.74, r * 0.19), (1.63, r * 0.16), (1.63, r * 0.12), (1.62, 0)]
-    w.lathe(name + " key cup", pos, n, profile)
+    w.lathe(name + " key cup", pos, n, profile, sides=96)
     pad_cutout = (
         [(0.21, pad_inner), (0.21, pad_inner + 0.41), (0, pad_inner + 0.51)]
         if ring
@@ -482,6 +500,7 @@ def key(w, name, px, radius, kind, angle, raised, hinge, top=11.02):
                 (1.63, 0.34 * r),
                 (1.61, 0),
             ],
+            sides=96,
         )
     else:
         pad_cup(w, name, pos, n, r, kind)
@@ -490,8 +509,7 @@ def key(w, name, px, radius, kind, angle, raised, hinge, top=11.02):
     to_cup = pos - pivot
     towards = unit(to_cup - n * np.dot(to_cup, n))
     edge = pos - towards * (r - 0.45) + n * 1.77
-    edge_direction = unit(edge - pivot)
-    back = pivot - 2.22 * edge_direction
+    sleeve_radius = 1.24 if hinge == G_SHARP else 1.38
     # The shoulder on an open ring flares into the skirt. The closed key has
     # a single much narrower spine which rides over the rim into the dish.
     if kind == "point":
@@ -518,7 +536,6 @@ def key(w, name, px, radius, kind, angle, raised, hinge, top=11.02):
                 edge + n * 0.67,
             ]
         spine = [
-            back,
             pivot,
             *shoulder,
             pos - towards * (r * 0.72) + n * 2.47,
@@ -528,25 +545,26 @@ def key(w, name, px, radius, kind, angle, raised, hinge, top=11.02):
         w.forging(
             name + " pointed arm",
             spine,
-            [0.42, 1.40, 1.25, 1.12, 1.13, 0.85, 0.49, 0.09],
-            [0.38, 1.42, 0.98, 0.81, 0.63, 0.48, 0.29, 0.10],
+            [1.40, 1.25, 1.12, 1.13, 0.85, 0.49, 0.09],
+            [sleeve_radius + 0.24, 0.98, 0.81, 0.63, 0.48, 0.29, 0.10],
             profile=3.0,
+            sleeve_radius=sleeve_radius,
         )
     else:
         shoulder = pos - towards * (r * 0.74) + n * 1.44
         w.forging(
             name + " forged shoulder",
             [
-                back,
                 pivot,
                 pivot + 0.37 * (edge - pivot) + n * 0.40,
                 edge - towards * 2.30,
                 edge,
                 shoulder,
             ],
-            [0.52, 1.48, 1.31, 1.88, 0.42 * r, 0.57 * r],
-            [0.43, 1.42, 0.90, 0.84, 0.76, 0.45],
+            [1.48, 1.31, 1.88, 0.42 * r, 0.57 * r],
+            [sleeve_radius + 0.24, 0.90, 0.84, 0.76, 0.45],
             profile=2.7,
+            sleeve_radius=sleeve_radius,
         )
 
 
@@ -833,10 +851,137 @@ def spatula(w, name, sections, half_thickness=0.34):
     )
     # With u across the strip and v up, their cross product is -tangent.
     rings = rings[:, ::-1]
-    caps = np.broadcast_to(
-        rings[[0, -1]].mean(axis=1, keepdims=True), (2, *rings.shape[1:])
+    root = np.broadcast_to(rings[0].mean(axis=0), rings[:1].shape)
+    # Continue the rolled rim around the free tip. Its two last surveyed
+    # edge points are still a fraction of a millimetre apart.
+    tip = center[-1]
+    extension = min(half_thickness, length[-1]) * tangent[-1]
+    end = [
+        tip + np.cos(a) * (rings[-1] - tip) + np.sin(a) * extension
+        for a in np.linspace(0, np.pi / 2, 10)[1:]
+    ]
+    w.surface(name, np.concatenate((root, rings, end)), SILVER)
+
+
+def touch_outline(edges, samples_per_mm):
+    """Sample opposing flanks from the shank to their shared tangent at the tip."""
+    # Follow the photo outline out along the arm and back round the nose. A
+    # single spline gives both flanks the same tangent where they meet.
+    left, right = edges.transpose(1, 0, 2)
+    outline = np.vstack((left[:-1], edges[-1].mean(axis=0), right[-2::-1]))
+    arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(outline, axis=0), axis=1))]
+    curve = CubicSpline(arc, outline, bc_type="natural")
+    nose = len(left) - 1
+    # Pair corresponding landmarks around the inner and outer bends.
+    span = np.maximum(np.diff(arc[: nose + 1]), np.diff(arc[nose:])[::-1])
+    count = np.ceil(span * samples_per_mm)
+
+    index = np.r_[0, np.cumsum(count)]
+    samples = np.arange(index[-1] + 1)
+    left_t = np.interp(samples, index, arc[: nose + 1])
+    right_t = np.interp(samples, index, arc[nose:][::-1])
+    tangents = np.stack((curve(left_t, 1), curve(right_t, 1)), axis=1)
+    return curve(left_t), curve(right_t), tangents
+
+
+def shake_touch(w, sections):
+    """Roll a continuous edge around the side B-flat lever and its rounded fingertip."""
+    name = "Side B-flat touch"
+    w.key_blanks.add(name)
+    edges = np.array(sections).reshape(-1, 2, 3)
+    edges[:, :, 0] = station(edges[:, :, 0])
+    edges[:, :, 1] = (119 - edges[:, :, 1]) / 4
+    left, right, tangents = touch_outline(edges, samples_per_mm=7)
+    across = np.linspace(0, 1, 19)[None, :, None]
+    # The finger surface rises across the tube and crowns gently lengthwise.
+    # Its height over the connector is taken from the fitted lever at rest.
+    crown = CubicSpline(
+        [-10.5, -8.5, -7, -5.5, -4, -2.5, -1.2, 0, 1.0],
+        [16.99, 17.58, 18.06, 18.58, 19.04, 19.34, 19.43, 19.35, 19.22],
+        bc_type="natural",
     )
-    w.surface(name, np.concatenate((caps[:1], rings, caps[1:])), SILVER)
+
+    def skin(left, right):
+        face = left[:, None] * (1 - across) + right[:, None] * across
+        x, y, z = np.moveaxis(face, -1, 0)
+        dx = x - station(1820)
+        mix = np.clip((x - station(1792)) / (station(1810) - station(1792)), 0, 1)
+        z += mix**2 * (3 - 2 * mix) * (crown(y) - 0.012 * dx**2 - z)
+        up = unit(np.cross(np.gradient(face, axis=1), np.gradient(face, axis=0)))
+        # At the nose the width vanishes. Use the tangent plane of the crown.
+        up[-1] = unit(np.array([0.024 * dx[-1, 0], -crown(y[-1, 0], 1), 1]))
+        outward = unit(np.cross(up[:, [0, -1]], tangents))
+        return face, up, outward
+
+    face, _, outward = skin(left, right)
+    bevel = 0.62
+    core = face[:, [0, -1]] - bevel * outward
+    w.rolled_plate(name, *skin(core[:, 0], core[:, 1]), bevel)
+
+
+def g_sharp_touch(w):
+    """A shallow spoon with a continuous radius from its shank around the fingertip."""
+    name = "G-sharp spoon and shank"
+    w.key_blanks.add(name)
+    # Left and right silhouettes on Yamaha's front plate, traced from the shank.
+    py, left_px, right_px = np.array(
+        [
+            (120, 1632, 1642),
+            (103, 1632.4, 1642.5),
+            (79, 1632.2, 1641.8),
+            (70, 1631.4, 1640.9),
+            (64, 1629.5, 1640.1),
+            (59, 1624.5, 1639.7),
+            (54, 1608, 1639.1),
+            (50, 1593.3, 1638.3),
+            (44, 1581.8, 1636.5),
+            (36, 1574.9, 1633.2),
+            (30, 1571.8, 1629.7),
+            (25, 1570.9, 1626.3),
+            (20, 1571.4, 1620.7),
+            (14, 1573.9, 1611.7),
+            (10.3, 1579.1, 1601.6),
+            (8.5, 1589.1, 1589.1),
+        ]
+    ).T
+    y = (119 - py) / 4
+    edges = np.stack(
+        [np.column_stack((station(x), y)) for x in (left_px, right_px)], axis=1
+    )
+    left, right, tangent = touch_outline(edges, samples_per_mm=4)
+
+    # Fit the rise along the shank independently of the changing width at
+    # the shoulder. The finger face has a slight dish across its length.
+    height = CubicSpline(
+        [-0.25, 4, 10, 15, 20, 25, 28],
+        [13.8, 14.39, 14.33, 13.70, 12.22, 9.91, 8.53],
+        bc_type="natural",
+    )
+    spine = CubicSpline(
+        [-0.25, 9, 15, 20, 24, 28],
+        station(np.array([1637, 1636, 1631, 1609, 1597, 1589])),
+        bc_type="natural",
+    )
+    dish = 0.010
+    across = np.linspace(0, 1, 17)[None, :, None]
+
+    def skin(left, right):
+        x, y = np.moveaxis(
+            left[:, None] * (1 - across) + right[:, None] * across, -1, 0
+        )
+        dx = x - spine(y)
+        face = np.stack((x, y, height(y) + dish * dx**2), axis=-1)
+        zx = 2 * dish * dx
+        zy = height(y, 1) - zx * spine(y, 1)
+        up = unit(np.stack((-zx, -zy, np.ones_like(x)), axis=-1))
+        tz = zx[:, [0, -1]] * tangent[:, :, 0] + zy[:, [0, -1]] * tangent[:, :, 1]
+        outward = unit(np.cross(up[:, [0, -1]], np.dstack((tangent, tz))))
+        return face, up, outward
+
+    radius = 0.56
+    face, _, outward = skin(left, right)
+    core = (face[:, [0, -1]] - radius * outward)[:, :, :2]
+    w.rolled_plate(name, *skin(core[:, 0], core[:, 1]), radius)
 
 
 def body_action(w):
@@ -873,29 +1018,12 @@ def body_action(w):
         [1.32, 1.25, 1.17, 1.18, 1.24],
         [0.94, 0.88, 0.81, 0.78, 0.74],
     )
-    blade(
-        w,
-        "G-sharp spoon and shank",
-        [
-            (9.5, 1588, 1595, 8.6),
-            (11.4, 1580, 1601, 9.3),
-            (17, 1574, 1614, 10.13),
-            (25, 1572.7, 1624, 11.15),
-            (36, 1577.8, 1632, 12.4),
-            (47, 1596, 1637, 13.26),
-            (54, 1616, 1639.4, 13.6),
-            (64, 1627, 1640.6, 13.9),
-            (79, 1630, 1642, 14.33),
-            (103, 1631, 1642.5, 14.39),
-            (120, 1632, 1642, 13.8),
-        ],
-        thickness=0.66,
-    )
+    g_sharp_touch(w)
     for label, px in [("D trill", 1937), ("D-sharp trill", 2049)]:
         # A continuous teardrop and shank. The shank sweeps behind the higher
         # main hinge, then up into the gap between the right-hand ring keys.
         rows = [
-            (99, -1, 2, 15.92),
+            (98.9, 0.3, 0.3, 15.91),
             (100.3, -4.8, 5.1, 16.02),
             (104, -8.2, 8.7, 16.00),
             (111, -9.6, 10.0, 15.88),
@@ -917,9 +1045,8 @@ def body_action(w):
 
     # The shake lever is a single bent strip. Its long edge passes over
     # the F-sharp arm, level with the root of the widened finger touch.
-    spatula(
+    shake_touch(
         w,
-        "Side B-flat touch",
         [
             (1724.8, 170.1, 7.36, 1734.3, 170.1, 7.36),
             (1724.8, 168.81, 9.7, 1734.3, 168.81, 9.7),
@@ -941,7 +1068,6 @@ def body_action(w):
             (1820.5, 119.3, 19.28, 1825.7, 120.9, 19.25),
             (1822.4, 119.6, 19.27, 1823.3, 119.9, 19.26),
         ],
-        half_thickness=0.66,
     )
     # From the front the F connector disappears behind the B-flat shake
     # touch. Its finger and the cushioned lug on the back of the touch
@@ -1132,34 +1258,48 @@ def needle_spring(w, hinge, post, catch, clock=0):
     )
 
 
-def blade(w, name, stations, along_x=False, thickness=0.57):
-    """Loft both edges of a stamped touch measured in the Yamaha front view.
-
-    The fourth coordinate is the height above the tube in the oblique view.
-    Sections have a broad convex face, turned edge and a much flatter underside.
-    """
+def blade(w, name, stations, thickness):
+    """Continuous silver from the round fingertip to its shank, in Yamaha's front view."""
     w.key_blanks.add(name)
-    rows = np.array(stations)
-    t = np.linspace(rows[0, 0], rows[-1, 0], max(24, len(rows) * 5))
-    left, right, z = PchipInterpolator(rows[:, 0], rows[:, 1:])(t).T
-    # Roll the metal edge without shrinking the asymmetric outline about its centroid.
-    theta = np.arange(48) * 2 * np.pi / 48
-    u = np.sign(np.cos(theta)) * abs(np.cos(theta)) ** 0.68
-    v = np.sign(np.sin(theta)) * abs(np.sin(theta)) ** 0.78
-    width = ((right - left) / 8)[:, None]
-    across = (right + left)[:, None] / 2 + width * 4 * u
-    along = np.broadcast_to(t[:, None], across.shape)
-    px, py = (along, across) if along_x else (across, along)
-    relief = np.minimum(width / 0.5, 1)
-    height = z[:, None] + thickness * relief * v + 0.48 * relief * (1 - u**2)
-    rings = np.stack((station(px), (119 - py) / 4, height), axis=2)
-    if along_x:
-        rings = rings[:, ::-1]
-    # The terminal sections can meet a hinge or a solid web inside the arm.
-    caps = np.broadcast_to(
-        rings[[0, -1]].mean(axis=1, keepdims=True), (2, *rings.shape[1:])
+    rows = np.asarray(stations)
+    along = rows[:, 0]
+    # The width of a round tip grows with the square root of the distance
+    # from its pole. A last finite-width section and flat cap leave a notch.
+    knots = np.sqrt(along - along[0])
+    t = np.linspace(0, knots[-1], 151)
+    py = along[0] + t**2
+    left, right = CubicSpline(knots, station(rows[:, 1:3]), bc_type="natural")(t).T
+    z = CubicSpline(along, rows[:, 3], bc_type="natural")(py)
+    y = (119 - py) / 4
+    theta = np.linspace(0, 2 * np.pi, 64, endpoint=False)
+    # Round the edge over its physical thickness, even where the shoulder
+    # narrows quickly. Offset in the plane of the outline on both flanks.
+    inset = thickness**2 - (y[:, None] - y) ** 2
+    reach = np.sqrt(inset.clip(min=0))
+    inner_left = np.max(np.where(inset >= 0, left + reach, -np.inf), axis=1)
+    inner_right = np.min(np.where(inset >= 0, right - reach, np.inf), axis=1)
+    middle = np.clip((inner_left + inner_right) / 2, left, right)
+    inner_left = np.minimum(inner_left, middle)
+    inner_right = np.maximum(inner_right, middle)
+    side = np.cos(theta)
+    outer = np.where(side > 0, right[:, None], left[:, None])
+    inner = np.where(side > 0, inner_right[:, None], inner_left[:, None])
+    edge = np.abs(np.sin(theta))
+    x = (
+        middle[:, None]
+        + (inner - middle[:, None]) * side**2
+        + (outer - inner) * (1 - edge)
     )
-    w.surface(name, np.concatenate((caps[:1], rings, caps[1:])), SILVER)
+    # Carry the radius around the end of the blade in the longitudinal
+    # plane as well.
+    nose = np.maximum(1 - (y[0] - y) / thickness, 0)
+    depth = thickness * np.sqrt(1 - nose**2)
+    height = z[:, None] + depth[:, None] * np.sign(np.sin(theta)) * np.sqrt(
+        1 - (1 - edge) ** 2
+    )
+    rings = np.stack(np.broadcast_arrays(x, y[:, None], height), axis=-1)
+    heel = np.broadcast_to(rings[-1].mean(axis=0), rings[-1:].shape)
+    w.surface(name, np.concatenate((rings, heel)), SILVER)
 
 
 def foot_action(w):
@@ -1297,12 +1437,10 @@ def foot_action(w):
             STEEL,
             36,
         )
-        w.lathe(
-            name + " revolving roller",
-            origin,
-            X,
+        # The roller surrounds a separate pintle. Its crown has a level
+        # playing area and gently turned ends around the open axial bore.
+        roller = np.array(
             [
-                (0.40, 0.77),
                 (0.40, 1.24),
                 (0.64, 1.61),
                 (1.30, 1.86),
@@ -1312,10 +1450,17 @@ def foot_action(w):
                 (11.1, 2.15),
                 (12.85, 1.88),
                 (13.58, 1.49),
-                (13.66, 0.77),
-                (0.40, 0.77),
-            ],
-            sides=64,
+                (13.66, 1.24),
+            ]
+        )
+        stations = np.unique(np.r_[roller[:, 0], np.linspace(0.40, 13.66, 40)])
+        barrel = zip(stations, PchipInterpolator(*roller.T)(stations))
+        w.lathe(
+            name + " revolving roller",
+            origin,
+            X,
+            [(0.40, 0.77), *barrel, (13.66, 0.77), (0.40, 0.77)],
+            sides=72,
         )
         end = station(crank) - origin[0]
         w.lathe(

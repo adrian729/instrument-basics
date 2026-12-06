@@ -8,14 +8,14 @@ from pathlib import Path
 import numpy as np
 import trimesh
 from PIL import Image
-from scipy.interpolate import CubicSpline, PchipInterpolator
+from scipy.interpolate import CubicHermiteSpline, CubicSpline, PchipInterpolator
 from scipy.spatial import Delaunay
 from trimesh.ray.ray_pyembree import RayMeshIntersector
 from trimesh.visual.material import PBRMaterial
 
 # Use the same revolved and swept surface primitives as the other instruments.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "brass/ytr8335la"))
-from geometry import Workshop, ring_normals, unit
+from geometry import Surface, Workshop, ring_normals, unit
 
 WALL = 0.38
 BODY_RADIUS = 19.0 / 2 + WALL
@@ -184,7 +184,9 @@ class Flute(Workshop):
                 part.name,
                 part.rings.reshape(-1, 3),
                 part.triangles(),
-                ring_normals(part.rings),
+                part.vertex_normals
+                if part.vertex_normals is not None
+                else ring_normals(part.rings),
                 part.material,
             )
         self.drill_bearings()
@@ -208,6 +210,36 @@ class Flute(Workshop):
         temporary = path.with_suffix(".building")
         temporary.write_bytes(attach_action(assembled, self.scene.geometry))
         temporary.replace(path)
+
+    def rolled_plate(self, name, face, up, outward, radius):
+        """Offset a two-sided silver blank about a round, constant-radius edge."""
+        phase = np.linspace(0, np.pi, 25)[1:-1, None]
+        left, right = [
+            np.cos(phase) * up[:, i, None] + np.sin(phase) * outward[:, i, None]
+            for i in [0, -1]
+        ]
+        normals = np.concatenate((up, right, -up[:, ::-1], left[:, ::-1]), axis=1)
+        middle = np.concatenate(
+            (
+                face,
+                np.broadcast_to(face[:, -1:], right.shape),
+                face[:, ::-1],
+                np.broadcast_to(face[:, :1], left.shape),
+            ),
+            axis=1,
+        )
+        rings = middle + radius * normals
+        root = np.broadcast_to(rings[0].mean(axis=0), rings[:1].shape)
+        cap_normal = unit(np.cross(face[0, -1] - face[0, 0], up[0, 0]))
+        cap_normals = np.broadcast_to(cap_normal, root.shape)
+        self.parts.append(
+            Surface(
+                name,
+                SILVER,
+                np.concatenate((root, rings)),
+                vertex_normals=np.concatenate((cap_normals, normals)).reshape(-1, 3),
+            )
+        )
 
     def lathe(self, name, origin, axis, profile, material=SILVER, sides=64):
         # Sample long hinge barrels between their end rings as neighboring arms
@@ -284,18 +316,38 @@ class Flute(Workshop):
         material=SILVER,
         profile=2.0,
         end_round=1.0,
+        sleeve_radius=None,
     ):
         """Loft elliptical sections along a key arm; round the two exposed tips."""
         if material == SILVER:
             self.key_blanks.add(name)
         p = np.asarray(points, dtype=float)
         s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
-        samples = np.linspace(0, s[-1], max(12, int(s[-1] * 1.8)))
-        centers = PchipInterpolator(s, p)(samples)
-        directions = unit(np.gradient(centers, axis=0))
-        directions[[0, -1]] = unit(np.stack((p[1] - p[0], p[-1] - p[-2])))
-        w = PchipInterpolator(s, widths)(samples)
-        h = PchipInterpolator(s, thicknesses)(samples)
+        # A cup arm has an exposed heel wrapped around its hinge barrel.
+        # Resolve the changing cross section closely enough for a silver highlight.
+        slopes = unit(np.stack((p[1] - p[0], p[-1] - p[-2])))
+        section = PchipInterpolator(s, np.column_stack((widths, thicknesses)))
+        if sleeve_radius is not None:
+            samples = np.union1d(s, np.linspace(0, s[-1], max(12, int(s[-1] * 3.2))))
+            # At the heel the axial width lies along the rod and the upper
+            # and lower surfaces leave the round saddle tangentially.
+            slopes[0, 0] = 0
+            # Keep each coordinate monotone between surveyed points: the
+            # F-sharp shoulder passes directly under the moving B-flat lever.
+            tangents = PchipInterpolator(s, p)(s, 1)
+            tangents[0] = unit(slopes[0])
+            path = CubicHermiteSpline(s, p, tangents)
+            centers = path(samples)
+            directions = unit(path(samples, 1))
+            tangent = section(s, 1)
+            tangent[0] = 0
+            section = CubicHermiteSpline(s, section(s), tangent)
+        else:
+            samples = np.linspace(0, s[-1], max(12, int(s[-1] * 1.8)))
+            centers = PchipInterpolator(s, p)(samples)
+            directions = unit(np.gradient(centers, axis=0))
+            directions[[0, -1]] = slopes
+        w, h = section(samples).T
         # Parallel transport the section through the bend. Projecting one
         # fixed width vector at every station pinches a crank to a line when
         # its return leg becomes parallel to that vector.
@@ -313,7 +365,7 @@ class Flute(Workshop):
                 + np.cross(turn, np.cross(turn, prev)) / (1 + np.dot(a, b))
             )
         v = np.cross(directions, u)
-        circle = outline(32, profile)
+        circle = outline(48 if sleeve_radius is not None else 32, profile)
         rings = (
             centers[:, None, :]
             + (u * w[:, None])[:, None, :] * circle[None, :, 0, None]
@@ -332,6 +384,22 @@ class Flute(Workshop):
                     * (end_round if sign > 0 else 1)
                     for t in np.linspace(np.pi / 2, 0, 5)[:-1]
                 ]
+            )
+        if sleeve_radius is not None:
+            # Back of the forging: a shallow saddle continuous with the arm
+            # and seated on its own sleeve. The outer crown stands just proud
+            # of the barrel and the two side edges taper into the silver.
+            a = np.linspace(0, np.pi / 2, 23, endpoint=False)[:, None]
+            rise = np.sin(a)
+            # The heel ends in a short rounded toe. Close it at a single
+            # pole so the two flanks carry one highlight around the tip.
+            side = circle[:, 0] * rise / np.sqrt(0.30 + 0.70 * rise**2)
+            back = sleeve_radius + 0.66 - 0.39 * side**4
+            caps[0] = (
+                centers[0]
+                + (w[0] * side)[:, :, None] * u[0]
+                - (back * np.cos(a))[:, :, None] * directions[0]
+                + (h[0] * rise * circle[:, 1])[:, :, None] * v[0]
             )
         self.surface(name, np.concatenate((caps[0], rings, caps[1][::-1])), material)
 
@@ -636,8 +704,15 @@ class Flute(Workshop):
         radial = np.column_stack((np.zeros(len(t)), np.sin(t), np.cos(t)))
         slope = (radius(x + 0.01) - radius(x - 0.01)) / 0.02
         normals = unit(radial - slope[:, None] * X)
-        for inner, mat in [(False, material), (True, LINING if bore_radius is None else material)]:
-            r = bore_radius(x) if inner and bore_radius else radius(x) - (WALL if inner else 0)
+        for inner, mat in [
+            (False, material),
+            (True, LINING if bore_radius is None else material),
+        ]:
+            r = (
+                bore_radius(x)
+                if inner and bore_radius
+                else radius(x) - (WALL if inner else 0)
+            )
             v = x[:, None] * X + r[:, None] * radial
             f = inner_faces if inner else outer_faces
             self.mesh(
@@ -670,7 +745,9 @@ class Flute(Workshop):
         dx = np.sign(u) * (
             straight + end_radius * np.cos(arc) - np.maximum(0, distance - quarter_arc)
         )
-        angle = np.arcsin(cls.LIP_HALF_WIDTH * np.sign(v) * np.sin(arc) / cls.LIP_RADIUS)
+        angle = np.arcsin(
+            cls.LIP_HALF_WIDTH * np.sign(v) * np.sin(arc) / cls.LIP_RADIUS
+        )
         rim = (
             (hole.x + dx)[:, None] * X
             + cls.LIP_CENTER

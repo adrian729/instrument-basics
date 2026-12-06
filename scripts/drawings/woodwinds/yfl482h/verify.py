@@ -20,6 +20,7 @@ from dimensions import (
     MAIN,
     THUMB_AXIS,
     THUMB_ORIGIN,
+    TRILL,
     TRILL_ANGLE,
     TRILL_VENTS,
     VENT_MM,
@@ -129,6 +130,25 @@ def edge_crossing(moving, rays):
 
 def check_edges(moving, rays, label):
     assert not edge_crossing(moving, rays), label
+
+
+def bearing_heads(parts):
+    """Measure the curved faces between the two machined ends, including facet error."""
+    axes = {"Main": MAIN, "Trill": TRILL, "Foot": FOOT, "G-sharp": G_SHARP}
+    checked = 0
+    for name, mesh in parts.items():
+        if " bearing " not in name:
+            continue
+        rail, _, px = name.split()
+        center = [station(int(px)), *axes[rail]]
+        radius = 1.63 if rail == "G-sharp" else 2.05
+        points = mesh.triangles_center - center
+        distance = np.linalg.norm(points, axis=1)
+        # Exclude the flat lands and the drilled interior.
+        curved = (abs(points[:, 0]) < 0.68 * radius) & (distance > 0.8 * radius)
+        assert curved.any() and np.max(abs(distance[curved] - radius)) < 0.005, name
+        checked += 1
+    assert checked == 13
 
 
 def clearances(parts):
@@ -357,7 +377,8 @@ def mating_faces(parts, nodes, expected_contacts=8):
 
     seat_names = {
         face["id"]: node["name"]
-        for node in nodes for face in node.get("extras", {}).get("seat", [])
+        for node in nodes
+        for face in node.get("extras", {}).get("seat", [])
     }
     contacts = 0
     for name, node in names.items():
@@ -517,6 +538,7 @@ if __name__ == "__main__":
     glb = path.read_bytes()
     nodes = json.loads(glb[20 : 20 + struct.unpack_from("<I", glb, 12)[0]])["nodes"]
     calipers(parts)
+    bearing_heads(parts)
     mating_faces(parts, nodes)
     attached_parts(parts, nodes)
     finger_access(parts, nodes)
