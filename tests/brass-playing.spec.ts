@@ -124,9 +124,13 @@ test("open harmonics, slide corrections and valves are independently playable", 
   await page.keyboard.up("3"); await page.keyboard.up("ArrowRight");
   expect((await pose(page)).s3).toBe(0);
   const harmonics = page.getByRole("group", {name: "Harmonic", exact: true});
+  const preview = page.getByRole("status", {name: "Pitch on blow"});
+  await expect(preview).toHaveText("Written C4 · sounds B♭3");
   await expect(harmonics.getByRole("button")).toHaveCount(12);
   await expect(harmonics.getByRole("button", {pressed: true})).toHaveText("2");
   await harmonics.getByRole("button", {name: "3", exact: true}).click();
+  await expect(preview).toHaveText("Written G4 · sounds F4");
+  await expect(page.locator("#sounding")).toBeEmpty();
   await page.keyboard.down("Space");
   await expect(page.locator("#sounding")).toHaveText("Written G4 · sounds F4");
   await page.keyboard.down("1");
@@ -139,6 +143,19 @@ test("open harmonics, slide corrections and valves are independently playable", 
   await page.keyboard.up("1");
   await page.keyboard.up("Space");
   await expect(page.locator("#sounding")).toBeEmpty();
+  await expect(preview).toHaveText("Written G4 · sounds F4");
+  // On the seventh harmonic the active third slide takes the pitch past the nearest semitone.
+  await harmonics.getByRole("button", {name: "7", exact: true}).click();
+  await page.keyboard.down("ArrowRight");
+  await expect(preview).toHaveText("Written B♭5 · sounds A♭5");
+  await page.keyboard.down("3");
+  await expect(preview).toHaveText("Written F♯5 · sounds E5");
+  await page.keyboard.up("ArrowRight");
+  await expect(preview).toHaveText("Written G5 · sounds F5");
+  await page.keyboard.down("Space");
+  await expect(page.locator("#sounding")).toHaveText(await preview.innerText());
+  await page.keyboard.up("Space");
+  await page.keyboard.up("3");
   for (const [limit, arrow] of [["1", "ArrowDown"], ["12", "ArrowUp"]]) {
     await harmonics.getByRole("button", {name: limit, exact: true}).click();
     await page.keyboard.press(arrow);
@@ -156,9 +173,14 @@ test("harmonic buttons retune a latched tone by touch @phone", async ({page}) =>
   await page.goto("/reviews/trumpet-model.html?instrument=cornet");
   await page.getByRole("tab", {name: "Valves"}).tap();
   await page.getByRole("checkbox", {name: "Latch"}).check();
+  const preview = page.getByRole("status", {name: "Pitch on blow"});
+  await page.getByRole("button", {name: "Valve 1", exact: true}).tap();
+  await expect(preview).toHaveText("Written B♭3 · sounds A♭3");
+  await expect(page.locator("#sounding")).toBeEmpty();
   await page.getByRole("button", {name: "Blow", exact: true}).tap();
   await page.getByRole("group", {name: "Harmonic", exact: true}).getByRole("button", {name: "4", exact: true}).tap();
-  await expect(page.locator("#sounding")).toHaveText("Written C5 · sounds B♭4");
+  await expect(preview).toHaveText("Written B♭4 · sounds A♭4");
+  await expect(page.locator("#sounding")).toHaveText(await preview.innerText());
 });
 
 test("the actual pearl can be played from above", async ({page}) => {
@@ -197,6 +219,8 @@ test("the noncompensating side piston and alternative guide transpositions", asy
   await frame.getByRole("checkbox",{name:"Latch",exact:true}).check();
   await frame.locator('[data-fingering="C4-0"]').click();
   await expect(frame.locator("#sounding")).toHaveText("Written C4 · sounds C4");
+  await frame.getByRole("tab", {name: "Valves"}).click();
+  await expect(frame.getByRole("status", {name: "Pitch on blow"})).toHaveText("Written C4 · sounds C4");
 });
 
 test("the flugelhorn linkage keeps both pin joints seated as the crook and its open drain travel", async ({page}) => {

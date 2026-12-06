@@ -23,6 +23,7 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
   const scene = viewer[$scene];
   const latch = element<HTMLInputElement>("latch"), release = element<HTMLButtonElement>("release");
   const harmonicGroup = element("harmonic"), sounding = element<HTMLOutputElement>("sounding");
+  const blowPitch = element<HTMLOutputElement>("blow-pitch");
   const valvesPanel = element("valves");
   const harmonicButtons: HTMLButtonElement[] = [];
   let harmonic = 2;
@@ -57,6 +58,10 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
     else frame = requestAnimationFrame(tick);
   }
 
+  function describePitch(hz: number) {
+    return "Written " + pitchLabel(hz / 2 ** (transpose / 12)) + " · sounds " + pitchLabel(hz);
+  }
+
   function settle() {
     if (!action) return;
     const down = new Set([...latched, ...held.values()]);
@@ -89,15 +94,16 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
     for (const [id, button] of buttons)
       button.setAttribute("aria-pressed", String(target.has(id) || id === selected || (id === "blow" && down.has(id))));
     release.disabled = !down.size;
-    let hz = 0;
-    if (preset) hz = hertz(preset.pitch, transpose);
-    else if (down.has("blow")) {
-      const draws = new Map<string, number>();
-      for (const [id, input] of action.inputs) if (down.has(id) && id.startsWith("s")) draws.set(id, input.travel.length());
-      hz = freePitch(fundamental, harmonic, down, draws);
-    }
-    sounding.value = hz ? "Written " + pitchLabel(hz / 2 ** (transpose / 12)) + " · sounds " + pitchLabel(hz) : "";
-    sound(hz);
+    const draws = new Map<string, number>();
+    for (const [id, input] of action.inputs) if (down.has(id) && id.startsWith("s")) draws.set(id, input.travel.length());
+    const manualHz = freePitch(fundamental, harmonic, down, draws);
+    const preview = describePitch(manualHz);
+    if (blowPitch.value !== preview) blowPitch.value = preview;
+
+    const playing = Boolean(preset) || down.has("blow");
+    const hz = preset ? hertz(preset.pitch, transpose) : manualHz;
+    sounding.value = playing ? describePitch(hz) : "";
+    sound(playing ? hz : 0);
   }
 
   function clear() {
