@@ -56,8 +56,14 @@ export function fullCard(n: Note<Shown>, i: Instrument, fit: { low: number; high
   const details = rest.length > 0 && h("details", { className: "alternatives", open, ontoggle: () => { if (details && details.open && !list.hasChildNodes()) list.append(...rest.map((f) => fingering(f))); } },
     h("summary", {}, rest.length === 1 ? "1 alternative" : `${rest.length} alternatives`), list);
   if (open) list.append(...rest.map((f) => fingering(f)));
-  return h("article", { className: "note", dataset: { note: n.id } }, noteHead(n, i, fit, heading), fingering(first, true), details);
+  return h("article", { className: "note", dataset: { note: n.id, fingerings: String(n.fingerings.length) } }, noteHead(n, i, fit, heading), h("div", { className: "note-fingerings" }, fingering(first, true), details));
 }
+
+// The overview's alternatives of a note: each a small card, numbered (a letter after a note would be read as its flat).
+export const miniAlternatives = (n: Note<Shown>, onOpen: (n: Note<Shown>) => void) => n.fingerings.slice(1).map((f, k) =>
+  h("button", { type: "button", className: "note mini alternative", title: f.note || "Open this note's card", dataset: { note: n.id }, attrs: { "aria-haspopup": "dialog" }, onclick: () => onOpen(n) },
+    h("span", { className: "note-name alt-name" }, `alt ${k + 1}`),
+    f.diagram("mini")));
 
 export function miniCard(n: Note<Shown>, onOpen: (n: Note<Shown>) => void) {
   const more = n.fingerings.length - 1;

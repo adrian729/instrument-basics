@@ -33,7 +33,7 @@ function ladder(i: Instrument) {
   const notes = i.registers.flatMap((r) => r.notes), low = midi(notes[0].pitch), span = midi(notes.at(-1)!.pitch) - low + 1;
   const stretch = (r: Instrument["registers"][number], n: number) => h("span", {
     className: "rung-bar",
-    style: `--from: ${midi(r.notes[0].pitch) - low}; --to: ${midi(r.notes.at(-1)!.pitch) - low + 1}; --shade: ${i.registers.length > 1 ? n / (i.registers.length - 1) : 1}`,
+    style: `--from: ${midi(r.notes[0].pitch) - low}; --to: ${midi(r.notes.at(-1)!.pitch) - low + 1}; --tone: var(--grey-${[80, 65, 50, 35, 20][i.registers.length > 1 ? Math.round(n / (i.registers.length - 1) * 4) : 4]})`,
   });
   const row = (name: HTMLElement, from: Note<Shown>, to: Note<Shown>, ...bars: HTMLElement[]) => h("li", { className: "rung" },
     name, h("span", { className: "range" }, rangeText(from.pitch, to.pitch)), h("span", { className: "rung-lane" }, ...bars));
@@ -95,9 +95,11 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   const drawing = h("figure", { className: "real" }, h("figcaption", { className: "caption" }, "The instrument"), i.drawing());
   const diagram = h("figure", { className: "simple" });
   const shown = h("div", { className: "shown", ariaLive: "polite" }); // (the note picked, said)
-  const select = h("select", { ariaLabel: "Note", onchange: () => show(Number(select.value)) });
-  const step = (by: number, label: string, sign: string) => h("button", { type: "button", className: "step", ariaLabel: label, title: label, onclick: () => show(Math.max(-1, Math.min(notes.length - 1, Number(select.value) + by))) }, sign);
-  const back = step(-1, "The note below", "‹"), on = step(1, "The note above", "›");
+  // The note picker: the register chosen, and a button for each of its notes (pressed again, it lets go).
+  const starts = i.registers.map((_, n) => i.registers.slice(0, n).reduce((sum, r) => sum + r.notes.length, 0));
+  let picked = -1, register = 0;
+  const registerSwitch = h("div", { className: "switch", role: "group", ariaLabel: "Register" });
+  const noteRow = h("div", { className: "finger-notes", role: "group", ariaLabel: "Note" });
   const mapping = h("div", { className: `mapping${drawing.querySelector(".wide") ? " wide" : ""}` }, drawing, h("div", { className: "mapping-panel" }, diagram, shown));
 
   // A key pointed at (or tapped: it stays, until another tap) lit on the drawing and the diagram, the rest dimmed.
@@ -114,22 +116,19 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   mapping.addEventListener("pointerleave", () => light(stuck));
   mapping.addEventListener("click", (e) => { const key = keyAt(e); stuck = key === stuck ? "" : key; light(stuck); });
 
-  // The select's notes, by register, in the naming chosen (solfège has no octaves: the letters' beside it).
+  // The register's notes, in the naming chosen.
   function fill() {
-    const picked = select.value || "-1";
-    let at = 0;
-    select.replaceChildren(h("option", { value: "-1" }, "No note: every key named"),
-      ...i.registers.map((r) => h("optgroup", { label: r.name }, ...r.notes.map((n) => h("option", { value: String(at++) },
-        choices.names === "letters" ? nameText(n.pitch, "letters") : `${nameText(n.pitch, "solfege")} (${nameText(n.pitch, "letters")})`)))));
-    select.value = picked;
+    registerSwitch.hidden = i.registers.length < 2;
+    registerSwitch.replaceChildren(...i.registers.map((r, n) => h("button", { type: "button", attrs: { "aria-pressed": n === register }, onclick: () => { register = n; fill(); } }, r.nav)));
+    noteRow.replaceChildren(...i.registers[register].notes.map((n, at) => {
+      const index = starts[register] + at;
+      return h("button", { type: "button", className: "finger-note", dataset: { index: String(index) }, attrs: { "aria-pressed": index === picked }, onclick: () => show(index === picked ? -1 : index) }, ...shortName(n.pitch));
+    }));
   }
   // A note's standard fingering on both (-1: none, every key up and named).
   function show(index: number) {
-    const focused = document.activeElement;
-    select.value = String(index);
-    back.disabled = index < 0;
-    on.disabled = index === notes.length - 1;
-    if ((focused === back && back.disabled) || (focused === on && on.disabled)) select.focus(); // (a button that's just gone dead can't keep the keyboard)
+    picked = index;
+    for (const b of noteRow.querySelectorAll<HTMLElement>(".finger-note")) b.setAttribute("aria-pressed", String(Number(b.dataset.index) === index));
     const note = notes[index], f = note ? note.n.fingerings[0] : i.blank, svg = f.diagram("key");
     diagram.replaceChildren(h("figcaption", { className: "caption" }, "Its diagram, as on every card"), svg);
     press(drawing, pressed(svg));
@@ -139,14 +138,15 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
       inWords(f),
       f.note && h("p", { className: "comment" }, f.note),
       h("button", { type: "button", className: "link", onclick: () => onOpen(note.n) }, more ? `Its card, with ${more === 1 ? "1 alternative" : `${more} alternatives`}` : "Its card"))
-      : h("div", {}, h("p", { className: "comment" }, "Point at a key, or tap it, to find it on both. Pick a note to see its standard fingering on the instrument."));
+      : h("div", {}, h("p", { className: "comment" }, "Point at a key, or tap it, to find it on both. Press a note to see its standard fingering on the instrument; press it again to let go."));
     shown.replaceChildren(...said.childNodes);
     light(stuck); // (the key tapped, lit on the new diagram too)
   }
   fill();
   show(-1);
 
-  const model = i.id === "flute" ? concertFluteModel : i.id === "piccolo" ? piccoloModel : brassModel(i.options.drawing);
+  // (a model is shared as a drawing is: the alto flute has the concert flute's, the D♭ piccolo the C piccolo's, as the brass share theirs)
+  const model = i.options.drawing === "flute" ? concertFluteModel : i.options.drawing === "piccolo" ? piccoloModel : brassModel(i.options.drawing);
   const root = h("div", { className: "view guide" },
     h("header", { className: "view-head" },
       h("div", { className: "view-title" },
@@ -156,7 +156,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
     h("section", { className: "legend", id: "legend", attrs: { "aria-labelledby": "legend-title" } },
       h("h2", { id: "legend-title" }, "The instrument, its keys, and how the diagrams show them"),
       h("div", { className: "stepper", role: "group", ariaLabel: "A note's fingering, on the instrument and its diagram" },
-        h("span", { className: "field-name" }, "Finger a note"), back, h("span", { className: "select" }, select), on),
+        h("span", { className: "field-name" }, "Finger a note"), registerSwitch, noteRow),
       mapping,
       h("div", { className: "reading" },
         h("h3", {}, "Reading the diagrams"),

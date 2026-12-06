@@ -63,19 +63,26 @@ test("the cornet guides use the B-flat model with separate views of the two drai
   }
 });
 
-test("model backgrounds follow the guide theme and remember a custom color across instruments", async ({ page }) => {
+test("model backgrounds are the page's green, and a custom color is remembered across instruments", async ({ page }) => {
   await page.goto("/?instrument=bb-trumpet&view=instrument#model");
   const frame = page.frameLocator("#model iframe");
   const model = frame.locator("model-viewer");
-  await expect(model).toHaveCSS("background-color", "rgb(245, 244, 237)");
-  await page.getByRole("button", { name: "Dark theme" }).click();
-  await expect(model).toHaveCSS("background-color", "rgb(36, 40, 37)");
+  // What's behind a model, and the page's green for it (whatever its lightness is set to).
+  const behind = (viewer: typeof model) => viewer.evaluate(e => {
+    const probe = e.ownerDocument.body.appendChild(e.ownerDocument.createElement("i"));
+    probe.style.background = "var(--stage)";
+    const stage = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { model: getComputedStyle(e).backgroundColor, stage };
+  });
+  await expect.poll(async () => { const { model: shown, stage } = await behind(model); return shown === stage; }).toBe(true);
+  await expect(frame.getByLabel("Background", { exact: true })).not.toHaveValue("#000000"); // (the controls are bound)
   await frame.getByLabel("Background", { exact: true }).fill("#41516a");
   await expect(model).toHaveCSS("background-color", "rgb(65, 81, 106)");
   await page.goto("/reviews/trumpet-model.html?instrument=piccolo-trumpet");
   await expect(page.getByLabel("Background", { exact: true })).toHaveValue("#41516a");
-  await page.getByRole("button", { name: "Use theme background" }).click();
-  await expect(page.locator("model-viewer")).toHaveCSS("background-color", "rgb(36, 40, 37)");
+  await page.getByRole("button", { name: "Use the page's background" }).click();
+  await expect.poll(async () => { const { model: shown, stage } = await behind(page.locator("model-viewer")); return shown === stage; }).toBe(true);
 });
 
 test("the flugelhorn guides share the B-flat model with three separate drains", async ({ page }) => {

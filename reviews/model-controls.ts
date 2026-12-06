@@ -42,6 +42,7 @@ function bindPanelToggle() {
   }
   toggle.addEventListener("click", () => {
     const shown = document.documentElement.hasAttribute("data-panel-hidden");
+    document.documentElement.toggleAttribute("data-panel-moves", true);
     show(shown);
     try { localStorage.setItem(key, shown ? "shown" : "hidden"); } catch {}
   });
@@ -50,25 +51,30 @@ function bindPanelToggle() {
   show(kept !== "hidden");
 }
 
+// A colour as the picker takes one (#rrggbb), however the page writes it (the page's own are OKLCH): painted, and read back.
+function hex(color: string) {
+  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  return "#" + [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)].map(n => n.toString(16).padStart(2, "0")).join("");
+}
+
 export function bindModelControls(viewer: ModelViewerElement, fitAt: (aspect: number) => number, initialTarget = "auto auto auto") {
   bindTabs();
   bindPanelToggle();
   const picker = document.querySelector<HTMLInputElement>("#background")!;
   const reset = document.querySelector<HTMLButtonElement>("#theme-background")!;
-  const storageKey = "instrument-basics-model-background";
-  const scheme = matchMedia("(prefers-color-scheme: dark)");
+  // (a background chosen before the palette changed was kept under another name: it's dropped, so the palette's is shown)
+  const storageKey = "instrument-basics-model-backdrop";
+  try { localStorage.removeItem("instrument-basics-model-background"); } catch {}
   function saved(key: string) {
     try { return localStorage.getItem(key); } catch { return null; }
   }
   let background = saved(storageKey);
   function paint() {
-    const theme = saved("theme");
-    if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
-    else delete document.documentElement.dataset.theme;
     const custom = background && /^#[0-9a-f]{6}$/i.test(background) ? background : "";
     viewer.style.setProperty("--backdrop", custom);
-    const rgb = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!;
-    picker.value = custom || "#" + rgb.slice(0, 3).map(n => Number(n).toString(16).padStart(2, "0")).join("");
+    picker.value = custom || hex(getComputedStyle(document.body).backgroundColor);
     reset.hidden = !custom;
   }
   picker.addEventListener("input", () => {
@@ -84,9 +90,8 @@ export function bindModelControls(viewer: ModelViewerElement, fitAt: (aspect: nu
   });
   window.addEventListener("storage", event => {
     if (event.key === storageKey || event.key === null) background = saved(storageKey);
-    if (event.key === storageKey || event.key === "theme" || event.key === null) paint();
+    if (event.key === storageKey || event.key === null) paint();
   });
-  scheme.addEventListener("change", paint);
   paint();
   let viewpoint = document.querySelector<HTMLButtonElement>("[data-orbit]")!;
 

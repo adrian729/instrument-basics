@@ -3,24 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <title>Instrument Basics | Fingering charts</title>
   <meta name="description" content="Fingering charts for woodwinds and brass (flutes, clarinets, saxophones, trumpets, cornet, flugelhorn, mellophone, tenor horn, baritone horn, euphonium): each instrument drawn with its keys named, every note of its usual range with the standard fingering first and a choice of alternatives, and an overview of them all at a glance.">
   <meta property="og:title" content="Instrument Basics | Fingering charts">
   <meta property="og:description" content="Fingering charts for woodwinds and brass: each instrument drawn with its keys named, every note's fingerings, and an overview at a glance.">
   <meta property="og:type" content="website">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <!-- Set before the page is drawn: the theme chosen in this browser (light or dark; none: the system's). -->
-  <script>
-    try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
-  </script>
   <link rel="preload" href="fonts/DMMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/DMMono-Medium.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
   <a class="skip" href="#main">Skip to the content</a>
   <!-- The header, across the window: the site's name (the home page's link); on an instrument's page, its
-       picker and how notes are named (src/controls.ts); the theme's switch. -->
+       picker and how notes are named (src/controls.ts). -->
   <header>
     <a class="brand" href="./">
       <img src="favicon.svg" alt="" width="20" height="20">
@@ -28,7 +24,6 @@
     </a>
     <div class="picker" role="group" aria-label="The instrument shown"></div>
     <div class="header-end">
-      <button type="button" class="theme-switch" aria-label="Dark theme" aria-pressed="false"><svg viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true"><circle r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M 0 -6.5 A 6.5 6.5 0 0 1 0 6.5 Z" fill="currentColor"/></svg></button>
     </div>
   </header>
   <!-- The bar under it (src/views/nav.ts): an instrument's views, and the parts of the one shown. -->

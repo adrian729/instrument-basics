@@ -6,9 +6,9 @@ import type { Instrument, Shown } from "../data/instruments";
 import type { Note } from "../data/types";
 import { alternativesSwitch, sizeSliders } from "../controls";
 import { h } from "../lib/dom";
-import { rangeText } from "../lib/notes";
+import { nameText, rangeText } from "../lib/notes";
 import type { ChartView } from "../state";
-import { fullCard, miniCard } from "./card";
+import { fullCard, miniAlternatives, miniCard } from "./card";
 import { stepsFor } from "./staff";
 
 const LEDE: Record<ChartView, string> = {
@@ -16,18 +16,66 @@ const LEDE: Record<ChartView, string> = {
   overview: "Every note's standard fingering, small, to take in a register at a glance. Open a note for its full card: the staff, the fingering in words and its alternatives.",
 };
 
+// A grid's columns, counted (its wide items put back to one column to count them), and what's laid to them:
+// now, and again when they change (the page's width, the card size chosen).
+function toColumns(grid: HTMLElement, wide: HTMLElement[], lay: (columns: number) => void) {
+  const run = () => {
+    for (const e of wide) { e.style.gridColumn = ""; e.style.setProperty("--span", "1"); }
+    lay(getComputedStyle(grid).gridTemplateColumns.split(" ").length);
+  };
+  const sizes = new Map<Element, number>();
+  const watcher = new ResizeObserver((entries) => {
+    const changed = entries.some((e) => sizes.get(e.target) !== e.contentRect.width);
+    for (const e of entries) sizes.set(e.target, e.contentRect.width);
+    if (changed) run();
+  });
+  watcher.observe(grid);
+  if (grid.firstElementChild) watcher.observe(grid.firstElementChild); // (the card size chosen changes the columns, not the grid's width)
+  return run;
+}
+
+// A note whose alternatives are open is as many columns wide as it has fingerings, as far as the row allows:
+// each fingering in a column of its own. Laid again when a note is opened or folded.
+function spread(grid: HTMLElement) {
+  const cards = [...grid.querySelectorAll<HTMLElement>(":scope > .note")];
+  grid.addEventListener("toggle", toColumns(grid, cards, (columns) => {
+    grid.toggleAttribute("data-single", columns < 2); // (one column: a note's alternatives open under it, not beside it)
+    for (const card of cards) {
+      const span = card.querySelector<HTMLDetailsElement>(".alternatives")?.open ? Math.min(Number(card.dataset.fingerings), columns) : 1;
+      card.style.gridColumn = span > 1 ? `span ${span}` : "";
+      card.style.setProperty("--span", String(span));
+      card.style.setProperty("--alternatives", String(Math.max(1, span - 1)));
+      card.toggleAttribute("data-spread", span > 1);
+    }
+  }), true);
+  return grid;
+}
+
+// The overview's notes with alternatives, each a group (its standard card, then its alternatives'): as many
+// columns wide as it has cards, as far as the row allows, when they're shown (styles.css: --span).
+function groups(grid: HTMLElement) {
+  const list = [...grid.querySelectorAll<HTMLElement>(":scope > .mini-group")];
+  toColumns(grid, list, (columns) => { for (const g of list) g.style.setProperty("--span", String(Math.min(g.childElementCount, columns))); });
+  return grid;
+}
+
 export function chart(i: Instrument, view: ChartView, open: boolean, onOpen: (n: Note<Shown>) => void): HTMLElement {
   const full = view === "fingerings", picture = i.sketch();
   picture.setAttribute("preserveAspectRatio", "xMaxYMid meet");
+  // The options, at the head's foot: they stay under the bar as the page is scrolled, smaller (their names gone).
+  // A mark in the head, as far above its foot as the bar is tall, leaves the window as they stick.
+  const options = h("div", { className: "options-bar" }, alternativesSwitch, sizeSliders[view]);
+  const mark = h("div", { className: "stick-mark", ariaHidden: "true" });
+  new IntersectionObserver(([e]) => options.classList.toggle("stuck", !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mark);
   return h("div", { className: `view chart ${view}` },
     h("header", { className: "view-head pictured" },
       h("div", { className: "view-words" },
         h("h1", {}, `Fingerings for the ${i.name}`),
         h("p", { className: "lede" }, LEDE[view]),
         full ? h("p", { className: "lede", html: i.tip }) : i.miniNote && h("p", { className: "lede", html: i.miniNote }),
-        !!i.options.slides?.length && h("p", { className: "lede" }, "A slide drawn by a valve, with an arrow: push that valve slide out as you play the note."),
-        h("div", { className: "options" }, full && alternativesSwitch, sizeSliders[view])),
-      h("div", { className: "view-picture" }, picture)),
+        !!i.options.slides?.length && h("p", { className: "lede" }, "A slide drawn by a valve, with an arrow: push that valve slide out as you play the note.")),
+      h("div", { className: "view-picture" }, picture), mark),
+    options,
     ...i.registers.map((r) => {
       const fit = stepsFor(r.notes.map((n) => n.pitch)); // (a register's staves at one height)
       return h("section", { className: "register", id: r.id, attrs: { "aria-labelledby": `${r.id}-title` } },
@@ -35,6 +83,8 @@ export function chart(i: Instrument, view: ChartView, open: boolean, onOpen: (n:
           h("p", { className: "range" }, rangeText(r.notes[0].pitch, r.notes.at(-1)!.pitch)),
           h("h2", { id: `${r.id}-title` }, r.name),
           full && h("p", { className: "about" }, r.about)),
-        h("div", { className: "notes" }, ...r.notes.map((n) => (full ? fullCard(n, i, fit, open) : miniCard(n, onOpen)))));
+        full ? spread(h("div", { className: "notes" }, ...r.notes.map((n) => fullCard(n, i, fit, open)))) : groups(h("div", { className: "notes" }, ...r.notes.map((n) => n.fingerings.length > 1
+          ? h("div", { className: "mini-group", role: "group", ariaLabel: `${nameText(n.pitch, "letters")} and its alternatives` }, miniCard(n, onOpen), ...miniAlternatives(n, onOpen))
+          : miniCard(n, onOpen)))));
     }));
 }

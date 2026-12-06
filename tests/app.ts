@@ -58,7 +58,6 @@ export const kind = (page: Page, id: string) => page.locator(`.picker button[dat
 export const kinds = (page: Page) => page.locator(".picker button[data-instrument]");
 export const system = (page: Page, name: string) => page.locator(`.picker button[data-system="${name}"]`);
 export const switchButton = (page: Page, key: "names" | "alternatives", value: string) => page.locator(`button[data-${key}="${value}"]`);
-export const themeSwitch = (page: Page) => page.locator(".theme-switch");
 export const size = (page: Page) => page.getByRole("slider", { name: "Card size" });
 
 // Picks an instrument: its group in the list, then its kind, if the group has more than one.

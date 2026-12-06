@@ -1,11 +1,11 @@
 // What the page does: its three views (the instrument, its fingerings in full, their overview), the controls
 // and what they remember (the instrument and the view in the address too), the instrument's keys fingered on
-// its drawing, the links to the parts of a view, and the theme. (The data itself: data.spec.ts.)
+// its drawing, the links to the parts of a view, and the page's colours. (The data itself: data.spec.ts.)
 import type { Locator } from "@playwright/test";
 import { defaultOf, GROUPS, INSTRUMENTS, SECTIONS, instrument } from "../src/data/instruments";
 import { rangeText } from "../src/lib/notes";
 import {
-  test, expect, open, openChart, openHome, brand, by, tile, tiles, html, stored, tab, parts, show, groupSelect, kind, kinds, system, switchButton, themeSwitch, size, pick, choose,
+  test, expect, open, openChart, openHome, brand, by, tile, tiles, html, stored, tab, parts, show, groupSelect, kind, kinds, system, switchButton, size, pick, choose,
   register, registers, cards, card, standard, alternatives, nameSeen, soundsSeen, pressed, dialog, drawing, diagram, noteSelect, step, shown, stuckBottom, KEYS,
 } from "./app";
 
@@ -50,9 +50,8 @@ test.describe("the home page", () => {
     // The drawing alone: no key named, no inset.
     await expect(tiles(page).locator("svg.sketch")).toHaveCount(INSTRUMENTS.length);
     await expect(tiles(page).locator("svg :is(text, .key, .leader, clipPath)")).toHaveCount(0);
-    // The site's name and the theme's switch alone in the header, and no bar: the rest is an instrument's.
+    // The site's name alone in the header, and no bar: the rest is an instrument's.
     for (const out of [".picker", ".pick.names", ".viewbar"]) await expect(page.locator(out)).toBeHidden();
-    await expect(themeSwitch(page)).toBeVisible();
     await expect(brand(page)).toHaveText("Instrument Basics");
     // A paragraph alone is as wide as the page, as the rows of cards under it are.
     const wide = (selector: string) => page.locator(selector).first().evaluate((e) => Math.round(e.getBoundingClientRect().width));
@@ -780,18 +779,23 @@ test.describe("the controls", () => {
     await expect(size(page)).toHaveValue("31.5");
   });
 
-  test("the theme's switch, remembered, and back to the system's", async ({ page }) => {
-    await open(page);
+  test("one theme, whatever the system's or what an earlier visit chose: the page white, its header the combination's pink", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await open(page, { theme: "dark" });
     await expect(html(page)).not.toHaveAttribute("data-theme");
-    await themeSwitch(page).click();
-    await expect(html(page)).toHaveAttribute("data-theme", "dark");
-    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(24, 24, 23)");
-    await page.reload();
-    await expect(html(page)).toHaveAttribute("data-theme", "dark");
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
-    await themeSwitch(page).click();
-    await expect(html(page)).not.toHaveAttribute("data-theme");
-    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(250, 250, 247)");
+    await expect(page.locator(".theme-switch")).toHaveCount(0);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    // The header in the pink, whatever its lightness is set to: the colour of anything painted with it.
+    const colours = await page.evaluate(() => {
+      const painted = (e: Element) => getComputedStyle(e).backgroundColor;
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.background = "var(--frame)";
+      const pink = painted(probe);
+      probe.remove();
+      return { pink, header: painted(document.querySelector("body > header")!), page: painted(document.body) };
+    });
+    expect(colours.header).toBe(colours.pink);
+    expect(colours.header).not.toBe(colours.page);
   });
 
   test("a stored value that isn't a choice falls back to the default", async ({ page }) => {
@@ -923,7 +927,7 @@ test.describe("the page", () => {
       return { left: Math.round(r.left), right: Math.round(width - r.right), side: Math.round((width - 72 * 16) / 2 + 24) };
     });
     expect((await edges(".brand")).left).toBe(24);
-    expect((await edges(".theme-switch")).right).toBeLessThanOrEqual(24);
+    expect((await edges(".header-end")).right).toBeLessThanOrEqual(24);
     expect((await edges(".tabs a")).left).toBeLessThanOrEqual(24);
     expect((await edges(".parts a:last-child")).right).toBeLessThanOrEqual(40);
     const { side } = await edges("main");
@@ -990,13 +994,13 @@ test.describe("the page", () => {
     expect(Math.round((await words.boundingBox())!.width)).toBe(800 - 48);
   });
 
-  test("the header, two rows with the bar, across the window: the name and the picker at its start, note names and the theme at its end, each control named and apart from the next", async ({ page }) => {
+  test("the header, two rows with the bar, across the window: the name and the picker at its start, note names at its end, each control named and apart from the next", async ({ page }) => {
     await open(page, {}, "/?instrument=bb-clarinet");
     const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
     const width = page.viewportSize()!.width, header = await box("body > header"), bar = await box(".viewbar");
     expect(header.height).toBeLessThan(60); // (one row)
     expect((await box(".brand")).x).toBeLessThanOrEqual(24);
-    expect(width - ((await box(".theme-switch")).x + (await box(".theme-switch")).width)).toBeLessThanOrEqual(24);
+    expect(width - ((await box(".header-end")).x + (await box(".header-end")).width)).toBeLessThanOrEqual(24);
     expect((await tab(page, "Instrument").boundingBox())!.x).toBeLessThanOrEqual(24);
     expect(bar.y).toBe(header.y + header.height);
     expect((await box(".picker")).x - ((await box(".brand")).x + (await box(".brand")).width)).toBeGreaterThanOrEqual(32);
@@ -1034,40 +1038,35 @@ test.describe("the page", () => {
     }
   });
 
-  test("forced colours, whatever theme is chosen: the keys in the system's colours", async ({ page }) => {
+  test("forced colours: the keys in the system's colours", async ({ page }) => {
     await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
-    await openChart(page, "fingerings", { theme: "dark" });
+    await openChart(page, "fingerings");
     const fills = await standard(page, "D4").evaluate((fig) => ({
       down: getComputedStyle(fig.querySelector(".key.down :is(circle, rect)")!).fill,
       card: getComputedStyle(fig.closest(".note")!).backgroundColor,
     }));
     expect(fills.down).not.toBe(fills.card);
-    expect(fills.down).not.toBe("rgb(232, 232, 227)"); // (not the dark theme's light text colour)
+    expect(fills.down).not.toBe("rgb(29, 29, 27)"); // (not the page's ink)
   });
 
-  test("printed in the dark theme: dark text on white, the header, the bar and the options left out", async ({ page }) => {
-    await openChart(page, "fingerings", { theme: "dark" });
+  test("printed: black text on white, the header, the bar and the options left out", async ({ page }) => {
+    await openChart(page, "fingerings");
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("body")).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
     for (const out of ["body > header", ".viewbar", ".options"]) await expect(page.locator(out)).toBeHidden();
     await expect(card(page, "D4")).toBeVisible();
   });
 
-  test("pressed keys look as the page says, in both themes: filled, the rest outlined", async ({ page }) => {
+  test("pressed keys look as the page says: filled, the rest outlined", async ({ page }) => {
     await openChart(page);
-    for (const theme of ["light", "dark"]) {
-      if (theme === "dark") {
-        await themeSwitch(page).click();
-        await expect(html(page)).toHaveAttribute("data-theme", "dark");
-      }
-      const looks = await standard(page, "D4").evaluate((fig) => {
-        const fill = (sel: string) => getComputedStyle(fig.querySelector(sel)!).fill;
-        const card = getComputedStyle(fig.closest(".note")!).backgroundColor, text = getComputedStyle(document.body).color;
-        return { down: fill(".key.down :is(circle, rect)"), up: fill(".key:not(.down) :is(circle, rect)"), card, text };
-      });
-      expect(looks.down, theme).toBe(looks.text);
-      expect(looks.up, theme).toBe(looks.card);
-    }
+    const looks = await standard(page, "D4").evaluate((fig) => {
+      const fill = (sel: string) => getComputedStyle(fig.querySelector(sel)!).fill;
+      const card = getComputedStyle(fig.closest(".note")!).backgroundColor, text = getComputedStyle(document.body).color;
+      return { down: fill(".key.down :is(circle, rect)"), up: fill(".key:not(.down) :is(circle, rect)"), card, text };
+    });
+    expect(looks.down).toBe(looks.text);
+    expect(looks.up).toBe(looks.card);
   });
 
   test("on a phone the bar alone stays at the top, its parts in a row under the tabs @phone", async ({ page }) => {

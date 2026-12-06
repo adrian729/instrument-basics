@@ -137,7 +137,7 @@ function describe() {
   figure.append(caption, keysDiagram(fingering, `The fingering of ${name}${letter ? ", " + letter : ""}`, instrument === "flute", "card"));
   about.replaceChildren(figure);
 }
-about.append(Object.assign(document.createElement("p"), { className: "about", textContent: "Press and hold a note to finger it. The small letters are a note's other fingerings: a is the standard one." }));
+about.append(Object.assign(document.createElement("p"), { className: "about", textContent: "Press a note to finger it; press it again to let go. The small letters are a note's other fingerings: a is the standard one." }));
 let noteHeld: number | string | undefined; // the pointer or the key that holds a note down
 function press(source: number | string, id: string) {
   if (latch.checked) return choose(id);
@@ -163,11 +163,16 @@ octaves.addEventListener("change", (event) => {
   settle();
 });
 
-const sound = instrument === "piccolo" ? piccoloSound(registers, () => register) : undefined;
+// The piccolo is heard an octave above what's written, from its reference ventings. The flute as written: the
+// pads each of its fingerings seats are measured on its own model (posed with that fingering's fingers).
+const sound = instrument === "piccolo" ? piccoloSound(registers, () => register) : piccoloSound(registers, () => register, (f) => {
+  action.pose(new Map(fingersFor(f).map((id) => [id, 1])));
+  return action.inspect().closed;
+}, 0);
 
 function showState() {
   const state = action.inspect();
-  sound?.observe(state.closed, shown);
+  sound.observe(state.closed, shown);
   for (const [id, values] of Object.entries(state))
     document.getElementById(id)!.textContent = values.join(", ") || "None";
 }
@@ -246,6 +251,8 @@ contactToggle.addEventListener("change", () => {
 const controls = document.querySelector<HTMLElement>("#touches")!;
 flute.addEventListener("load", () => {
   action = new FluteAction(flute[$scene].model);
+  sound.prepare();
+  action.pose(pressure); // (as it was: measuring the flute's ventings poses it)
   action.showFingerContacts(contactToggle.checked);
   controls.replaceChildren();
   buttons.clear();

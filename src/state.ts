@@ -2,7 +2,6 @@
 // is that instrument's page), the instrument and the view, how notes are named, the alternatives folded or
 // shown, and each chart view's card size. Changed only through set() (a link: open(), leave(), follow()), each
 // saved as it's made; what shows them watches them (watch()).
-// index.html's first script reads the theme the same way, before the page is drawn.
 import { defaultOf, GROUPS, INSTRUMENTS, instrument, type GroupId, type InstrumentId } from "./data/instruments";
 import type { Names } from "./lib/notes";
 

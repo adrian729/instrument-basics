@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <link rel="icon" href="../favicon.svg">
   <link rel="stylesheet" href="./model-viewer.css">
   <link rel="stylesheet" href="./flute-model.css">
@@ -26,7 +26,7 @@
         <p class="bar-title">Yamaha YPC-82</p>
         <div class="bar-end">
           <label><span class="word field-name">Background</span><input type="color" id="background" title="Background colour"></label>
-          <button type="button" class="icon-button" id="theme-background" aria-label="Use theme background" title="Use theme background" hidden><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.49 1.83L2 5.33"/><path d="M2 2v3.33h3.33"/></svg></button>
+          <button type="button" class="icon-button" id="theme-background" aria-label="Use the page's background" title="Use the page's background" hidden><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.49 1.83L2 5.33"/><path d="M2 2v3.33h3.33"/></svg></button>
         </div>
         <div class="tab-row">
           <div class="tabs" role="tablist" aria-label="Controls">
@@ -77,9 +77,9 @@
         </section>
       </div>
       <div class="options">
-        <label><input id="latch" type="checkbox">Latch keys</label>
-        <label><input id="sound" type="checkbox">Sound</label>
-        <label title="Green marks show where a finger presses."><input id="finger-contacts" type="checkbox" checked>Finger marks</label>
+        <label><input id="latch" type="checkbox" checked>Latch keys</label>
+        <label title="The marks on the keys show where a finger presses."><input id="finger-contacts" type="checkbox" checked>Finger marks</label>
+        <label><input id="sound" type="checkbox" autocomplete="off">Sound</label>
       </div>
     </div>
   </main>

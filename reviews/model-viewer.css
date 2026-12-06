@@ -3,32 +3,44 @@
    them the options that hold whatever the tab. Each instrument fills it with what it has. The page itself never
    scrolls, so the stage stays in view: only a tab's contents do.
 
-   It's shown inside the guide, so it's drawn as the guide is (src/styles.css): its colours and DM Mono, its
-   underlined tabs, its pills (what's chosen tinted), its small names over things. */
+   It's shown inside the guide, so it's drawn as the guide is (src/styles.css): its greys (one neutral grey, at
+   the lightness each thing needs), its Nile Blue for the controls and what's pressed, and DM Mono, its underlined tabs, its pills (what's chosen darker), its small
+   names over things. The panel is one of the page's cards. */
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#fafaf7, #181817);
-  --fg: light-dark(#1d1d1b, #e8e8e3);
-  --muted: light-dark(#6e6e68, #9a9a93);
-  --line: light-dark(#e3e3dd, #34342f);
-  --body: light-dark(#ecece6, #2a2a27);
-  --card: light-dark(#ffffff, #1f1f1d);
-  --chosen: color-mix(in srgb, var(--fg) 12%, transparent);
-  --stage: light-dark(#f5f4ed, #242825); /* behind the model, unless a background is chosen */
+  color-scheme: light;
+  --accent-95: oklch(0.95 0.0339 199.91); /* Nile Blue: a control, and what's written on what's chosen or pressed */
+  --accent-65: oklch(0.65 0.0339 199.91); /* what's chosen in a control */
+  --accent-50: oklch(0.5 0.0339 199.91);  /* a key that's pressed, in a fingering's diagram */
+  --accent-35: oklch(0.35 0.0339 199.91); /* a control's edge, and what's written on it */
+  --accent-20: oklch(0.2 0.0339 199.91);  /* what stands out in a control */
+  --card: oklch(0.95 0 0);
+  --bg: oklch(0.95 0 0);
+  --stage: oklch(0.9 0 0); /* behind the model, unless a background is chosen */
+  --chosen: oklch(0.65 0 0);
+  --body: oklch(0.9 0 0);
+  --line: oklch(0.8 0 0);  /* a line that divides */
+  --muted: oklch(0.5 0 0); /* text, a field's edge */
+  --fg: oklch(0.2 0 0);    /* the ink */
   --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
-:root[data-theme="dark"] { color-scheme: dark; }
-:root[data-theme="light"] { color-scheme: light; }
+@supports not (color: oklch(0 0 0)) {
+  :root { --card: #eeeeee; --bg: #eeeeee; --stage: #dedede; --chosen: #8f8f8f; --body: #dedede; --line: #bebebe; --muted: #636363; --fg: #161616; --accent-95: #d5f6f7; --accent-65: #789697; --accent-50: #4c696b; --accent-35: #244041; --accent-20: #001b1c; }
+}
 @font-face { font-family: "DM Mono"; src: url("/fonts/DMMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "DM Mono"; src: url("/fonts/DMMono-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 
 * { box-sizing: border-box; }
+/* A control is in the controls' colour (as in the guide): the options, the views' buttons, a note's buttons, a
+   checkbox and the background's swatch. */
+.segmented, .chips, .quiet, .note, #touches button, label:has(> input[type="checkbox"]), input[type="color"] {
+  --card: var(--accent-95); --bg: var(--accent-95); --chosen: var(--accent-65); --muted: var(--accent-35); --fg: var(--accent-20); color: var(--muted);
+}
 html, body { height: 100%; }
-body { margin: 0; overflow: hidden; color: var(--fg); background: var(--stage); font-family: var(--mono); font-size: .75rem; line-height: 1.5; }
+body { margin: 0; overflow: hidden; color: var(--muted); background: var(--stage); font-family: var(--mono); font-size: .75rem; line-height: 1.5; }
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-main { height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) 22rem; grid-template-rows: minmax(0, 1fr); }
+main { height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) 22rem; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
 [hidden] { display: none !important; }
 /* What was added to review a model against its photographs: there for a review (?review, a ?view, or a page of
    the reviews), not in the guide. */
@@ -53,11 +65,16 @@ model-viewer { display: block; width: 100%; height: 100%; background-color: var(
 #panel-toggle { position: absolute; top: .45rem; right: .45rem; }
 #panel-toggle .side { fill: currentColor; } /* (the icon's panel, filled while the panel is shown) */
 :root[data-panel-hidden] #panel-toggle .side { fill: none; }
-:root[data-panel-hidden] main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-:root[data-panel-hidden] .panel { display: none; }
+/* Put away, the panel's track closes: the panel keeps its size and slides out past the page's edge, the stage
+   growing into its room. Only once it's been toggled (a panel kept hidden doesn't slide away as the page opens). */
+:root[data-panel-hidden] main { grid-template-columns: minmax(0, 1fr) 0rem; }
+:root[data-panel-hidden] .panel { visibility: hidden; }
+:root[data-panel-moves] main { transition: grid-template-columns .32s cubic-bezier(.3, .7, .2, 1), grid-template-rows .32s cubic-bezier(.3, .7, .2, 1); }
+:root[data-panel-moves][data-panel-hidden] .panel { transition: visibility 0s linear .32s; } /* (out of reach once it's away, not before) */
+@media (prefers-reduced-motion: reduce) { :root[data-panel-moves] :is(main, .panel) { transition: none; } }
 
 /* ---- The panel ---- */
-.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); border-left: 1px solid var(--line); }
+.panel { display: flex; flex-direction: column; width: 22rem; min-width: 0; min-height: 0; background: var(--bg); border-left: 1px solid var(--line); }
 /* Its bar: the model's name, the background at its end, and under them the tabs. */
 .bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
 .bar-title { flex: 1; min-width: 0; margin: 0; padding: .8rem 1rem .55rem; font-size: .8125rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -70,8 +87,8 @@ model-viewer { display: block; width: 100%; height: 100%; background-color: var(
 .tabs button[aria-selected="true"] { color: var(--fg); font-weight: 500; border-bottom-color: var(--fg); }
 .tabs button:focus-visible { outline-offset: -2px; }
 /* A small button for something done now and then: releasing the keys. */
-.quiet { align-self: center; padding: .15rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); }
-.quiet:hover { color: var(--fg); border-color: var(--muted); }
+.quiet { align-self: center; padding: .15rem .7rem; border: 1px solid var(--muted); border-radius: 999px; background: none; color: var(--muted); }
+.quiet:hover { color: var(--fg); border-color: var(--fg); }
 .quiet:disabled { visibility: hidden; } /* (nothing to release: out of sight, its room kept) */
 .pane { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1rem 1.2rem; display: flex; flex-direction: column; gap: 1.15rem; }
 /* The options that hold whatever the tab, under it. */
@@ -81,15 +98,15 @@ model-viewer { display: block; width: 100%; height: 100%; background-color: var(
 /* ---- The controls ---- */
 /* Pills to choose from (the views): the one chosen tinted. */
 .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
-.chips button { min-height: 1.75rem; padding: 0 .8em; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); transition: background-color .15s, color .15s; }
-.chips button:hover { color: var(--fg); border-color: var(--muted); }
-.chips button[aria-pressed="true"] { background: var(--chosen); border-color: transparent; color: var(--fg); font-weight: 500; }
+.chips button { min-height: 1.75rem; padding: 0 .8em; border: 1px solid var(--muted); border-radius: 999px; background: none; color: var(--muted); transition: background-color .15s, color .15s; }
+.chips button:hover { color: var(--fg); border-color: var(--fg); }
+.chips button[aria-pressed="true"] { background: var(--chosen); border-color: var(--fg); color: var(--card); font-weight: 500; }
 /* A choice of a few, all in sight: radio buttons, as the guide's segmented switch. */
-.segmented { display: inline-flex; gap: 1px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; }
+.segmented { display: inline-flex; gap: 1px; padding: 2px; border: 1px solid var(--muted); border-radius: 999px; background: var(--card); }
 .segmented label { position: relative; display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 .8em; border-radius: 999px; color: var(--muted); white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s; }
 .segmented input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .segmented label:hover { color: var(--fg); }
-.segmented label:has(:checked) { background: var(--chosen); color: var(--fg); font-weight: 500; }
+.segmented label:has(:checked) { background: var(--chosen); color: var(--card); font-weight: 500; box-shadow: inset 0 0 0 1px var(--fg); }
 .segmented label:has(:focus-visible) { outline: 2px solid var(--fg); outline-offset: 1px; }
 /* A box to tick: drawn, in the page's colours. */
 label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; cursor: pointer; }
@@ -109,11 +126,21 @@ input[type="color"]::-moz-color-swatch { border: 0; }
    background's swatch share the bar's one line. */
 @media (max-width: 46rem) {
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--panel-height, min(21rem, 58svh)); }
-  .panel { border-left: 0; border-top: 1px solid var(--line); }
+  :root[data-panel-hidden] main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 0rem; }
+  .panel { width: auto; height: var(--panel-height, min(21rem, 58svh)); border-left: 0; border-top: 1px solid var(--line); }
   .bar-title, .bar-end .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tab-row { flex: 1; order: -1; min-height: 2.5rem; padding: 0 .75rem; }
   .bar-end { padding: 0 .5rem 0 0; }
   .pane { padding: .8rem .75rem .6rem; gap: .9rem; }
   .options { padding: .55rem .75rem; }
   #panel-toggle svg { transform: rotate(90deg); } /* (the panel is under the stage) */
+}
+
+/* ---- Pointed at: what can be pressed answers the pointer, eased: a tint of its own colour comes in under it.
+   Only where there's a pointer that hovers. ---- */
+.tabs button, .quiet, .chips button, .segmented label, .icon-button, .note button, #touches button { transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
+@media (hover: hover) {
+  .chips button:not([aria-pressed="true"]):hover, .quiet:hover, #touches button:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--chosen) 30%, var(--card)); color: var(--fg); border-color: var(--fg); }
+  .note button:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--chosen) 30%, var(--card)); color: var(--fg); }
+  .segmented label:not(:has(:checked)):hover { background: color-mix(in oklab, var(--chosen) 30%, transparent); }
 }

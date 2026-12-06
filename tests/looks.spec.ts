@@ -1,7 +1,7 @@
 // How the page looks, compared with tests/screenshots: the home page, by family and by register; the Instrument view (its top; every instrument's drawing
-// beside its diagram, two in the dark theme; a note fingered on both), the Fingerings view (its top, and a
+// beside its diagram; a note fingered on both), the Fingerings view (its top, and a
 // register of each family's, where they differ most), the Overview (whole, a register of each family's, large
-// cards), a note's card opened from it, a few of the controls' choices, the dark theme, and each view on a
+// cards), a note's card opened from it, a few of the controls' choices, and each view on a
 // phone. After a change meant to change them: `pnpm test:update`, then look at the new ones before committing.
 import type { Page } from "@playwright/test";
 import { test, expect, open, openChart, openHome, by, register, choose, size, card, dialog, noteSelect, KEYS } from "./app";
@@ -19,18 +19,12 @@ test("look home", async ({ page }) => {
   await openHome(page, { [KEYS.instrument]: "alto-sax" });
   await settle(page);
   await expect(page).toHaveScreenshot("home.png", { fullPage: true });
-  await page.emulateMedia({ colorScheme: "dark" });
-  await settle(page);
-  await expect(page).toHaveScreenshot("home-dark.png");
 });
 
 test("look home by register", async ({ page }) => {
   await openHome(page, { [KEYS.by]: "register" });
   await settle(page);
   await expect(page).toHaveScreenshot("home-registers.png", { fullPage: true });
-  await page.emulateMedia({ colorScheme: "dark" });
-  await settle(page);
-  await expect(page.locator(".ranges-scroll")).toHaveScreenshot("home-registers-dark.png", TALL);
 });
 
 test("look instrument", async ({ page }) => {
@@ -50,11 +44,6 @@ test("look drawings", async ({ page }) => {
     await go(page, id, "instrument");
     await expect(page.locator(".mapping")).toHaveScreenshot(`key-${id}.png`, TALL);
   }
-  await page.emulateMedia({ colorScheme: "dark" });
-  await settle(page);
-  await expect(page.locator(".mapping")).toHaveScreenshot("key-euphonium-dark.png", TALL);
-  await go(page, "bb-clarinet", "instrument");
-  await expect(page.locator(".mapping")).toHaveScreenshot("key-bb-clarinet-dark.png", TALL);
 });
 
 test("look a note fingered on the instrument", async ({ page }) => {
@@ -114,15 +103,6 @@ test("look a note's card, opened", async ({ page }) => {
   await expect(dialog(page)).toBeVisible();
   await settle(page);
   await expect(page).toHaveScreenshot("note-card.png");
-});
-
-test("look dark", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await openChart(page);
-  await settle(page);
-  await expect(page).toHaveScreenshot("fingerings-dark.png");
-  await go(page, "alto-sax", "overview");
-  await expect(page).toHaveScreenshot("overview-dark.png");
 });
 
 test("look phone @phone", async ({ page }) => {

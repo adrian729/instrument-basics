@@ -29,21 +29,28 @@ export function piccoloSound(
   registers: Register<FluteFingering>[],
   // The octave the note picker shows: the one a set of closed pads is heard in.
   register: () => string,
+  // The pads a fingering seats: the piccolo's reference ventings, or (the flute) what its own model measures.
+  pads: (f: FluteFingering) => string[] = referencePads,
+  // How many octaves above the written note it's heard: one on the piccolo, none on the flute.
+  octaves = 1,
 ) {
   const enabled = document.querySelector<HTMLInputElement>("#sound")!;
   const output = document.querySelector<HTMLOutputElement>("#sounding")!;
   const signature = (keys: Iterable<string>) => [...keys].sort().join(" ");
   const bySeats = new Map<string, string>();
   const byPreset = new Map<string, { note: string; register: string; venting: string }>();
-  for (const range of registers) {
-    for (const note of range.notes) {
-      note.fingerings.forEach((f, index) => {
-        const venting = signature(referencePads(f));
-        const key = range.id + "/" + venting;
-        // Where a venting is shared within a register, prefer the standard fingering.
-        if (index === 0 || !bySeats.has(key)) bySeats.set(key, note.id);
-        byPreset.set(note.id + "-" + index, { note: note.id, register: range.id, venting });
-      });
+  // (once the model is there: the flute's ventings are measured on it)
+  function prepare() {
+    for (const range of registers) {
+      for (const note of range.notes) {
+        note.fingerings.forEach((f, index) => {
+          const venting = signature(pads(f));
+          const key = range.id + "/" + venting;
+          // Where a venting is shared within a register, prefer the standard fingering.
+          if (index === 0 || !bySeats.has(key)) bySeats.set(key, note.id);
+          byPreset.set(note.id + "-" + index, { note: note.id, register: range.id, venting });
+        });
+      }
     }
   }
   let context: AudioContext | undefined;
@@ -57,15 +64,15 @@ export function piccoloSound(
     const note = chosen?.register === register() && chosen.venting === seats
       ? chosen.note : bySeats.get(register() + "/" + seats);
     const label = note?.replace("#", "♯");
-    const sounding = label && label.slice(0, -1) + (Number(label.slice(-1)) + 1);
-    output.value = note ? "Written " + label + " · sounds " + sounding : "";
+    const sounding = label && label.slice(0, -1) + (Number(label.slice(-1)) + octaves);
+    output.value = !note ? "" : octaves ? "Written " + label + " · sounds " + sounding : "Sounds " + label;
     if (!context || !gain || !tone) return;
     const time = context.currentTime;
     gain.gain.cancelScheduledValues(time);
     gain.gain.setTargetAtTime(enabled.checked && note && !document.hidden ? .075 : 0, time, .018);
     if (!note) return;
     const semitones: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-    const midi = 12 * (Number(note.slice(-1)) + 2) + semitones[note[0]] + Number(note.includes("#"));
+    const midi = 12 * (Number(note.slice(-1)) + 1 + octaves) + semitones[note[0]] + Number(note.includes("#"));
     tone.frequency.setTargetAtTime(440 * 2 ** ((midi - 69) / 12), time, .008);
   }
   enabled.addEventListener("change", () => {
@@ -83,6 +90,7 @@ export function piccoloSound(
   });
   document.addEventListener("visibilitychange", render);
   return {
+    prepare,
     observe(closed: string[], selected: string) {
       seats = signature(closed);
       preset = selected;

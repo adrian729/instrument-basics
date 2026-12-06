@@ -34,7 +34,17 @@ export function tabs(root: HTMLElement, go: (view: View) => void) {
 
 // The parts' links, made again for each view (parts()); current(): the part being read.
 export function parts(root: HTMLElement) {
-  let ids: string[] = [], queued = false, current = "";
+  let ids: string[] = [], queued = false, current = "", followed = "", release = 0;
+  // The pill behind the part being read: one, slid from link to link (in place at once where there was none).
+  const pill = h("span", { className: "parts-pill", ariaHidden: "true" });
+  const place = (marked: HTMLElement | null, slide: boolean) => {
+    pill.classList.toggle("sliding", slide);
+    pill.style.opacity = marked ? "1" : "0";
+    if (!marked) return;
+    pill.style.width = `${marked.offsetWidth}px`;
+    pill.style.height = `${marked.offsetHeight}px`;
+    pill.style.transform = `translate(${marked.offsetLeft}px, ${marked.offsetTop}px)`;
+  };
   const mark = () => {
     queued = false;
     const top = clearance();
@@ -44,21 +54,38 @@ export function parts(root: HTMLElement) {
       const linked = sections.find((s) => { const t = s.getBoundingClientRect().top; return s.id === hashId() && t >= top - 1 && t < innerHeight; });
       current = (linked ?? sections.at(-1)!).id;
     }
+    if (followed && ids.includes(followed)) current = followed; // (a link followed: its part, while the page scrolls to it)
+    const was = root.querySelector("[aria-current]");
     for (const a of root.querySelectorAll("a")) {
       if (a.hash === `#${current}`) a.setAttribute("aria-current", "location");
       else a.removeAttribute("aria-current");
     }
     const marked = root.querySelector<HTMLElement>("[aria-current]"); // (kept in sight where the links scroll sideways: a phone)
+    place(marked, !!was);
     if (marked && root.scrollWidth > root.clientWidth) root.scrollLeft = marked.offsetLeft - (root.clientWidth - marked.offsetWidth) / 2;
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
-  addEventListener("scroll", queue, { passive: true });
+  // A link followed is the part marked until the page has stopped scrolling to it.
+  const unfollow = () => { followed = ""; queue(); };
+  root.addEventListener("click", (e) => {
+    const a = (e.target as Element).closest("a");
+    if (!a) return;
+    followed = a.hash.slice(1);
+    clearTimeout(release);
+    release = window.setTimeout(unfollow, 900);
+    queue();
+  });
+  addEventListener("scroll", () => {
+    if (followed) { clearTimeout(release); release = window.setTimeout(unfollow, 160); }
+    queue();
+  }, { passive: true });
   addEventListener("resize", queue);
   addEventListener("hashchange", queue);
   return {
     show(list: { id: string; text: string }[]) {
       ids = list.map((p) => p.id);
-      root.replaceChildren(...list.map((p) => h("a", { href: `#${p.id}` }, p.text)));
+      root.replaceChildren(pill, ...list.map((p) => h("a", { href: `#${p.id}` }, p.text)));
+      place(null, false);
       queue();
     },
     current: () => current,

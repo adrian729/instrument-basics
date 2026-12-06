@@ -1,49 +1,102 @@
-/* The page's styles. ducktape-colors' colours and type: four colours and two tints, turned round for the dark
-   theme, and DM Mono throughout. In order: the colours and type; the header and the bar under it; the controls;
-   a view's head; the home page; the Instrument view; the chart's two views and a note's card; the diagrams; the
-   footer; forced colours and print. */
+/* The page's styles. One theme: neutral greys, at the lightness each thing needs, so that the page reads by
+   lightness alone, and one colour, Nile Blue, for what's pressed: a control, and a key in a fingering. DM Mono
+   throughout. In order: the colours and type; the header and the bar under it; the controls; a view's head; the
+   home page; the Instrument view; the chart's two views and a note's card; the diagrams; the footer; forced
+   colours and print; what's pointed at. */
 
 /* ---- Colours and type ---- */
 
-/* Each colour light and dark: the system's theme, unless one is chosen (the header's switch sets data-theme). */
+/* The palette: seven shades (lightnesses), each with the shade of what's written on it, in the grey and in a
+   colour (a chroma and a hue). The page is in the grey and in Nile Blue; the three colours of Wada's
+   combination 176 aren't used for now: they're kept for the palette's page (/palette), which shows every row.
+   What's what:
+   - the page, a card and a field to fill: 95, the lightest (a card is told from the page by its outline);
+   - whatever is set apart on them without being a card (a view's head and the tab that's shown, every other
+     part of a view, a home card, what's behind a 3D model, the instrument's body in a diagram): 90;
+   - the frame (the header and the bar, the footer): 80. The darkest surface: it stays while the page moves
+     under it, so it's unlike all it covers;
+   - a line that divides: 80 (65 on the frame);
+   - text: the shade the palette gives for the surface it's on (50 on the page and a card, 35 on a 90 and on
+     the frame). A field's edge too;
+   - the ink (a heading and what stands out in text, a key's outline): 20;
+   - a control (a switch, a list, a slider, a note's button, the link of the part that's shown), in Nile Blue:
+     95, its edge and what's written on it 35, what's chosen in it 65 and written in the 95;
+   - a key that's pressed in a fingering, in Nile Blue: 50, written in the 95. The finger marks on the 3D
+     models are in it too (reviews/flute-action.ts).
+   The registers' colours (below) say something of their own: not greyed. */
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#fafaf7, #181817);
-  --fg: light-dark(#1d1d1b, #e8e8e3);
-  --muted: light-dark(#6e6e68, #9a9a93);
-  --line: light-dark(#e3e3dd, #34342f);
-  --body: light-dark(#ecece6, #2a2a27); /* the instrument's body in the diagrams */
-  --card: light-dark(#ffffff, #1f1f1d);
-  --hole: light-dark(#1d1d1b, #45453f); /* a hole in a drawing: dark in either theme */
-  --chosen: color-mix(in srgb, var(--fg) 12%, transparent); /* behind what's chosen: a switch's button, a part's link */
+  color-scheme: light;
+  --shades: 0.95 0.9 0.8 0.65 0.5 0.35 0.2;
+  --text-on: 0.5 0.35 0.35 0.95 0.95 0.9 0.8; /* what's written on each shade: the shade it's in, of the same colour */
+  --nile: 0.0339 199.91; /* Nile Blue */
+  --blue: 0.0734 202.9;  /* Calamine Blue: with the next two, Wada's combination 176 (the palette's page alone) */
+  --pink: 0.0558 1.03;   /* Hermosa Pink */
+  --shell: 0.0474 54.26; /* Seashell Pink */
+  --grey-95: oklch(0.95 0 0);
+  --grey-90: oklch(0.9 0 0);
+  --grey-80: oklch(0.8 0 0);
+  --grey-65: oklch(0.65 0 0);
+  --grey-50: oklch(0.5 0 0);
+  --grey-35: oklch(0.35 0 0);
+  --grey-20: oklch(0.2 0 0);
+  --accent-95: oklch(0.95 var(--nile)); /* a control, and what's written on what's chosen or pressed */
+  --accent-65: oklch(0.65 var(--nile)); /* what's chosen in a control */
+  --accent-50: oklch(0.5 var(--nile));  /* a key that's pressed */
+  --accent-35: oklch(0.35 var(--nile)); /* a control's edge, and what's written on it */
+  --accent-20: oklch(0.2 var(--nile));  /* what stands out in a control */
+  --card: var(--grey-95);
+  --bg: var(--grey-95);     /* the page; on another surface, that surface (a drawing hides what's behind a part with it) */
+  --alt: var(--grey-90);    /* every other part of a view */
+  --head: var(--grey-90);   /* a view's head, and the tab that's shown */
+  --body: var(--grey-90);   /* the instrument's body in the diagrams */
+  --frame: var(--grey-80);  /* the header and the bar, the footer */
+  --chosen: var(--grey-65); /* behind what's chosen: a switch's button, a part's link */
+  --line: var(--grey-80);   /* a line that divides */
+  --muted: var(--grey-50);  /* text, and a field's edge: on the page and on a card */
+  --fg: var(--grey-20);     /* the ink: a heading and what stands out, a key's outline, what's pressed */
+  --pressed: var(--accent-50);    /* a key that's pressed, in a fingering */
+  --on-pressed: var(--accent-95); /* and what's written on it */
+  --hole: var(--fg); /* a hole in a drawing */
   /* The registers' colours, in the spectrum's order: the highest register the highest-frequency light (violet),
      down to the bass's red; a dark one and a light one in turn, so that neighbours differ without their hue
-     too. Checked in both themes: neighbours apart for colour-blind and full-colour sight (OKLab ΔE 9 and 16 at
-     the least), each in its theme's lightness band. */
-  --sopranino: light-dark(#7a23a8, #9240c3);
-  --soprano: light-dark(#7cb4fc, #12a3fc);
-  --alto: light-dark(#0b6f49, #007654);
-  --tenor: light-dark(#c8b212, #b49f03);
-  --baritone: light-dark(#cf630d, #aa5f04);
-  --bass: light-dark(#a4083c, #b30242);
+     too: neighbours apart for colour-blind and full-colour sight (OKLab ΔE 9 and 16 at the least). */
+  --sopranino: #7a23a8;
+  --soprano: #7cb4fc;
+  --alto: #0b6f49;
+  --tenor: #c8b212;
+  --baritone: #cf630d;
+  --bass: #a4083c;
   --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --page: 72rem; /* the page's width: its content's column, centred (the header and the bar alone span the window) */
   --gutter: 1.5rem;
   /* The footer's sides: the page's content's, where the window is wider than the page. */
   --inset: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
-/* A browser without light-dark() (before 2024: an old tablet on the music stand): the light theme. */
-@supports not (color: light-dark(#000, #fff)) {
-  :root, :root[data-theme] { color-scheme: light; --bg: #fafaf7; --fg: #1d1d1b; --muted: #6e6e68; --line: #e3e3dd; --body: #ecece6; --card: #ffffff; --hole: #1d1d1b; --sopranino: #7a23a8; --soprano: #7cb4fc; --alto: #0b6f49; --tenor: #c8b212; --baritone: #cf630d; --bass: #a4083c; }
+/* A browser without OKLCH colours (before 2023): the same in sRGB. */
+@supports not (color: oklch(0 0 0)) {
+  :root { --grey-95: #eeeeee; --grey-90: #dedede; --grey-80: #bebebe; --grey-65: #8f8f8f; --grey-50: #636363; --grey-35: #3a3a3a; --grey-20: #161616; --accent-95: #d5f6f7; --accent-65: #789697; --accent-50: #4c696b; --accent-35: #244041; --accent-20: #001b1c; }
 }
+/* On a surface that isn't the page's: what's drawn there is on paper of its shade, and what's written there in
+   the shade the palette gives for it. A card on one is a card again. */
+body > header, .viewbar, footer { --bg: var(--frame); --muted: var(--grey-35); --fg: var(--grey-20); --line: var(--grey-65); color: var(--muted); }
+:is(.view, .home-body) > section:nth-of-type(even) { --muted: var(--grey-35); color: var(--muted); }
+.view-head, .options-bar { --bg: var(--head); --muted: var(--grey-35); --fg: var(--grey-20); --line: var(--grey-80); color: var(--muted); }
+.tile-picture { --bg: var(--grey-95); }
+.tile, .tune-way, .note, .chip, #note { --bg: var(--card); --body: var(--grey-90); --muted: var(--grey-50); --fg: var(--grey-20); --line: var(--grey-80); color: var(--muted); }
+.tile { --card: var(--grey-90); --bg: var(--grey-90); --muted: var(--grey-35); }
+/* A control is in Nile Blue, whatever it's on: a switch, a list, a step button, a slider, a note's button, what
+   opens a note's alternatives, and the link of the part that's shown. */
+.switch, .select, .slider, .finger-note, .alternatives summary, .parts a[aria-current], .parts-pill {
+  --card: var(--accent-95); --bg: var(--accent-95); --chosen: var(--accent-65); --muted: var(--accent-35); --fg: var(--accent-20); color: var(--muted);
+}
+/* What stands out in text, and what's drawn, is in the ink. */
+h1, h2, h3, strong, b, dt, svg { color: var(--fg); }
 /* What's a register's (a tag, a row's name, its bar and its instruments' in the chart): its colour, and the text
-   that reads on it (dark on the two light ones, in either theme). */
+   that reads on it (dark on the two light ones). */
 [data-voice="sopranino"] { --voice: var(--sopranino); --on-voice: #fff; }
-[data-voice="soprano"] { --voice: var(--soprano); --on-voice: #141413; }
+[data-voice="soprano"] { --voice: var(--soprano); --on-voice: var(--fg); }
 [data-voice="alto"] { --voice: var(--alto); --on-voice: #fff; }
-[data-voice="tenor"] { --voice: var(--tenor); --on-voice: #141413; }
+[data-voice="tenor"] { --voice: var(--tenor); --on-voice: var(--fg); }
 [data-voice="baritone"] { --voice: var(--baritone); --on-voice: #fff; }
 [data-voice="bass"] { --voice: var(--bass); --on-voice: #fff; }
 @media (max-width: 600px) { :root { --gutter: 1rem; } }
@@ -56,7 +109,7 @@
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-body { font-family: var(--mono); font-size: 0.875rem; line-height: 1.55; background: var(--bg); color: var(--fg); }
+body { font-family: var(--mono); font-size: 0.875rem; line-height: 1.55; background: var(--bg); color: var(--muted); }
 b, strong, h1, h2, h3 { font-weight: 500; }
 h1 { font-size: 1.6rem; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
 h2 { font-size: 1.15rem; line-height: 1.3; text-wrap: balance; }
@@ -75,7 +128,7 @@ main:focus { outline: none; }
    under themselves, and moves the page when one of them is focused. What's stuck itself has none. */
 :root { --stuck: var(--bar-height, 3rem); }
 main, :is(main, footer) :is([id], a, button, input, select, summary, [tabindex]) { scroll-margin-top: calc(var(--stuck) + 1rem); }
-.stepper :is(button, select) { scroll-margin-top: 0; }
+.stepper button { scroll-margin-top: 0; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 .skip { position: absolute; left: var(--gutter); top: -4rem; z-index: 10; padding: 0.5rem 0.9rem; background: var(--fg); color: var(--bg); border-radius: 6px; }
@@ -85,10 +138,10 @@ main, :is(main, footer) :is([id], a, button, input, select, summary, [tabindex])
 
 /* The header, across the window: the site's name (the home page's link); on an instrument's page, its picker
    (its family, which of them, its key system), apart from the name and from each other; at the far end, how
-   notes are named and the theme's switch. */
+   notes are named. It's the frame, with the bar under it. */
 body > header {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 2.5rem; min-height: 3.4rem;
-  padding: 0.6rem var(--gutter); background: var(--bg); border-bottom: 1px solid var(--line);
+  padding: 0.6rem var(--gutter); background: var(--frame); box-shadow: 0 1px var(--frame); /* (the shadow: no seam of the page between it and what is under it) */
 }
 .brand { display: flex; align-items: center; gap: 0.625rem; line-height: 1.25rem; text-decoration: none; }
 .brand img { flex: none; width: 1.25rem; height: 1.25rem; }
@@ -96,22 +149,18 @@ body > header {
 .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; font-size: 0.75rem; }
 .header-end { display: flex; align-items: center; gap: 1rem; margin-left: auto; font-size: 0.75rem; }
 .pick { display: flex; align-items: center; gap: 0.55rem; }
-/* The theme's switch: a circle half filled. */
-.theme-switch { display: inline-grid; place-items: center; margin-right: -0.4rem; padding: 0.4rem; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
-.theme-switch:is(:hover, :focus-visible) { color: var(--fg); }
-/* The home page has no instrument: the name and the theme's switch alone, and no bar. */
+/* The home page has no instrument: the name alone, and no bar. */
 :root[data-view="home"] :is(.picker, .pick.names, .viewbar) { display: none; }
 /* Each control's name beside it where there's room (a screen reader always has it). */
 @media (max-width: 76rem) { .pick .field-name { display: none; } }
 /* Narrower: the picker in a row of its own, under the name. */
 @media (max-width: 58rem) { .picker { order: 1; flex-basis: 100%; } }
-/* On a phone: the name and the theme's switch; the family and how notes are named; which of the family, and
+/* On a phone: the name; the family and how notes are named; which of the family, and
    its system. */
 @media (max-width: 600px) {
   body > header { gap: 0.5rem; }
   .picker, .header-end { display: contents; }
-  .brand { order: 1; flex: 1 0 calc(100% - 3rem); }
-  .theme-switch { order: 2; margin-right: 0; }
+  .brand { order: 1; flex: 1 0 100%; }
   .picker > .pick:first-child { order: 3; flex: 1; font-size: 0.75rem; }
   .picker > .pick:first-child :is(.select, select) { width: 100%; }
   .pick.names { order: 3; font-size: 0.75rem; }
@@ -126,17 +175,22 @@ body > header {
 .viewbar {
   position: sticky; top: 0; z-index: 3;
   display: flex; align-items: stretch; gap: 0 2rem; min-height: 2.75rem;
-  padding: 0 var(--gutter); background: var(--bg); border-bottom: 1px solid var(--line);
+  padding: 0 var(--gutter); background: var(--frame); border-bottom: 1px solid var(--line);
 }
-.tabs { display: flex; gap: 1.75rem; }
-.tabs a { display: flex; align-items: center; padding: 0.2rem 0 0; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; }
+/* The tabs: the one shown a tab of the head's lightness, joined to the view's head under the bar. */
+.tabs { display: flex; gap: 0.25rem; margin: 0 0 -1px -0.9rem; padding-top: 0.4rem; }
+.tabs a { display: flex; align-items: center; padding: 0 0.9rem; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; color: var(--muted); text-decoration: none; }
 .tabs a:hover { color: var(--fg); }
-.tabs a[aria-current] { color: var(--fg); font-weight: 500; border-bottom-color: var(--fg); }
+.tabs a[aria-current] { color: var(--fg); font-weight: 500; background: var(--head); border-bottom-color: var(--fg); }
 .tabs a:focus-visible { outline-offset: -2px; }
-.parts { display: flex; align-items: center; gap: 0.25rem; margin-left: auto; overflow-x: auto; scrollbar-width: none; font-size: 0.75rem; }
-.parts a { padding: 0.3rem 0.6rem; border-radius: 999px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.parts { position: relative; display: flex; align-items: center; gap: 0.25rem; margin-left: auto; overflow-x: auto; scrollbar-width: none; font-size: 0.75rem; }
+.parts a { position: relative; z-index: 1; padding: 0.3rem 0.6rem; border-radius: 999px; color: var(--muted); text-decoration: none; white-space: nowrap; transition: color 0.2s; }
 .parts a:hover { color: var(--fg); }
-.parts a[aria-current] { color: var(--fg); background: var(--chosen); }
+.parts a[aria-current] { color: var(--card); }
+/* The pill behind the part being read (nav.ts): one, slid from link to link. */
+.parts-pill { position: absolute; top: 0; left: 0; border-radius: 999px; background: var(--chosen); box-shadow: inset 0 0 0 1px var(--fg); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.parts-pill.sliding { transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.2, 1), width 0.3s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.15s; }
+@media (prefers-reduced-motion: reduce) { .parts a, .parts-pill.sliding { transition: none; } }
 .parts a:focus-visible { outline-offset: -2px; }
 /* On a big screen the header stays too, the bar under it. */
 @media (min-width: 58rem) and (min-height: 36rem) {
@@ -147,7 +201,7 @@ body > header {
 /* On a phone: the tabs across the bar, the parts in a row of their own under them (scrolled sideways, if long). */
 @media (max-width: 600px) {
   .viewbar { flex-direction: column; gap: 0; }
-  .tabs { gap: 0; }
+  .tabs { gap: 0; margin: 0; }
   .tabs a { flex: 1; justify-content: center; min-height: 2.5rem; }
   .parts { margin: 0 calc(-1 * var(--gutter)); padding: 0.3rem var(--gutter); border-top: 1px solid var(--line); }
 }
@@ -156,23 +210,23 @@ body > header {
 
 .field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; }
 /* A segmented switch: the one chosen filled. */
-.switch { display: inline-flex; gap: 1px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; }
+.switch { display: inline-flex; gap: 1px; padding: 2px; border: 1px solid var(--muted); border-radius: 999px; background: var(--card); }
 .switch button {
   min-height: 1.75rem; padding: 0 0.75em; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
 }
 .switch button:hover:not(:disabled) { color: var(--fg); }
 .switch button:disabled { opacity: 0.4; cursor: default; }
-.switch button[aria-pressed="true"] { background: var(--chosen); color: var(--fg); font-weight: 500; }
+.switch button[aria-pressed="true"] { background: var(--chosen); color: var(--card); font-weight: 500; box-shadow: inset 0 0 0 1px var(--fg); }
 .switch button:focus-visible { outline-offset: 1px; }
 /* A list to choose from: a native select, drawn as a pill with a chevron. */
 .select { position: relative; display: inline-flex; }
 .select select {
-  min-height: calc(1.75rem + 6px); padding: 0 2.1em 0 0.95em; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--bg); cursor: pointer; appearance: none;
+  min-height: calc(1.75rem + 6px); padding: 0 2.1em 0 0.95em; border: 1px solid var(--muted); border-radius: 999px;
+  background: var(--card); cursor: pointer; appearance: none;
   field-sizing: content; /* (as wide as what's chosen, not the longest in the list, where it's supported) */
 }
-.select select:hover { border-color: var(--muted); }
+.select select:hover { border-color: var(--fg); }
 .select::after {
   content: ""; position: absolute; right: 0.9em; top: 50%; width: 0.4em; height: 0.4em; margin-top: -0.3em;
   border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none;
@@ -187,17 +241,29 @@ body > header {
 @media (pointer: coarse) {
   .switch button { min-height: 2.25rem; padding: 0 0.9em; }
   .select select, .slider { min-height: calc(2.25rem + 6px); }
-  .step { min-width: 2.5rem; min-height: 2.5rem; }
 }
 
 /* ---- A view ---- */
 
-main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3rem; }
-.view { display: flex; flex-direction: column; gap: 3rem; }
+main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0; }
+/* A view's parts follow one another without a gap, each with room above and below: the page's lightness, then a
+   step under it, in turn, across the window (the box's shadow, cut off above and below it), to tell one from
+   the next. What's drawn on the darker one is on paper of its lightness. */
+.view { display: flex; flex-direction: column; }
+:is(.view, .home-body) > section { padding-block: 2.5rem; }
+:is(.view, .home-body) > section:nth-of-type(even) {
+  --bg: var(--alt);
+  background: var(--alt); box-shadow: 0 0 0 100vmax var(--alt); clip-path: inset(0 -100vmax);
+}
 /* A view's head: its title and a few lines (a paragraph alone as wide as the page: only what's set side by
    side is in columns). A chart's has the instrument's drawing beside them, where there's room: the home
    page's, alone, as tall as the words. */
-.view-head { display: flex; flex-direction: column; gap: 0.75rem; }
+/* It's a surface of its own, across the window (its box's shadow, cut off above and below it), from the bar down to the
+   view's first part. */
+.view-head {
+  display: flex; flex-direction: column; gap: 0.75rem; margin-top: -2.25rem; padding-block: 2.25rem;
+  background: var(--head); box-shadow: 0 0 0 100vmax var(--head); clip-path: inset(0 -100vmax);
+}
 .view-head.pictured { flex-direction: row; align-items: stretch; gap: 3rem; }
 .view-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; }
 .view-picture { position: relative; flex: none; width: 15rem; min-height: 8.5rem; }
@@ -205,13 +271,32 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 @media (max-width: 52rem) { .view-picture { display: none; } }
 .lede { color: var(--muted); }
 .options { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; margin-top: 0.5rem; }
+/* A chart's options, at its head's foot and of its surface: they stay under the bar as the page is scrolled,
+   smaller (chart.ts: .stuck). Their box keeps its size, so nothing under it moves: the names fade, the controls
+   move up into their room, and the surface is cut shorter. */
+.view-head:has(.stick-mark) { position: relative; padding-bottom: 1.25rem; }
+.stick-mark { position: absolute; left: 0; bottom: calc(var(--stuck) - 1px); width: 1px; height: 1px; visibility: hidden; pointer-events: none; }
+.options-bar {
+  position: sticky; top: calc(var(--stuck) - 1px); z-index: 2;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; margin-top: calc(-1px - var(--view-gap, 0px)); padding: 1px 0 2.25rem;
+  background: var(--head); box-shadow: 0 0 0 100vmax var(--head); clip-path: inset(0 -100vmax);
+  transform-origin: left top; transition: clip-path 0.2s ease-out, transform 0.2s ease-out;
+}
+.options-bar .field { gap: 0; }
+.options-bar .field-name { display: block; height: 1rem; margin-bottom: 0.25rem; line-height: 1rem; transition: opacity 0.15s; }
+.options-bar .field > :not(.field-name) { transition: transform 0.2s ease-out; }
+.options-bar.stuck { clip-path: inset(0 -100vmax 2.6rem -100vmax); }
+@media (pointer: fine) { .options-bar.stuck { transform: scale(0.82); } } /* (the controls themselves smaller too, where a finger needn't find them) */
+.options-bar.stuck .field-name { opacity: 0; }
+.options-bar.stuck .field > :not(.field-name) { transform: translateY(-0.8rem); }
+@media (prefers-reduced-motion: reduce) { .options-bar, .options-bar * { transition: none; } }
 .view section { display: flex; flex-direction: column; gap: 1.25rem; }
 .about { color: var(--muted); }
 
 /* ---- The home page (views/home.ts) ---- */
 
 /* A section's families, each a row of cards under its name. */
-.home.view { gap: 3rem; }
+.home.view { gap: 0; }
 .home .shelf { gap: 1.5rem; }
 .shelf > h2 { padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
 .family { display: flex; flex-direction: column; gap: 0.6rem; }
@@ -235,7 +320,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 /* An instrument's registers, a tag each: its main one filled with the register's colour, each other it covers
    with a dot of its own (half a dot: covered in part). On its card, and beside its name on its page. */
 .voices { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.voice { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.05rem 0.55rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.65rem; font-weight: 400; line-height: 1.5; color: var(--muted); white-space: nowrap; }
+.voice { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.05rem 0.55rem; border: 1px solid color-mix(in srgb, var(--voice) 80%, var(--grey-20)); border-radius: 999px; background: color-mix(in srgb, var(--voice) 16%, var(--grey-95)); font-size: 0.65rem; font-weight: 400; line-height: 1.5; color: var(--muted); white-space: nowrap; }
 .voice::before, .family-name[data-voice]::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--voice); }
 .voice.main { border-color: var(--voice); background: var(--voice); color: var(--on-voice); font-weight: 500; }
 .voice.part::before { border: 1px solid var(--voice); background: linear-gradient(to right, var(--voice) 50%, transparent 50%); }
@@ -244,7 +329,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .view-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .tile-tag { position: absolute; top: 1rem; left: 1rem; padding: 0.1rem 0.5rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 0.65rem; color: var(--muted); }
 @media (max-width: 600px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; } }
-.home-body { display: flex; flex-direction: column; gap: 3rem; }
+.home-body { display: flex; flex-direction: column; }
 
 /* The instruments by register: a pitch scale standing up, a semitone a step (--unit), from --low up; before it
    the registers, after it the instruments, each a bar from its lowest note to its highest, its name up it. A
@@ -281,7 +366,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
   border: 1px solid var(--muted); border-radius: 999px; background: var(--card);
 }
 .reach.of-voice { border-color: var(--voice); background: var(--voice); color: var(--on-voice); }
-.ranges-groups .reach { border-color: color-mix(in srgb, var(--voice) 80%, var(--fg)); background: color-mix(in srgb, var(--voice) 16%, var(--card)); } /* (the outline a little nearer the text's colour: a light register's is seen) */
+.ranges-groups .reach { border-color: color-mix(in srgb, var(--voice) 80%, var(--fg)); background: color-mix(in srgb, var(--voice) 16%, var(--bg)); } /* (the outline a little nearer the text's colour: a light register's is seen) */
 .reach-name { writing-mode: vertical-rl; text-orientation: sideways; rotate: 180deg; font-size: 0.6875rem; line-height: 1.2; white-space: nowrap; }
 .ranges-groups .reach-name { font-size: 0.75rem; }
 .reach-end { position: absolute; left: 50%; translate: -50% 0; font-size: 0.625rem; line-height: 1.5; white-space: nowrap; color: var(--muted); }
@@ -294,7 +379,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .range-picture.stacked { display: flex; flex-direction: column; } /* (one instrument in two key systems: a drawing each, one over the other) */
 .range-pick { position: relative; flex: 1; display: block; }
 .range-pick:focus-visible { outline-offset: -2px; }
-.range-of:is(:hover, :focus-visible) .reach { background: color-mix(in srgb, var(--voice) 38%, var(--card)); }
+.range-of:is(:hover, :focus-visible) .reach { background: color-mix(in srgb, var(--voice) 38%, var(--bg)); }
 .range-of:is(:hover, :focus-visible) .reach-name { font-weight: 500; }
 .range-of:is(:hover, :focus-visible) .reach-end { color: var(--fg); }
 /* The scale: each octave's C and its frequency, and a line from it across the chart. */
@@ -327,13 +412,13 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .row-reach {
   position: absolute; top: 0.45rem; bottom: 0.45rem; border-radius: 999px;
   right: calc((var(--from) - var(--low)) / var(--span) * 100%); width: calc((var(--to) - var(--from) + 1) / var(--span) * 100%);
-  border: 1px solid color-mix(in srgb, var(--voice) 80%, var(--fg)); background: color-mix(in srgb, var(--voice) 16%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--voice) 80%, var(--fg)); background: color-mix(in srgb, var(--voice) 16%, var(--bg));
 }
 .row-reach.of-voice { border-color: var(--voice); background: var(--voice); }
 .row-end { position: absolute; top: 50%; translate: 0 -50%; font-size: 0.5625rem; white-space: nowrap; color: var(--muted); }
 .row-end.low { left: calc(100% + 0.3rem); }
 .row-end.high { right: calc(100% + 0.3rem); }
-.range-of:is(:hover, :focus-visible) .row-reach { background: color-mix(in srgb, var(--voice) 38%, var(--card)); }
+.range-of:is(:hover, :focus-visible) .row-reach { background: color-mix(in srgb, var(--voice) 38%, var(--bg)); }
 .range-of:is(:hover, :focus-visible) .row-name { text-decoration: underline; text-underline-offset: 0.25em; }
 .range-of:is(:hover, :focus-visible) .row-end { color: var(--fg); }
 .scale-row { position: sticky; top: var(--stick); z-index: 2; height: var(--scale-h); min-height: 0; background: var(--bg); border-bottom: 1px solid var(--line); }
@@ -406,21 +491,20 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 /* The note to finger: it stays under the bar while the drawing is read, a long one above all. */
 .stepper {
   position: sticky; top: calc(var(--stuck) - 1px); z-index: 2;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem;
-  margin: 0 calc(-1 * var(--gutter)); padding: 0.55rem var(--gutter); background: var(--bg); border-block: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem;
+  margin: 0 calc(-1 * var(--gutter)); padding: 0.55rem var(--gutter); background: var(--bg); border-block: 1px solid var(--line); font-size: 0.75rem;
 }
-.stepper { flex-wrap: nowrap; gap: 0.4rem; font-size: 0.75rem; }
+/* Its notes: a row of their own, a button each (the one fingered filled). */
+.finger-notes { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.finger-note {
+  min-width: 2.75rem; min-height: 2rem; padding: 0 0.5rem; border: 1px solid var(--muted); border-radius: 8px;
+  background: var(--card); color: var(--muted); font: inherit; font-weight: 500; cursor: pointer; touch-action: manipulation;
+}
+.finger-note:hover { border-color: var(--fg); color: var(--fg); }
+.finger-note[aria-pressed="true"] { border-color: var(--fg); background: var(--fg); color: var(--card); }
+.finger-note .other-name { color: inherit; font-weight: 400; }
 .stepper .field-name { margin-right: 0.3rem; white-space: nowrap; }
-.stepper .select { min-width: 0; }
-.stepper select { max-width: 100%; text-overflow: ellipsis; }
-.stepper .step { flex: none; }
 @media (max-width: 600px) { .stepper .field-name { display: none; } } /* (the group is named for a screen reader) */
-.step {
-  min-width: calc(1.75rem + 6px); min-height: calc(1.75rem + 6px); padding: 0; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--bg); font-size: 1rem; line-height: 1; cursor: pointer;
-}
-.step:hover:not(:disabled) { border-color: var(--muted); }
-.step:disabled { opacity: 0.4; cursor: default; }
 
 /* The instrument, and beside it its diagram (and the note fingered); a long instrument lying down (a flute, on
    a big screen) above them. On a narrow screen, one under the other. */
@@ -475,7 +559,7 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 .rung-bar {
   position: absolute; top: 0; bottom: 0; border-radius: 999px;
   left: calc(var(--from) / var(--span) * 100% + 1px); width: calc((var(--to) - var(--from)) / var(--span) * 100% - 2px);
-  background: color-mix(in srgb, var(--fg) calc(38% + var(--shade) * 50%), var(--bg));
+  background: var(--tone); /* (one of the palette's five darkest shades, src/views/guide.ts) */
 }
 .rung:has(a):hover .rung-bar { background: var(--fg); }
 /* Each octave's C, a line down every row, named at the top. */
@@ -495,7 +579,7 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 /* The cards, as many to a row as fit at the size chosen (the slider's: controls.ts). */
 .notes { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-fingerings, 19.5rem)), 1fr)); }
 .overview .notes { gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-overview, 4.5rem)), 1fr)); }
-.overview.view { gap: 2rem; }
+.overview.view { --view-gap: 2rem; gap: var(--view-gap); }
 .overview .register { gap: 0.6rem; }
 
 /* A card. What's in it is sized from its width (the diagrams, below). */
@@ -518,7 +602,8 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 
 /* A fingering: its diagram, then the same in words, and what it's for. A standing diagram (a clarinet's, a
    saxophone's) has them beside it. */
-.fingering { display: flex; flex-direction: column; gap: 0.35rem; }
+.note-fingerings { flex: 1; display: flex; flex-direction: column; gap: 0.75rem; }
+.fingering { container-type: inline-size; display: flex; flex-direction: column; gap: 0.35rem; } /* (its diagram is sized from its own width: the card's, or its share of an open card's row) */
 .fingering figcaption { display: flex; flex-direction: column; gap: 0.25rem; }
 .fingering:has(> .keys.standing) { flex-direction: row; align-items: flex-start; gap: 1rem; }
 .in-words { display: flex; flex-wrap: wrap; gap: 0 1.25rem; font-size: 0.8rem; }
@@ -541,10 +626,33 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 }
 
 /* The alternatives: folded under the standard one, opened one note at a time (or all: the switch). */
-.alternatives { border-top: 1px dashed var(--line); padding-top: 0.6rem; }
-.alternatives summary { cursor: pointer; width: fit-content; font-size: 0.8rem; color: var(--muted); }
-.alternatives summary:hover { color: var(--fg); }
+.alternatives { margin-top: auto; padding-top: 0.6rem; border-top: 1px dashed var(--line); }
+.alternatives:not([open]) { padding-top: 0; border-top: 0; }
+/* What opens them: a pill at the card's foot, on the right, where they open to (its arrow points there: down,
+   where they open under the card). Pressed while they're open. */
+.alternatives summary {
+  display: flex; align-items: center; gap: 0.5em; width: fit-content; min-height: 1.7rem; margin-left: auto; padding: 0 0.8em;
+  border: 1px solid var(--muted); border-radius: 999px; background: var(--card); font-size: 0.7rem; cursor: pointer; list-style: none; user-select: none;
+}
+.alternatives summary::-webkit-details-marker { display: none; }
+.alternatives summary::after { content: ""; width: 0.4em; height: 0.4em; margin-top: -0.2em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform 0.15s; }
+.alternatives[open] summary { background: var(--chosen); color: var(--card); font-weight: 500; box-shadow: inset 0 0 0 1px var(--fg); }
+.alternatives[open] summary::after { margin-top: 0.2em; transform: rotate(-135deg); }
+.notes:not([data-single]) > .note .alternatives summary::after { margin: 0 0 0 -0.1em; transform: rotate(-45deg); }
+.notes:not([data-single]) > .note .alternatives[open] summary::after { margin: 0 -0.1em 0 0.1em; transform: rotate(135deg); }
 .alternative-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 0.75rem; }
+/* Open, a note is as many columns wide as it has fingerings (chart.ts: as far as the row allows): the standard
+   one, then its alternatives, each in a column of its own and all the same size, a line between the standard
+   and the rest. How many there are is said at the card's corner. In one column, they're stacked as before. */
+.note[data-spread] { position: relative; }
+.note[data-spread] .note-fingerings { display: grid; grid-template-columns: repeat(var(--span), minmax(0, 1fr)); gap: 1.25rem 2rem; }
+.note[data-spread] .fingering.standard { position: relative; }
+.note[data-spread] .fingering.standard::after { content: ""; position: absolute; top: 0; bottom: 0; right: -1rem; border-left: 1px dashed var(--line); }
+.note[data-spread] .alternatives { grid-column: 2 / -1; margin: 0; padding: 0; border: 0; }
+/* (what folds them stays where it was pressed: at the foot of the standard fingering's column, on its right) */
+.note[data-spread] .fingering.standard { padding-bottom: 2.45rem; }
+.note[data-spread] .alternatives summary { position: absolute; bottom: 0.85rem; right: calc(100% - 1rem - (100% - 2rem - (var(--span) - 1) * 2rem) / var(--span)); }
+.note[data-spread] .alternative-list { display: grid; grid-template-columns: repeat(var(--alternatives), minmax(0, 1fr)); gap: 1.25rem 2rem; margin-top: 0; }
 
 /* The overview's card: a button, its note's name over its standard fingering, how many alternatives it has in
    its corner. Small, the keys' names and the fingers' numbers are left out: they couldn't be read. */
@@ -554,6 +662,14 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 .mini .other-name { color: var(--muted); font-weight: 400; }
 .mini .keys { width: 100%; }
 .mini .more { position: absolute; top: 0.2rem; right: 0.3rem; font-size: 0.55rem; line-height: 1; color: var(--muted); } /* (in the corner, over the name's line) */
+/* The overview's alternatives (shown or not: the switch): each a small card too, after its note's. A note that
+   has any is a group, on the notes' own columns (chart.ts: as many as it has cards): shown, a dashed outline is
+   around the whole of it, its standard card and its alternatives. Those are numbered: alt 1, alt 2. */
+.mini-group { display: grid; grid-template-columns: subgrid; grid-column: span 1; row-gap: 0.4rem; border-radius: 12px; }
+:root[data-alternatives="open"] .mini-group { grid-column: span var(--span, 1); outline: 1.5px dashed var(--muted); outline-offset: 0.1rem; }
+:root:not([data-alternatives="open"]) .mini-group .alternative { display: none; }
+:root[data-alternatives="open"] .overview .more { display: none; }
+.mini .alt-name { color: var(--muted); font-weight: 400; }
 @container note (max-width: 5rem) { .mini .keys text { display: none; } }
 @container note (max-width: 3.7rem) { .mini .other-name { display: none; } }
 
@@ -561,9 +677,9 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 #note {
   width: min(27rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0;
   background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 12px;
-  box-shadow: 0 8px 32px color-mix(in srgb, #000 22%, transparent);
+  box-shadow: 0 8px 32px color-mix(in srgb, var(--grey-20) 22%, transparent);
 }
-#note::backdrop { background: color-mix(in srgb, #000 40%, transparent); }
+#note::backdrop { background: color-mix(in srgb, var(--grey-20) 40%, transparent); }
 #note .note { border: 0; background: none; padding: 1.25rem; }
 #note form { position: sticky; top: 0; height: 0; z-index: 1; display: flex; justify-content: flex-end; }
 #note .close { width: 2.25rem; height: 2.25rem; margin: 0.4rem; border: 0; border-radius: 999px; background: var(--card); color: var(--muted); font-size: 1.25rem; line-height: 1; cursor: pointer; }
@@ -571,25 +687,25 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 
 /* ---- The diagrams (each notation's diagram.ts; the instruments' drawings: notations/art.ts) ---- */
 
-/* Filled (the text colour) is pressed, in both themes. */
+/* Filled (the text colour) is pressed. */
 .keys { display: block; height: auto; font-family: var(--mono); }
 .keys .body { fill: var(--body); }
 .keys .mouth { fill: none; stroke: var(--muted); stroke-width: 1.4; }
 .keys .key :is(circle, rect, .touch) { fill: var(--card); stroke: var(--fg); stroke-width: 1.6; }
-.keys .key.down :is(circle, rect, .touch) { fill: var(--fg); }
+.keys .key.down :is(circle, rect, .touch) { fill: var(--pressed); stroke: var(--pressed); }
 .keys .key text { fill: var(--muted); font-size: 10.5px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
 .keys .key.small text { font-size: 9.5px; }
 .keys .key.small :is(circle, rect) { stroke-width: 1.3; }
-.keys .key.down text { fill: var(--card); }
+.keys .key.down text { fill: var(--on-pressed); }
 .keys .touch-target { display: none; }
 @media (pointer: coarse) {
   .keys .touch-target { display: inline; fill: none; stroke: transparent; pointer-events: stroke; }
 }
 .keys .touch-bevel { fill: currentColor; opacity: 0.21; }
 .keys .touch-opening { fill: var(--hole); }
-.keys .key.down .touch-opening { stroke: var(--card); stroke-width: 1; }
-.keys .key.down .touch-bevel { fill: var(--card); }
-.keys .key .half-fill { fill: var(--fg); stroke: none; }
+.keys .key.down .touch-opening { stroke: var(--on-pressed); stroke-width: 1; }
+.keys .key.down .touch-bevel { fill: var(--on-pressed); }
+.keys .key .half-fill { fill: var(--pressed); stroke: none; }
 .keys .key.minor:not(.down) :is(circle, rect) { stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 3 2; }
 .keys .hand { fill: none; stroke: var(--line); stroke-width: 1.4; }
 .keys .hand-name { fill: var(--muted); font-size: 8.5px; letter-spacing: 1px; text-anchor: middle; dominant-baseline: central; }
@@ -617,33 +733,82 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 /* ---- The footer ---- */
 
 /* The sources, a row each: what for, then where from. */
-footer { padding: 1.75rem var(--inset) 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8rem; }
+footer { padding: 1.75rem var(--inset) 3rem; background: var(--frame); color: var(--muted); font-size: 0.8rem; }
 footer h2 { margin-bottom: 1rem; font-size: 0.65rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; }
 .sources { display: flex; flex-direction: column; gap: 0.7rem; }
 .sources > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 0.15rem 1.5rem; }
 .sources dt { color: var(--fg); }
 .sources dd { margin: 0; }
-.sources a { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.sources a { text-decoration-color: var(--line); }
 .sources a:hover { color: var(--fg); text-decoration-color: currentColor; }
 @media (max-width: 600px) { .sources > div { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- Forced colours, and print ---- */
 
 /* Forced colours (Windows' high contrast): what's chosen and what's being read, shown without tints; the
-   theme's colours the system's (the diagrams' and the staff's aren't forced, so they follow them). */
+   page's colours the system's (the diagrams' and the staff's aren't forced, so they follow them). */
 @media (forced-colors: active) {
-  :root, :root[data-theme] { --bg: Canvas; --card: Canvas; --body: Canvas; --fg: CanvasText; --muted: GrayText; --line: GrayText; --hole: CanvasText; }
+  :root, body > header, .viewbar, footer, .view-head, .tile-picture, :is(.view, .home-body) > section { --bg: Canvas; --card: Canvas; --body: Canvas; --alt: Canvas; --head: Canvas; --frame: Canvas; --fg: CanvasText; --muted: GrayText; --line: GrayText; --hole: CanvasText; }
+  body > header, .view-head { border-bottom: 1px solid var(--line); }
+  footer { border-top: 1px solid var(--line); }
   .switch button[aria-pressed="true"], .parts a[aria-current] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 
-/* Printed: the view alone, in the light theme, its alternatives as the switch has them, no card split. */
+/* Printed: the view alone, on white, its alternatives as the switch has them, no card split. */
 @media print {
-  :root, :root[data-theme] { color-scheme: light; --bg: #fff; --fg: #000; --muted: #555; --line: #ccc; --body: #e8e8e8; --card: #fff; --hole: #000; }
-  body > header, .viewbar, .options, .stepper, .skip, .more, .tile-tag { display: none; }
+  /* No colour: every surface white, what's written and drawn black and greys. */
+  :root {
+    --bg: #fff; --fg: #000; --muted: #555; --line: #bbb; --body: #e8e8e8; --card: #fff; --hole: #000; --chosen: #ddd; --alt: #fff; --head: #fff; --frame: #fff;
+    --grey-95: #fff; --grey-90: #e8e8e8; --grey-80: #bbb; --grey-65: #999; --grey-50: #555; --grey-35: #333; --grey-20: #000;
+    --accent-95: #fff; --accent-65: #999; --accent-50: #000; --accent-35: #333; --accent-20: #000;
+    --pressed: #000; --on-pressed: #fff;
+  }
+  body { background: #fff; }
+  .tile { --card: #fff; --bg: #fff; }
+  body > header, .viewbar, .options, .options-bar, .stepper, .skip, .more, .tile-tag { display: none; }
   main { padding: 0; max-width: none; }
   .view { gap: 1.5rem; }
   .note, .rung, .facts li { break-inside: avoid; }
   .register-head { break-after: avoid; }
-  .fingerings .notes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mapping-panel { position: static !important; }
+  /* A chart is its cards alone, register by register: each under its name and its range, three cards to a row
+     (the overview's small ones, eight), each as tall as what's in it. No head, no footer. */
+  body:has(.chart) footer, .chart .view-head, .chart .register-head .about { display: none; }
+  .chart.view { display: block; }
+  .chart .register { display: block; margin: 0 0 1.75rem; padding: 0; background: none; box-shadow: none; clip-path: none; }
+  .chart .register-head { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 0.75rem; margin-bottom: 0.6rem; }
+  .chart .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; align-items: start; }
+  .chart.overview .notes { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.3rem; }
+  .chart .note { grid-column: auto !important; background: #fff; box-shadow: none; transform: none; }
+  .chart .note[data-fingerings="2"]:has(.alternatives[open]) { grid-column: span 2 !important; --span: 2 !important; --alternatives: 1 !important; }
+  .chart .note:not([data-fingerings="1"], [data-fingerings="2"]):has(.alternatives[open]) { grid-column: span 3 !important; --span: 3 !important; --alternatives: 2 !important; }
+  .chart .note:has(.alternatives[open]) { position: relative; }
+  .chart .note:has(.alternatives[open]) .note-fingerings { display: grid; grid-template-columns: repeat(var(--span), minmax(0, 1fr)); gap: 1.25rem 2rem; }
+  .chart .note:has(.alternatives[open]) .fingering.standard { position: relative; }
+  .chart .note:has(.alternatives[open]) .fingering.standard::after { content: ""; position: absolute; top: 0; bottom: 0; right: -1rem; border-left: 1px dashed var(--line); }
+  .chart .note:has(.alternatives[open]) .alternatives { grid-column: 2 / -1; padding: 0; border: 0; }
+  .chart .note:has(.alternatives[open]) .alternatives summary { position: absolute; top: 1rem; right: 1rem; }
+  .chart .note:has(.alternatives[open]) .alternative-list { display: grid; grid-template-columns: repeat(var(--alternatives), minmax(0, 1fr)); gap: 1.25rem 2rem; margin-top: 0; }
+  .chart .mini-group { outline-color: #555; }
+}
+
+/* ---- Pointed at: what can be pressed answers the pointer, eased. A tint of its own colour comes in under a
+   control or a link; a card lifts a little. Only where there's a pointer that hovers. ---- */
+.tabs a, .parts a, .switch button, .select select, .finger-note, .chip, .tile, .note.mini, .sources a, .alternatives summary, .rung-bar, #note .close {
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.18s, transform 0.18s;
+}
+@media (hover: hover) {
+  .tabs a:not([aria-current]):hover { background: color-mix(in oklab, var(--head) 45%, transparent); }
+  .parts a:not([aria-current]):hover { background: color-mix(in oklab, var(--accent-65) 35%, transparent); }
+  .switch button:not([aria-pressed="true"]):not(:disabled):hover { background: color-mix(in oklab, var(--chosen) 30%, transparent); }
+  .select select:hover { background: color-mix(in oklab, var(--chosen) 22%, var(--card)); }
+  .finger-note:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--chosen) 30%, var(--card)); }
+  .chip:hover { border-color: var(--fg); background: color-mix(in oklab, var(--line) 45%, var(--card)); }
+  .alternatives:not([open]) summary:hover { border-color: var(--fg); background: color-mix(in oklab, var(--chosen) 30%, var(--card)); color: var(--fg); }
+  .tile:hover, .note.mini:hover { transform: translateY(-2px); box-shadow: 0 6px 16px color-mix(in srgb, var(--grey-20) 14%, transparent); }
+  .tile:active, .note.mini:active { transform: none; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile, .note.mini { transition: none; }
+  .tile:hover, .note.mini:hover { transform: none; }
 }

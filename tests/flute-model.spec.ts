@@ -83,9 +83,10 @@ test("the concert flute guide and its comparison open the YFL-482H with flute-sp
         .evaluate((el) => (el as ModelViewerElement).getCameraTarget().x),
     )
     .toBeCloseTo(-0.28, 3);
-  for (const id of ["alto-flute", "piccolo"]) {
+  // A model is shared as a drawing is: the alto flute has the concert flute's, both piccolos the piccolo's.
+  for (const [id, model] of [["alto-flute", /flute-model\.html$/], ["piccolo", /piccolo-model\.html$/], ["db-piccolo", /piccolo-model\.html$/]] as const) {
     await page.goto("/?instrument=" + id + "&view=instrument");
-    await expect(page.locator("iframe[src*='flute-model']")).toHaveCount(0);
+    await expect(page.locator("#model iframe")).toHaveAttribute("src", model);
   }
 });
 

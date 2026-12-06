@@ -2,7 +2,6 @@
 // the view shown), made for what's chosen and made again when that changes; a note's full card, opened from
 // the overview or the guide; the footer's sources.
 import "./styles.css";
-import "./lib/theme";
 import { namesSwitch, picker } from "./controls";
 import { group, instrument, type InstrumentId, type Shown, type Source } from "./data/instruments";
 import type { Note } from "./data/types";
@@ -124,7 +123,10 @@ watch(["names"], () => {
   shown?.renamed();
 });
 watch(["by", "axis"], () => front?.arrange()); // (the home page's instruments, the other way: its head and its switch stay)
-watch(["alternatives"], () => { for (const d of main.querySelectorAll("details")) d.open = choices.alternatives === "open"; });
+watch(["alternatives"], () => {
+  root.dataset.alternatives = choices.alternatives; // (the overview's alternatives, shown or not: styles.css)
+  for (const d of main.querySelectorAll("details")) d.open = choices.alternatives === "open";
+});
 
 // A register's link in the Instrument view: the Fingerings view, at that register.
 main.addEventListener("click", (e) => {
