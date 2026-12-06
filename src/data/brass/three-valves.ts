@@ -4,66 +4,78 @@
 // standard one; the rest are alternatives, for tuning or an easier passage. From Yamaha's trumpet fingering
 // chart (yamaha.com/en/musical_instrument_guide/common/images/trumpet/fingering.pdf), standard and
 // alternatives alike; the tuning advice from Wikipedia's "Trumpet" (Fingering). Made for an instrument with
-// what to do about the sharp fingerings (1–3, 1–2–3) on it. (The notation: notations/valves.)
+// what to do about the sharp fingerings on it: the slides it moves as it's played (its options' slides), or
+// its lips. Which notes want which slide: Brass Techniques and Pedagogy, UTC's trumpet studio, the Trumpet
+// Pedagogy Project and Jim Buckner (data/tuning.ts): the 3rd for low D and C♯; the 1st for the A's, low E and
+// top-line F; low G and F♯ often not sharp at all. (The notation: notations/valves.)
 import { parseValves, type ValveFingering } from "../../notations/valves/notation";
-import { rows, type Register } from "../types";
+import type { Slide } from "../instrument";
+import { rows, type Note, type Register } from "../types";
 
 const THIRD = "The 3rd valve alone is as long as 1 and 2 together: a choice for tuning.";
 const OTHER = "The same note on another harmonic: for tuning, or an easier passage.";
+const LOWEST = "1–3 and 1–2–3 are sharp, but this low the note often isn't: check it with a tuner before moving anything.";
 
-// The trumpet's and the cornet's: their 3rd valve slide has a ring for the left ring finger.
-export const SLIDE = "Sharp: push the 3rd valve slide out, with the left ring finger.";
-// Any other's: no slide to move while playing on many of them.
-export const LIP = "Sharp: lip it down, or move a valve slide, if yours has a ring or trigger for it.";
+// The slide each note's standard fingering wants pushed out: shown on an instrument that moves it.
+const SLID: Record<string, number> = { "C#4": 3, D4: 3, A3: 1, E4: 1, A4: 1, F5: 1, A5: 1 };
+const slid = (notes: Note<ValveFingering>[]) => notes.map((n) => (SLID[n.id] ? { ...n, fingerings: [{ ...n.fingerings[0], slides: [SLID[n.id]] }, ...n.fingerings.slice(1)] } : n));
 
-export const threeValves = (SHARP: string): Register<ValveFingering>[] => [
+// For an instrument with these slides to move as it's played (none: its lips do it).
+export const threeValves = (slides: Slide[] = []): Register<ValveFingering>[] => {
+  const has = (v: number) => slides.some((s) => s.valve === v);
+  const LIP = "Sharp: lip it down, or move a valve slide, if yours has a ring or trigger for it.";
+  const third = (more = "") => (has(3) ? `Sharp: push the 3rd valve slide out${more}.` : LIP);
+  const first = (much = false) => (has(1) ? (much ? "Sharp: push the 1st valve slide out." : "A little sharp: push the 1st valve slide out a little.") : "");
+  const said = (source: string, note: string): string | [string, string] => (note ? [source, note] : source);
+  return [
   {
     id: "low", name: "Low register", nav: "Low",
-    about: "Below the staff and up its first notes: the 2nd and 3rd harmonics, with every valve combination. The lowest notes use 1–3 and 1–2–3, and are sharp.",
-    notes: rows(parseValves, [
-      ["F#3", ["123", `The lowest note. ${SHARP}`]],
-      ["G3", ["13", SHARP]],
+    about: "Below the staff and up its first notes: the 2nd and 3rd harmonics, with every valve combination. The lowest notes use 1–3 and 1–2–3; low D and C♯ are sharp.",
+    notes: slid(rows(parseValves, [
+      ["F#3", ["123", `The lowest note. ${LOWEST}`]],
+      ["G3", ["13", LOWEST]],
       ["G#3", "23"],
-      ["A3", "12", ["3", THIRD]],
+      ["A3", said("12", first()), ["3", THIRD]],
       ["A#3", "1"],
       ["B3", "2"],
       ["C4", "0"],
-      ["C#4", ["123", SHARP]],
-      ["D4", ["13", SHARP]],
+      ["C#4", ["123", third(", further than for low D")]],
+      ["D4", ["13", third()]],
       ["D#4", "23"],
-      ["E4", "12", ["3", THIRD]],
+      ["E4", said("12", first()), ["3", THIRD]],
       ["F4", "1"],
       ["F#4", "2"],
-    ]),
+    ])),
   },
   {
     id: "middle", name: "Middle register", nav: "Middle",
     about: "The staff's middle: from open G (the 3rd harmonic) up through the 4th, 5th and 6th, closer together, so that several notes share a fingering and some have two or more.",
-    notes: rows(parseValves, [
+    notes: slid(rows(parseValves, [
       ["G4", "0", ["13", OTHER]],
       ["G#4", "23"],
-      ["A4", "12", ["3", THIRD]],
+      ["A4", said("12", first()), ["3", THIRD]],
       ["A#4", "1"],
       ["B4", "2"],
       ["C5", "0", ["23", OTHER]],
       ["C#5", "12"],
       ["D5", "1", ["13", OTHER]],
       ["D#5", "2", ["23", OTHER]],
-      ["E5", "0", ["12", OTHER], ["3", OTHER]],
-      ["F5", "1"],
+      ["E5", ["0", "Flat, the open E: lip it up."], ["12", OTHER], ["3", OTHER]],
+      ["F5", said("1", first())],
       ["F#5", "2"],
-    ]),
+    ])),
   },
   {
     id: "high", name: "High register", nav: "High",
     about: "Up to high C, the top of the standard range: firm lips and fast air. Above it, only the strongest players go.",
-    notes: rows(parseValves, [
+    notes: slid(rows(parseValves, [
       ["G5", "0", ["13", OTHER]],
       ["G#5", "23"],
-      ["A5", "12", ["3", THIRD]],
+      ["A5", said("12", first(true)), ["3", THIRD]],
       ["A#5", "1"],
       ["B5", "2"],
       ["C6", ["0", "High C."]],
-    ]),
+    ])),
   },
-];
+  ];
+};

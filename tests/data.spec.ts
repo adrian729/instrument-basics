@@ -198,7 +198,18 @@ test.describe("what the page says of each instrument", () => {
       expect(i.blank.label, i.id).toBeTruthy();
       expect(new Set(i.registers.map((r) => r.id)).size, i.id).toBe(i.registers.length);
       for (const r of i.registers) for (const text of [r.id, r.name, r.nav, r.about]) expect(text, `${i.id} ${r.id}`).toBeTruthy();
-      for (const r of i.registers) expect(["about", "legend", "registers", "main", "note"], `${i.id} ${r.id}`).not.toContain(r.id); // (the page's own ids)
+      for (const r of i.registers) expect(["about", "legend", "tuning", "registers", "main", "note"], `${i.id} ${r.id}`).not.toContain(r.id); // (the page's own ids)
+    }
+  });
+
+  test("every instrument says how to tune it, and each slide moved as it's played is shown on some note", () => {
+    for (const i of INSTRUMENTS) {
+      const t = i.tuning;
+      for (const text of [t.part, t.sharp, t.flat]) expect(text, i.id).toBeTruthy();
+      expect(t.steps.filter((s) => s.includes("{note}")).length, i.id).toBe(1); // (the note to tune to, once)
+      const shown = i.registers.flatMap((r) => r.notes).flatMap((n) => n.fingerings.flatMap((f) => f.slides));
+      for (const s of i.options.slides ?? []) expect(shown, `${i.id}: its ${s.valve} slide`).toContain(s.valve);
+      for (const v of shown) expect(i.options.slides?.map((s) => s.valve), `${i.id}: a slide it doesn't move`).toContain(v);
     }
   });
 

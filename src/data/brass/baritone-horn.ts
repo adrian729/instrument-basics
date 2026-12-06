@@ -3,22 +3,23 @@
 import { VALVES_NOTATION } from "../../notations/valves/notation";
 import { define, type Group } from "../instrument";
 import { ALIKE, NINTH, THREE, TIP, DRAWN, LIKE_TRUMPET } from "./brass";
-import { LIP, threeValves } from "./three-valves";
+import { threeValves } from "./three-valves";
+import { PLAYING, SLIDE_TUNING, TUNING_SOURCES } from "../tuning";
 
 export const BARITONE_HORN: Group = {
   id: "baritone-horn",
   name: "Baritone horn",
   section: "Brass",
-  sources: [...LIKE_TRUMPET("baritone horn", "Baritone_horn"), DRAWN("YBH-301 baritone horn", "Yamaha Baritone horn YBH-301.tif")],
+  sources: [...LIKE_TRUMPET("baritone horn", "Baritone_horn"), TUNING_SOURCES.lowBrass, DRAWN("YBH-301 baritone horn", "Yamaha Baritone horn YBH-301.tif")],
   instruments: [
     define({
-      id: "baritone-horn", group: "baritone-horn", name: "baritone horn", kind: "Baritone", title: "The baritone horn, three valves, in B♭ treble clef, sounding a major ninth lower", clef: "treble", transposition: { steps: -8, semitones: -14 }, options: { ...THREE, valvesOnly: true, drawing: "baritone-horn" },
+      id: "baritone-horn", group: "baritone-horn", name: "baritone horn", kind: "Baritone", title: "Three valves, read in treble clef", clef: "treble", transposition: { steps: -8, semitones: -14 }, options: { ...THREE, valvesOnly: true, drawing: "baritone-horn" },
       facts: [
         NINTH("baritone horn"),
         `${ALIKE(", an octave and a tone lower")} Narrower than the euphonium, with a brighter sound.`,
         "<b>Three valves</b>, on most: down to written F♯3. One with a 4th valve plays the euphonium's chart.",
       ],
-      tip: TIP,
-    }, VALVES_NOTATION, threeValves(LIP)),
+      tip: TIP, tuning: SLIDE_TUNING(PLAYING.none),
+    }, VALVES_NOTATION, threeValves()),
   ],
 };

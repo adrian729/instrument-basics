@@ -105,7 +105,7 @@ watch(["home", "instrument", "view"], () => {
   shown = view === "instrument" ? guide(i, openNote) : undefined;
   main.replaceChildren(shown?.root ?? chart(i, view as Exclude<View, "instrument">, choices.alternatives === "open", openNote));
   links.show(view === "instrument"
-    ? GUIDE_PARTS.map((id, n) => ({ id, text: ["What to know", "Keys", "Registers", "3D model"][n] }))
+    ? GUIDE_PARTS.map((id, n) => ({ id, text: ["Keys", "What to know", "Tuning", "Registers", "3D model"][n] }))
         .filter(part => document.getElementById(part.id))
     : i.registers.map((r) => ({ id: r.id, text: r.nav })));
   sources(`Sources: ${group(i.group).name.toLowerCase()}`, group(i.group).sources);

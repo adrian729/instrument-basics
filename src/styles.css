@@ -382,6 +382,27 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 3r
 .facts li { padding-top: 0.75rem; border-top: 1px solid var(--line); color: var(--muted); }
 .facts b { color: var(--fg); }
 
+/* How to tune it: which way (a tile each, its arrow the pitch's way), the steps, and the slides moved as it's
+   played, their notes a button each, opening its card. */
+.tune { display: flex; flex-direction: column; gap: 1rem; }
+.tune-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
+.tune-way { display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.tune-way p { display: flex; flex-direction: column; gap: 0.15rem; color: var(--muted); }
+.tune-way b { color: var(--fg); }
+.tune-arrow { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--fg); color: var(--card); font-size: 1.15rem; line-height: 1; }
+.tune-steps { display: flex; flex-direction: column; gap: 0.45rem; padding-left: 2rem; list-style: decimal; color: var(--muted); }
+.tune-steps li::marker { color: var(--fg); }
+.tune-steps b, .tune-playing b, .tune-note { color: var(--fg); }
+.tune-playing { display: flex; flex-direction: column; gap: 0.6rem; }
+.tune-playing > p { color: var(--muted); }
+.tune-slides { display: flex; flex-direction: column; gap: 0.85rem; }
+.tune-slides li { display: flex; flex-direction: column; gap: 0.4rem; }
+.tune-slides li > p { color: var(--muted); }
+.tune-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { padding: 0.2rem 0.65rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.chip:hover { border-color: var(--muted); }
+.chip .other-name { color: var(--muted); }
+
 /* The note to finger: it stays under the bar while the drawing is read, a long one above all. */
 .stepper {
   position: sticky; top: calc(var(--stuck) - 1px); z-index: 2;
@@ -572,6 +593,10 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 .keys .key.minor:not(.down) :is(circle, rect) { stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 3 2; }
 .keys .hand { fill: none; stroke: var(--line); stroke-width: 1.4; }
 .keys .hand-name { fill: var(--muted); font-size: 8.5px; letter-spacing: 1px; text-anchor: middle; dominant-baseline: central; }
+/* A valve slide to push out as the note's played: its tubes, its arrow, its name. */
+.keys .slide-mark { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.keys.valves-alone .slide-mark { stroke-width: 2.2; } /* (drawn small, on the overview) */
+.keys .slide-name { fill: var(--fg); stroke: none; font-size: 8.5px; font-weight: 500; letter-spacing: 1px; text-anchor: middle; dominant-baseline: central; }
 .keys .callout { fill: var(--fg); font-size: 9px; }
 .keys .key-name { fill: var(--muted); font-size: 8px; dominant-baseline: central; }
 /* An instrument drawn: lines in the text colour, the page's between them, so that what's in front hides what's

@@ -19,9 +19,11 @@ export interface Notation<F extends Fingered> {
   // Its diagram, for an instrument with these options.
   diagram(f: F, options: Options, label: string, mode: DiagramMode): SVGSVGElement;
   // In words, as label and text pairs: [["Left", "thumb B · 1 2 3"], ["Right", "1 2 3 · E♭"]].
-  words(f: F): [string, string][];
+  words(f: F, options: Options): [string, string][];
   // For a screen reader: every key pressed.
-  label(f: F): string;
+  label(f: F, options: Options): string;
+  // The valve slides it wants pushed out as it's played, that this instrument moves (valved brass's).
+  slides?(f: F, options: Options): number[];
   // The key's fingering (nothing pressed), and its label for an instrument with these options.
   blank: string;
   keyLabel(options: Options): string;

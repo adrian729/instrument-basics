@@ -79,6 +79,10 @@ export function intervalWords(t: Transposition): string {
   return `${[whole, simple].filter(Boolean).join(" and ")} ${t.semitones > 0 ? "higher" : "lower"}`;
 }
 
+// What a written C sounds, from the written note: "A written C sounds the E♭ a minor third above"; "It sounds as written".
+export const writtenC = (t: Transposition) =>
+  t.semitones ? `A written C sounds the ${keyOf(t)} ${intervalWords(t).replace(/higher$/, "above").replace(/lower$/, "below")}` : "It sounds as written";
+
 // The card's line on what's heard: as written; or the note heard, with its octave for letters; in solfège
 // (no octaves) the interval, with the note unless it's octaves away (where it's the same name).
 export function soundingText(p: Pitch, names: Names, t: Transposition): string {

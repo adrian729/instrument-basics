@@ -24,7 +24,7 @@ const noteName = (p: Pitch) => named((names) => [
 ]);
 // The same, short, for the overview: both spellings, the octave once (C♯/D♭4); the second left out where
 // the card's too narrow for it (the styles').
-const shortName = (p: Pitch) => named((names) => {
+export const shortName = (p: Pitch) => named((names) => {
   const [first, second] = nameParts(p, names);
   const seen: (Node | string)[] = [first.name];
   if (second) seen.push(h("span", { className: "other-name" }, `/${second.name}`));

@@ -7,7 +7,7 @@ import type { DiagramMode, Notation } from "../notations/types";
 import type { Fingered, Register } from "./types";
 import { ART, type ArtId } from "../notations/art/index";
 import { drawArt, drawSketch } from "../notations/art";
-import { midi } from "../lib/notes";
+import { midi, writtenC } from "../lib/notes";
 import { VOICE_OF, tagged, whole, type Voice } from "./voices";
 
 export type InstrumentId =
@@ -28,14 +28,25 @@ export type Clef = "treble"; // (only the treble clef is drawn yet)
 // euphonium has it). And its drawing, for the guide (notations/art/), and what it shows when that is another
 // instrument (drawnAs: the C, D and E♭ trumpets' is a B♭ trumpet's, the C, D, E♭ and A clarinets' a B♭ clarinet's).
 export type Bell = "trumpet" | "cornet" | "flugelhorn" | "mellophone";
-export type Options = { foot?: boolean; bass?: boolean; lowA?: boolean; valves?: number[]; openHorn?: string; bell?: Bell; valvesOnly?: boolean; sideValve?: boolean; drawing: ArtId; drawnAs?: string };
+// A valve slide moved as it's played (the trumpet's 3rd, with the left ring finger in its ring): which valve's, and
+// how it's moved, in words ("the left ring finger, in its ring").
+export type Slide = { valve: 1 | 3; by: string };
+export type Options = { foot?: boolean; bass?: boolean; lowA?: boolean; valves?: number[]; openHorn?: string; bell?: Bell; valvesOnly?: boolean; sideValve?: boolean; slides?: Slide[]; drawing: ArtId; drawnAs?: string };
 // How it sounds against what's written: up (or down, negative) so many letters and semitones (the B♭ trumpet
 // −1 and −2: a written C sounds B♭).
 export type Transposition = { steps: number; semitones: number };
 
+// A transposing instrument's fact on its chart: written notes.
+export const AT_WRITTEN_PITCH = "<b>The chart is at written pitch.</b> It names the notes as written, and each card says what you'll hear.";
+
+// How it's tuned, before playing: the part moved (its name, "the headjoint"), what to do when it's sharp and when
+// flat (pulled out, it sounds lower; pushed in, higher), the steps in order, and what's done about it while playing
+// (HTML).
+export type Tuning = { part: string; sharp: string; flat: string; steps: string[]; playing?: string };
+
 // A fingering as the page shows it: its comment, its notation, in words, for a screen reader, and drawn (on a
 // card, beside the instrument's drawing with its keys named, or small: notations/types.ts).
-export type Shown = { note: string; source: string; words: [string, string][]; label: string; diagram(mode: DiagramMode): SVGSVGElement };
+export type Shown = { note: string; source: string; words: [string, string][]; label: string; slides: number[]; diagram(mode: DiagramMode): SVGSVGElement };
 
 type About = {
   id: InstrumentId;
@@ -43,14 +54,16 @@ type About = {
   name: string; // as in a sentence: "the flute"
   kind: string; // its name in the picker, beside its group's others: "Flute", "Alto"
   system?: string; // its key system, where its group has more than one (the clarinets' "Boehm" and "German"): a kind's in each
-  title: string; // what it is, in a line: the picker's tooltip, and the Instrument view's first words
+  title?: string; // what its name doesn't say, if anything ("The usual trumpet"): with what a written C sounds, its title
   clef: Clef;
   transposition: Transposition;
   options: Options;
   facts: string[]; // what to know first, the Instrument view's list (HTML)
   tip: string; // advice on the alternatives, over the Fingerings view (HTML)
+  tuning: Tuning; // how to tune it: the Instrument view's
 };
 export type Instrument = About & {
+  title: string; // what it is, in a line: the picker's tooltip, and the Instrument view's first words ("The usual trumpet. A written C sounds the B♭ a tone below")
   registers: Register<Shown>[];
   blank: Shown; // nothing pressed: beside the instrument's drawing, every key named
   reading: string[]; // how to read the diagrams (HTML)
@@ -73,8 +86,8 @@ export const defaultOf = (g: Group) => g.default ?? g.instruments[0].id;
 // know which notation a fingering is in). A fingering for other models only is left out, and a note left
 // with none.
 export function define<F extends Fingered>(about: About, notation: Notation<F>, registers: Register<F>[]): Instrument {
-  const show = (f: F, label = notation.label(f)): Shown => ({
-    note: f.note, source: f.source, words: notation.words(f), label,
+  const show = (f: F, label = notation.label(f, about.options)): Shown => ({
+    note: f.note, source: f.source, words: notation.words(f, about.options), label, slides: notation.slides?.(f, about.options) ?? [],
     diagram: (mode) => {
       const svg = notation.diagram(f, about.options, label, mode);
       svg.style.setProperty("--w", svg.getAttribute("viewBox")!.split(" ")[2]); // (its width in its own units: the styles size it from it)
@@ -92,6 +105,7 @@ export function define<F extends Fingered>(about: About, notation: Notation<F>, 
   const notes = charted.flatMap((r) => r.notes), heard = (n: (typeof notes)[number]) => midi(n.pitch) + about.transposition.semitones;
   return {
     ...about,
+    title: [about.title, writtenC(about.transposition)].filter(Boolean).join(". "),
     registers: charted,
     blank: show(notation.parse(notation.blank), notation.keyLabel(about.options)),
     reading: notation.reading(about),

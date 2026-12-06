@@ -4,7 +4,7 @@
 // written F♯. The rest are the trumpet's fingerings (three-valves.ts, from Yamaha's chart). (The notation:
 // notations/valves.)
 import { parseValves, type ValveFingering } from "../../notations/valves/notation";
-import { SLIDE, threeValves } from "./three-valves";
+import { threeValves } from "./three-valves";
 import { rows, type Note, type Register } from "../types";
 
 const FOURTH = "The 4th valve, which lowers a fourth.";
@@ -25,7 +25,7 @@ const OWN = rows(parseValves, [
 const CHROMATIC = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const semitone = (id: string) => { const m = /^([A-G]#?)(\d)$/.exec(id)!; return Number(m[2]) * 12 + CHROMATIC.indexOf(m[1]); };
 // The notes from low to high: the piccolo's own where it has them, else the trumpet's.
-const TRUMPET_NOTES = threeValves(SLIDE).flatMap((r) => r.notes);
+const TRUMPET_NOTES = threeValves().flatMap((r) => r.notes); // (no slide shown moved as it's played: the 4th valve plays low D and C♯ in tune)
 const notes = (low: string, high: string): Note<ValveFingering>[] => {
   const out: Note<ValveFingering>[] = [];
   for (let s = semitone(low); s <= semitone(high); s++) out.push([...OWN, ...TRUMPET_NOTES].find((n) => semitone(n.id) === s)!);

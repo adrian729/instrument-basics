@@ -208,7 +208,7 @@ test.describe("an instrument's page", () => {
     expect(Math.abs(bars[0].left - lane.x)).toBeLessThanOrEqual(2);
     expect(Math.abs(bars.at(-1)!.right - (lane.x + lane.width))).toBeLessThanOrEqual(2);
     await expect(part(page, "Keys")).toBeVisible();
-    await expect(parts(page).getByRole("link")).toHaveText(["What to know", "Keys", "Registers"]);
+    await expect(parts(page).getByRole("link")).toHaveText(["Keys", "What to know", "Tuning", "Registers"]);
     await expect(page.locator("footer h2")).toHaveText("Sources: flutes");
     await expect(page.locator("footer .sources")).toContainText("Woodwind Fingering Guide");
   });
@@ -634,7 +634,8 @@ test.describe("the controls", () => {
     await expect(soundsSeen(card(page, "C4"))).toHaveText("Sounds B♭3");
     await expect(card(page, "C4").locator(".sounds")).toContainText("Sounds B-flat 3"); // (as it's said)
     expect(await pressed(standard(page, "D4"))).toEqual(["valve1", "valve3"]);
-    await expect(standard(page, "D4").locator(".in-words")).toHaveText("Valves 1 3");
+    await expect(standard(page, "D4").locator(".in-words")).toHaveText(/^Valves 1 3\s*Slide 3rd out$/); // (and the 3rd slide drawn)
+    await expect(standard(page, "D4").locator('[data-slide="slide3"]')).toHaveCount(1);
     await expect(page.getByRole("button", { name: "B-flat", exact: true })).toHaveAttribute("aria-pressed", "true");
     await pick(page, "trumpets", "c-trumpet");
     await expect(soundsSeen(card(page, "C4"))).toHaveText("Sounds as written");

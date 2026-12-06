@@ -25,6 +25,7 @@ export function chart(i: Instrument, view: ChartView, open: boolean, onOpen: (n:
         h("h1", {}, `Fingerings for the ${i.name}`),
         h("p", { className: "lede" }, LEDE[view]),
         full ? h("p", { className: "lede", html: i.tip }) : i.miniNote && h("p", { className: "lede", html: i.miniNote }),
+        !!i.options.slides?.length && h("p", { className: "lede" }, "A slide drawn by a valve, with an arrow: push that valve slide out as you play the note."),
         h("div", { className: "options" }, full && alternativesSwitch, sizeSliders[view])),
       h("div", { className: "view-picture" }, picture)),
     ...i.registers.map((r) => {

@@ -4,12 +4,12 @@
 // and its registers on a line, each where it sits in the range and a link into the chart.
 import { brassModel } from "../data/brass/models";
 import type { Instrument, Shown } from "../data/instruments";
-import type { Note } from "../data/types";
+import type { Note, Pitch } from "../data/types";
 import { h } from "../lib/dom";
 import { intervalWords, keyOf, midi, nameText, rangeText, soundingRange } from "../lib/notes";
 import { press, pressed } from "../notations/art";
 import { choices, viewHref } from "../state";
-import { inWords, noteHead } from "./card";
+import { inWords, noteHead, shortName } from "./card";
 import { stepsFor } from "./staff";
 import { registerTags } from "./tags";
 
@@ -44,6 +44,45 @@ function ladder(i: Instrument) {
       ...i.registers.map((r, n) => row(
         h("a", { className: "rung-name", href: viewHref("fingerings", r.id), title: r.about, dataset: { register: r.id } }, r.name),
         r.notes[0], r.notes.at(-1)!, stretch(r, n)))));
+}
+
+// The note a group tunes to, concert A or B♭, as this instrument reads it: written so many semitones from what
+// it sounds, in the octave nearest the staff's middle (written C5).
+const CHROMATIC: [Pitch["letter"], boolean][] = [["C", false], ["C", true], ["D", false], ["D", true], ["E", false], ["F", false], ["F", true], ["G", false], ["G", true], ["A", false], ["A", true], ["B", false]];
+const pitchOf = (m: number): Pitch => { const [letter, sharp] = CHROMATIC[((m % 12) + 12) % 12]; return { letter, sharp, octave: Math.floor(m / 12) - 1 }; };
+const writtenFor = (concert: number, i: Instrument) => { const w = concert - i.transposition.semitones; return pitchOf(w + 12 * Math.round((72 - w) / 12)); };
+
+// How to tune it: which way the part moves (sharp: out, lower; flat: in, higher: a tile each, an arrow the way
+// it goes), the steps in order (the note to tune to written as this instrument reads it); and, where its slides
+// move as it's played, which notes want which, each a button opening its card.
+function tuning(i: Instrument, onOpen: (n: Note<Shown>) => void) {
+  const t = i.tuning;
+  const way = (out: boolean, word: string, what: string) => h("div", { className: `tune-way ${out ? "out" : "in"}` },
+    h("span", { className: "tune-arrow", ariaHidden: "true" }, out ? "↓" : "↑"), h("p", {}, h("b", {}, word), h("span", { html: what })));
+  const written = [69, 70].flatMap((m, n) => [n ? " or " : "", ...shortName(writtenFor(m, i))]);
+  const concert = [h("span", { className: "n-letters" }, "A or B♭"), h("span", { className: "n-solfege" }, "La or Si♭")];
+  const note = i.transposition.semitones
+    ? h("span", { className: "tune-note" }, "concert ", ...concert, ", on yours written ", ...written)
+    : h("span", { className: "tune-note" }, ...written);
+  const step = (html: string) => {
+    const li = h("li", { html: html.replace("{note}", '<span data-note=""></span>') });
+    li.querySelector("[data-note]")?.replaceWith(note);
+    return li;
+  };
+  const notes = i.registers.flatMap((r) => r.notes);
+  const slides = (i.options.slides ?? []).map((s) => ({ s, notes: notes.filter((n) => n.fingerings[0].slides.includes(s.valve)) })).filter((x) => x.notes.length);
+  return h("section", { className: "tune", id: "tuning", attrs: { "aria-labelledby": "tuning-title" } },
+    h("h2", { id: "tuning-title" }, `How to tune it: ${t.part}`),
+    h("div", { className: "tune-ways" },
+      way(true, "Sharp, too high?", `${t.sharp}: longer, it sounds lower.`),
+      way(false, "Flat, too low?", `${t.flat}: shorter, it sounds higher.`)),
+    h("ol", { className: "tune-steps" }, ...t.steps.map(step)),
+    (slides.length > 0 || !!t.playing) && h("div", { className: "tune-playing" },
+      h("h3", {}, "As you play"),
+      !!t.playing && h("p", { html: t.playing }),
+      slides.length > 0 && h("ul", { className: "tune-slides" }, ...slides.map(({ s, notes }) => h("li", {},
+        h("p", {}, h("b", {}, `The ${["", "1st", "", "3rd"][s.valve]} valve slide`), `, with ${s.by}: push it out for`),
+        h("div", { className: "tune-chips" }, ...notes.map((n) => h("button", { type: "button", className: "chip", title: "Open this note's card", onclick: () => onOpen(n) }, ...shortName(n.pitch)))))))));
 }
 
 export type Guide = { root: HTMLElement; renamed(): void };
@@ -113,18 +152,19 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
         h("h1", {}, `The ${i.name}`),
         registerTags(i, false)),
       h("p", { className: "lede" }, `${i.title}.`)),
-    h("section", { className: "know", id: "about", attrs: { "aria-labelledby": "about-title" } },
-      h("h2", { id: "about-title" }, "What to know"),
-      glance(i),
-      h("ul", { className: "facts" }, ...i.facts.map((fact) => h("li", { html: fact })))),
     h("section", { className: "legend", id: "legend", attrs: { "aria-labelledby": "legend-title" } },
-      h("h2", { id: "legend-title" }, "Its keys, and how the diagrams show them"),
+      h("h2", { id: "legend-title" }, "The instrument, its keys, and how the diagrams show them"),
       h("div", { className: "stepper", role: "group", ariaLabel: "A note's fingering, on the instrument and its diagram" },
         h("span", { className: "field-name" }, "Finger a note"), back, h("span", { className: "select" }, select), on),
       mapping,
       h("div", { className: "reading" },
         h("h3", {}, "Reading the diagrams"),
         h("ul", {}, ...i.reading.map((line) => h("li", { html: line }))))),
+    h("section", { className: "know", id: "about", attrs: { "aria-labelledby": "about-title" } },
+      h("h2", { id: "about-title" }, "What to know"),
+      glance(i),
+      h("ul", { className: "facts" }, ...i.facts.map((fact) => h("li", { html: fact })))),
+    tuning(i, onOpen),
     h("section", { className: "registers", id: "registers", attrs: { "aria-labelledby": "registers-title" } },
       h("h2", { id: "registers-title" }, "Its registers"),
       h("p", { className: "about" }, "Its written range on a line, from the lowest note to the highest, and where each register sits on it. A register opens its fingerings."),
