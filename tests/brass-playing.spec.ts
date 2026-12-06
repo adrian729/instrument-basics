@@ -79,6 +79,27 @@ for (const [model, actuators, down] of [
   });
 }
 
+test("the brass fingering follows a held note and clears on release", async ({page}) => {
+  await page.goto("/reviews/trumpet-model.html?instrument=cornet");
+  await page.getByRole("tab", {name: "Notes"}).click();
+  const fingering = page.locator("#fingering");
+  const note = page.locator('[data-fingering="C#4-0"]');
+  await expect(note).toBeEnabled();
+  const prompt = await fingering.innerText();
+  await note.hover();
+  await page.mouse.down();
+  await expect(fingering).toContainText("Third slide out");
+  await expect(fingering.locator("svg")).toBeVisible();
+  await page.mouse.up();
+  await expect(fingering).toHaveText(prompt);
+  await expect(fingering.locator("svg")).toHaveCount(0);
+  await note.focus();
+  await page.keyboard.down("Space");
+  await expect(fingering).toContainText("Third slide out");
+  await page.keyboard.up("Space");
+  await expect(fingering).toHaveText(prompt);
+});
+
 test("open harmonics, slide corrections and valves are independently playable", async ({page}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/reviews/trumpet-model.html?note=C%234");
@@ -86,20 +107,31 @@ test("open harmonics, slide corrections and valves are independently playable", 
   expect((await pose(page)).s3).toBe(100);
   await page.getByRole("tab",{name:"Valves"}).click();
   await page.getByRole("button",{name:"Release all"}).click();
+  await expect(page.locator('[data-touch="s1"]')).toHaveAttribute("aria-keyshortcuts", "ArrowLeft");
+  await expect(page.locator('[data-touch="s3"]')).toHaveAttribute("aria-keyshortcuts", "ArrowRight");
+  await page.locator("model-viewer").click({position:{x:10,y:15}});
   await page.keyboard.down("1");
   await page.keyboard.down("3");
   expect(await pose(page)).toEqual({v1:100,v2:0,v3:100,s1:0,s3:0});
-  await page.keyboard.down("e");
+  await page.keyboard.down("ArrowLeft");
+  expect((await pose(page)).s1).toBe(100);
+  await page.keyboard.down("ArrowRight");
   expect((await pose(page)).s3).toBe(100);
+  await page.keyboard.up("ArrowLeft");
+  expect((await pose(page)).s1).toBe(0);
   await page.keyboard.up("1");
   expect((await pose(page)).v3).toBe(100);
-  await page.keyboard.up("3"); await page.keyboard.up("e");
+  await page.keyboard.up("3"); await page.keyboard.up("ArrowRight");
+  expect((await pose(page)).s3).toBe(0);
   await page.locator("#harmonic").selectOption("3");
   await page.locator("model-viewer").click({position:{x:10,y:15}});
   await page.keyboard.down("Space");
   await expect(page.locator("#sounding")).toHaveText("Written G4 · sounds F4");
   await page.keyboard.up("Space");
   await expect(page.locator("#sounding")).toBeEmpty();
+  await page.getByRole("tab", {name: "Valves"}).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("tab", {name: "Notes"})).toBeFocused();
   const fundamental = 116.54, draws = new Map([["s3", .018]]);
   expect(freePitch(fundamental, 2, new Set(["v1"]), draws)).toBe(freePitch(fundamental, 2, new Set(["v1"]), new Map()));
   expect(freePitch(fundamental, 2, new Set(["v3"]), draws)).toBeLessThan(freePitch(fundamental, 2, new Set(["v3"]), new Map()));
@@ -172,7 +204,7 @@ test("the flugelhorn linkage keeps both pin joints seated as the crook and its o
     };
   });
   const rest = await measure();
-  await page.keyboard.down("e"); await page.keyboard.down("1");
+  await page.keyboard.down("ArrowRight"); await page.keyboard.down("1");
   const pulled = await measure();
   for (const gap of [pulled.upperGap,pulled.lowerGap,pulled.pivotGap]) expect(gap).toBeLessThan(1e-6);
   expect(Math.abs(pulled.angle)).toBeGreaterThan(.1);
@@ -180,7 +212,7 @@ test("the flugelhorn linkage keeps both pin joints seated as the crook and its o
   expect(pulled.drainAngle).toBeGreaterThan(.1);
   expect(pulled.drainAngle).toBeCloseTo(rest.drainAngle, 6);
   expect(pulled.compression).toBe(1);
-  await page.keyboard.up("1"); await page.keyboard.up("e");
+  await page.keyboard.up("1"); await page.keyboard.up("ArrowRight");
   expect((await measure()).compression).toBe(0);
 });
 
@@ -190,8 +222,10 @@ test("a latched note on a phone releases without leaving a sounding note @phone"
   await page.getByRole("checkbox",{name:"Latch",exact:true}).check();
   const note = page.locator('[data-fingering="E4-0"]');
   await note.tap();
+  await expect(page.locator("#fingering svg")).toBeVisible();
   await expect(page.locator("#sounding")).toHaveText("Written E4 · sounds D4");
   await expect.poll(async () => (await pose(page)).s1).toBe(40);
   await note.tap();
   await expect(page.locator("#sounding")).toBeEmpty();
+  await expect(page.locator("#fingering svg")).toHaveCount(0);
 });

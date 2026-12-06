@@ -23,7 +23,10 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
   const scene = viewer[$scene];
   const latch = element<HTMLInputElement>("latch"), release = element<HTMLButtonElement>("release");
   const harmonic = element<HTMLSelectElement>("harmonic"), sounding = element<HTMLOutputElement>("sounding");
+  const valvesPanel = element("valves");
   const noteList = element("note-list"), chart = element<HTMLFieldSetElement>("chart");
+  const fingeringPanel = element("fingering");
+  const idlePrompt = fingeringPanel.textContent;
   const sound = brassTone(element("sound"));
   const buttons = new Map<string, HTMLButtonElement>();
   const presets = new Map<string, {note: string; pitch: Pitch; fingering: ValveFingering}>();
@@ -73,9 +76,12 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
         const count = action.inputs.has("v4") ? 4 : 3;
         figure.append(caption, valvesAlone(fingering, caption.textContent, count, model === "euphonium", slides, slides.length > 0));
         if (fingering.note) figure.append(document.createTextNode(fingering.note));
-        element("fingering").replaceChildren(figure);
+        fingeringPanel.replaceChildren(figure);
         described = selected!;
       }
+    } else if (described) {
+      fingeringPanel.textContent = idlePrompt;
+      described = "";
     }
     move(target);
     for (const [id, button] of buttons)
@@ -139,10 +145,11 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
     button.dataset.touch = id;
     button.textContent = label + " ";
     const keycap = document.createElement("kbd");
-    keycap.textContent = key === " " ? "Space" : key.toUpperCase();
+    const shortcut = key === " " ? "Space" : key;
+    keycap.textContent = ({ArrowLeft: "←", ArrowRight: "→"})[key] ?? shortcut;
     keycap.setAttribute("aria-hidden", "true");
     button.append(keycap);
-    button.setAttribute("aria-keyshortcuts", keycap.textContent);
+    button.setAttribute("aria-keyshortcuts", shortcut);
     shortcuts.set(key, id);
     bindButton(button, id);
     element(parent).hidden = false;
@@ -156,7 +163,7 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
       control("v"+i, i === 4 && model === "euphonium" ? "Side valve 4" : "Valve " + i, String(i), "pistons");
     for (const {valve} of enabledSlides) {
       const label = valve === 1 ? "First slide" : model === "flugelhorn" ? "Third-slide trigger" : "Third slide";
-      control("s"+valve, label, valve === 1 ? "q" : "e", "slides");
+      control("s"+valve, label, valve === 1 ? "ArrowLeft" : "ArrowRight", "slides");
     }
     control("blow", "Blow", " ", "breath");
     for (let i = 1; i <= 12; i++) harmonic.add(new Option(String(i), String(i), i === 2, i === 2));
@@ -228,15 +235,24 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
     picks.delete(e.pointerId); lift(e.pointerId);
   }, true);
   window.addEventListener("pointercancel", e => { picks.delete(e.pointerId); lift(e.pointerId); }, true);
+  // A pointer opens the playing surface. Keyboard focus on the tab strip keeps its arrow navigation.
+  element("valves-tab").addEventListener("click", e => {
+    if (e.detail > 0) valvesPanel.focus({preventScroll: true});
+  });
   window.addEventListener("keydown", e => {
     if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
     if (e.target instanceof Element && (e.target.closest("select,textarea,input:not([type=checkbox],[type=radio]),[contenteditable=true]") ||
       (e.key === " " && e.target.closest("button,input")))) return;
-    const id = shortcuts.get(e.key.toLowerCase());
+    const id = shortcuts.get(e.key);
     if (!id) return;
+    if (id.startsWith("s")) {
+      if (valvesPanel.hidden || e.shiftKey || (e.target instanceof Element && e.target.closest('[role="tablist"],input[type="radio"]'))) return;
+      // The focused 3D viewer also uses arrows to orbit. Only consume arrows assigned to a playing slide.
+      e.stopPropagation();
+    }
     e.preventDefault();
     if (!e.repeat) press("key:" + e.code, id);
-  });
+  }, true);
   window.addEventListener("keyup", e => {
     lift("key:" + e.code);
     if (held.has("button:" + e.code)) e.preventDefault();
