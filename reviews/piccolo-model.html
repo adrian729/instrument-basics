@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="./model-viewer.css">
+  <link rel="stylesheet" href="./flute-model.css">
+  <title>Yamaha YPC-82 · Piccolo in 3D</title>
+</head>
+<body data-instrument="piccolo">
+  <main aria-label="Rotatable piccolo">
+    <model-viewer alt="Yamaha YPC-82 piccolo with a silver headjoint, grenadilla body and working split-E mechanism."
+      src="./instruments/assets/piccolo.glb" camera-controls disable-tap touch-action="pan-y" interaction-prompt="none"
+      camera-orbit="-10deg 76deg 100%" min-camera-orbit="auto 0deg 1%" max-camera-orbit="auto 180deg 170%"
+      field-of-view="17deg" shadow-intensity=".12" exposure=".73" environment-image="./instruments/assets/brass-studio.hdr"></model-viewer>
+    <div class="controls" role="group" aria-label="Piccolo model controls">
+      <button type="button" data-orbit="-10deg 76deg">Three-quarter</button>
+      <button type="button" data-orbit="0deg 90deg">Front</button>
+      <button type="button" data-orbit="172deg 114deg">Back</button>
+      <button type="button" data-view="embouchure" data-orbit="-10deg 65deg" data-target="-.110m 0m .006m" data-zoom=".20">Embouchure</button>
+      <button type="button" data-view="thumb" data-orbit="178deg 116deg" data-target=".027m -.006m -.009m" data-zoom=".17">Thumb keys</button>
+      <button type="button" data-view="split-e" data-orbit="5deg 110deg" data-target=".076m -.005m .007m" data-zoom=".36">Split-E linkage</button>
+      <button type="button" data-view="trills" data-orbit="165deg 113deg" data-target=".047m -.008m -.005m" data-zoom=".51">Trill rods</button>
+      <button type="button" data-view="end" data-orbit="-13deg 64deg" data-target=".144m 0m .005m" data-zoom=".16">E♭ key and outlet</button>
+      <label>Background <input type="color" id="background"></label>
+      <button type="button" id="theme-background" hidden>Use theme background</button>
+      <p class="hint">Drag or use arrow keys to rotate. Scroll or pinch to zoom.</p>
+    </div>
+    <section class="flute-action" aria-label="Working key mechanism">
+      <div class="action-preset"><label>Fingering chart <select id="chart" disabled><option value="">Individual keys</option></select></label>
+        <label><input id="finger-contacts" type="checkbox" checked> Show finger contacts</label>
+        <label><input id="latch" type="checkbox"> Latch keys</label>
+        <button type="button" id="release" disabled>Release all</button></div>
+      <p>Press the piccolo’s keys, hold the letter shortcuts below together, or use Latch keys to build a fingering one tap at a time. Green marks show finger contact.</p>
+      <div id="touches"></div>
+      <dl aria-live="polite">
+        <dt>Turned assemblies</dt><dd id="moving">None</dd>
+        <dt>Closed pads</dt><dd id="closed"></dd>
+        <dt>Open pads</dt><dd id="open"></dd>
+      </dl>
+      <div class="action-preset">
+        <label><input id="sound" type="checkbox"> Sound</label>
+        <label>Manual register <select id="register"></select></label>
+        <output id="sounding" aria-live="polite"></output>
+      </div>
+    </section>
+    <p class="failure" hidden>The 3D view could not load. <a href="./instruments/assets/piccolo.glb" download>Download the piccolo model</a>.</p>
+  </main>
+  <script type="module" src="./flute-model.ts"></script>
+</body>
+</html>

@@ -178,7 +178,7 @@ class Flute(Workshop):
                 )
                 self.scene.geometry[name] = result
 
-    def save(self, path, attach_action):
+    def save(self, path, attach_action, source_model="YFL-482H"):
         for part in self.parts:
             self.mesh(
                 part.name,
@@ -192,7 +192,7 @@ class Flute(Workshop):
 
         def metadata(tree):
             tree["asset"]["copyright"] = (
-                "CC BY-SA 4.0. Based on Yamaha Corporation’s YFL-482H studio photograph."
+                f"CC BY-SA 4.0. Based on Yamaha Corporation’s {source_model} studio photograph."
             )
             for mesh in tree["meshes"]:
                 for primitive in mesh["primitives"]:
@@ -505,7 +505,7 @@ class Flute(Workshop):
         ]
         self.surface(label + " chimney", wall, SILVER)
 
-    def tube(self, name, profile, openings, seam):
+    def tube(self, name, profile, openings, seam, material=SILVER, bore_radius=None):
         """Triangulate the unwrapped wall with constrained edges around every aperture.
 
         Each opening curls out of that cut edge and back into the inner wall. Looking
@@ -636,8 +636,9 @@ class Flute(Workshop):
         radial = np.column_stack((np.zeros(len(t)), np.sin(t), np.cos(t)))
         slope = (radius(x + 0.01) - radius(x - 0.01)) / 0.02
         normals = unit(radial - slope[:, None] * X)
-        for inner, mat in [(False, SILVER), (True, LINING)]:
-            v = x[:, None] * X + (radius(x) - (WALL if inner else 0))[:, None] * radial
+        for inner, mat in [(False, material), (True, LINING if bore_radius is None else material)]:
+            r = bore_radius(x) if inner and bore_radius else radius(x) - (WALL if inner else 0)
+            v = x[:, None] * X + r[:, None] * radial
             f = inner_faces if inner else outer_faces
             self.mesh(
                 name + (" bore" if inner else " wall"),
@@ -651,6 +652,7 @@ class Flute(Workshop):
     # In the YFL-482H front photograph the plate spans about 49 x 26 mm.
     # The straight sides, round ends and folded edge are also visible on the
     # loose CY headjoint. The hidden support is reconstructed as a solid seat.
+    LIP_END, LIP_STRAIGHT, LIP_HALF_WIDTH = 12.62, 11.25, 12.50
     LIP_RADIUS = 13.04
     LIP_CENTER = np.array([0.0, -0.38, -0.57])
 
@@ -660,7 +662,7 @@ class Flute(Workshop):
         u, v = local.T
         # A stadium in front projection. Distribute stations along its straight
         # edges as well as around the two round ends.
-        end_radius, straight = 12.62, 11.25
+        end_radius, straight = cls.LIP_END, cls.LIP_STRAIGHT
         quarter_arc = np.pi / 2 * end_radius
         phase = np.arctan2(abs(v), abs(u)) / (np.pi / 2)
         distance = phase * (quarter_arc + straight)
@@ -668,7 +670,7 @@ class Flute(Workshop):
         dx = np.sign(u) * (
             straight + end_radius * np.cos(arc) - np.maximum(0, distance - quarter_arc)
         )
-        angle = np.arcsin(12.50 * np.sign(v) * np.sin(arc) / cls.LIP_RADIUS)
+        angle = np.arcsin(cls.LIP_HALF_WIDTH * np.sign(v) * np.sin(arc) / cls.LIP_RADIUS)
         rim = (
             (hole.x + dx)[:, None] * X
             + cls.LIP_CENTER

@@ -233,7 +233,7 @@ export default {
       wash("M1518 397L2913 393V399L1518 404ZM1417 420L2913 414V421L1417 428Z",.31),
       line("M1565 390V404M1798 388V403M2067 389V403M2314 386V400M2583 384V399M2860 384V397", .43),
     ]],
-    ["the third rod, under the right hand (the B flat linkage)", [tube("M2233 449.500H2528", 16)]],
+    ["The split-E transfer arm under the stack, reaching the lower G heel.", [tube("M2233 449.500H2528", 16)]],
     ["the posts' balls", [
       ball(1397, 370, 17), ball(1397, 419, 20), ball(1497, 360, 13), ball(1496, 410, 20), ball(1731, 358, 13), ball(1731, 410, 20),
       ball(2340, 418, 13), ball(2930, 358, 15), ball(2932, 405, 20),
@@ -242,13 +242,13 @@ export default {
       spoon([1671.5, 280.5], 55.5, [72, 105], { x: 1673, wide: 26, neck: 352, shoulder: 425, tip: [1673, 438] }),
       disc(1671.5, 280.5, 55.5),
     ]],
-    ["the second finger's: its touch's arm (behind), two wings, the touch on top", [
+    ["Left middle finger. The A button is fixed to the footward wing. A separate heel is visible at the hinge.", [
       arm(2046.5, 26, 322, 425, [2046, 436]),
       spoon([1888, 275], 45, [63, 117], { x: 1890, wide: 26, neck: 345, shoulder: 420, tip: [1890, 431] }),
       spoon([2015, 277], 45, [70, 110], { x: 2008.5, wide: 27, neck: 345, shoulder: 425, tip: [2008, 436] }),
       disc(1953.5, 279.5, 54.5),
     ]],
-    ["the third finger's: two wings (the right one's arm long, down to the third rod), the touch on top, set higher; its arm's end", [
+    ["Left ring finger. The raised button belongs to the headward G wing. The lower G heel extends over the split-E arm.", [
       arm(2268, 24, 392, 427, [2268, 437]),
       spoon([2130, 262], 46, [50, 158], { x: 2127.5, wide: 27, neck: 342, shoulder: 427, tip: [2126, 439] }),
       spoon([2238, 262], 46, [72, 110], { x: 2233, wide: 27, neck: 332, shoulder: 468, tip: [2229, 482.5] }),

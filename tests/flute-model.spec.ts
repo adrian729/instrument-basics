@@ -201,8 +201,8 @@ test("one little finger spans both rollers for low B and uses the separate gizmo
   expect(await closedFoot()).toEqual(["Foot B"]);
 });
 
-async function removeModelPart(page: Page, name: string) {
-  await page.route("**/assets/flute.glb", async (route) => {
+async function removeModelPart(page: Page, name: string, model = "flute") {
+  await page.route(`**/assets/${model}.glb`, async (route) => {
     const response = await route.fetch();
     const glb = await response.body();
     const length = glb.readUInt32LE(12);
@@ -467,5 +467,163 @@ test("two fingers can play different rings and a cancelled touch releases both @
   await expect(page.locator('[data-touch="e"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#closed")).toContainText("B♭, F, E, F♯");
   await touch.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+  await expect(page.locator("#moving")).toHaveText("None");
+});
+
+test("the YPC-82 seats its fifteen pads for every piccolo fingering", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?instrument=piccolo&view=instrument#model");
+  await expect(page.locator("#model iframe")).toHaveAttribute("src", /piccolo-model\.html$/);
+  await page.goto("/reviews/piccolo-model.html");
+  await expect(page.locator("#chart")).toBeEnabled();
+  await expect(page.locator("[data-touch]")).toHaveCount(13);
+  const observed = await page.locator("#chart").evaluate((select: HTMLSelectElement) => {
+    return Object.fromEntries([...select.options].filter(o => o.value).map(o => {
+      select.value = o.value;
+      select.dispatchEvent(new Event("change"));
+      const read = (id: string) => document.querySelector(id)!.textContent!.split(", ").sort();
+      return [o.value, { closed: read("#closed"), open: read("#open"), pitch: read("#sounding")[0] }];
+    }));
+  });
+  const { PICCOLO } = await import("../src/data/woodwinds/piccolo");
+  for (const range of PICCOLO) for (const note of range.notes) {
+    for (const [i, f] of note.fingerings.entries()) {
+      const [index, a, g] = f.left;
+      const [rightF, e, d] = f.right;
+      const pads = [
+        ["C key", index], ["Thumb B", !!f.thumb], ["Second thumb pad", !!f.thumb], ["A", a],
+        ["B♭", a || rightF || f.thumb === "Bb" || f.extras.includes("side")],
+        ["Upper G", g], ["Lower G", g || e], ["Rear G♯", !f.gSharp],
+        ["F♯", rightF || e || d], ["F", rightF], ["E", e], ["D", d],
+        ["D trill", !f.extras.includes("trD")], ["D♯ trill", !f.extras.includes("trD#")],
+        ["E♭", !f.eFlat],
+      ] as const;
+      const actual = observed[note.id + "-" + i];
+      for (const state of ["closed", "open"] as const) {
+        const expected = pads.filter(([, closed]) => Boolean(closed) === (state === "closed")).map(([k]) => k).sort();
+        expect(actual[state], note.id + " " + f.source).toEqual(expected.length ? expected : ["None"]);
+      }
+      expect(actual.pitch).toContain("sounds " + note.pitch.letter + (note.pitch.sharp ? "♯" : "") + (note.pitch.octave + 1));
+    }
+  }
+});
+
+test("piccolo keys can be played in chords, released independently and sounded in either octave", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/reviews/piccolo-model.html");
+  await expect(page.locator("#chart")).toBeEnabled();
+  await page.getByLabel("Sound", { exact: true }).check();
+  await page.locator("main").click({ position: { x: 1, y: 1 } });
+  for (const key of ["z","a","m"]) await page.keyboard.down(key);
+  await expect(page.locator("#sounding")).toHaveText("Written B4 · sounds B5");
+  await page.keyboard.up("z");
+  await expect(page.locator("#sounding")).toHaveText("Written C5 · sounds C6");
+  await expect(page.locator("#closed")).not.toContainText("Thumb B");
+  await page.keyboard.press("k", { delay: 50 });
+  await expect(page.locator("#moving")).not.toContainText("Lower G");
+  await page.locator("#register").selectOption("middle");
+  await expect(page.locator("#sounding")).toHaveText("Written C6 · sounds C7");
+  for (const key of ["a","m"]) await page.keyboard.up(key);
+  await expect(page.locator("#moving")).toHaveText("None");
+});
+
+test("pressing the piccolo's metal E key seats the split-E pad and releases it on lift", async ({ page }) => {
+  await page.goto("/reviews/piccolo-model.html?view=split-e");
+  await expect(page.locator("#chart")).toBeEnabled();
+  const point = await page.locator("model-viewer").evaluate(async el => {
+    const viewer = el as ModelViewerElement;
+    viewer.jumpCameraToGoal();
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const sceneKey = Object.getOwnPropertySymbols(viewer).find(key => key.description === "scene")!;
+    const scene = (viewer as unknown as Record<symbol, ModelScene>)[sceneKey];
+    scene.updateMatrixWorld(true);
+    let point: { x: number; y: number } | undefined;
+    scene.model.traverse(part => {
+      if (part.userData.touch?.id !== "e") return;
+      const center = part.position.clone().fromArray(part.userData.fingerPad.center);
+      const ndc = part.localToWorld(center).project(scene.getCamera());
+      const rect = viewer.getBoundingClientRect();
+      point = { x: rect.left + rect.width * (1 + ndc.x)/2, y: rect.top + rect.height * (1 - ndc.y)/2 };
+    });
+    if (!point) throw Error("The piccolo is missing its E touch");
+    return point;
+  });
+  const visibleContacts = () => page.locator("model-viewer").evaluate(el => {
+    const key = Object.getOwnPropertySymbols(el).find(s => s.description === "scene")!;
+    const scene = (el as unknown as Record<symbol, ModelScene>)[key];
+    const names: string[] = [];
+    scene.model.traverse(part => {
+      if (part.visible && part.name.startsWith("Finger contact ")) names.push(part.name);
+    });
+    return names;
+  });
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 2000));
+  // A busy frame can deliver a timestamp from before the pointer event.
+  await page.evaluate(() => {
+    const schedule = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = draw => schedule(time => draw(time - 32));
+  });
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.clock.runFor(16);
+  expect(await visibleContacts()).toEqual(["Finger contact e"]);
+  await page.clock.runFor(160);
+  await expect(page.locator("#closed")).toContainText("Lower G");
+  await expect(page.locator("#open")).toContainText("Upper G");
+  await expect(page.locator('[data-touch="e"]')).toHaveAttribute("aria-pressed", "true");
+  await page.mouse.up();
+  await page.clock.runFor(16);
+  expect(await visibleContacts()).toEqual(["Finger contact e"]);
+  await page.clock.runFor(160);
+  expect(await visibleContacts()).toEqual([]);
+  await expect(page.locator("#open")).toContainText("Lower G");
+  await expect(page.locator("#moving")).toHaveText("None");
+});
+
+
+test("a missing A-button cushion leaves B-flat open until another key picks it up", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await removeModelPart(page, "a button cushion", "piccolo");
+  await page.goto("/reviews/piccolo-model.html");
+  await expect(page.locator("#chart")).toBeEnabled();
+  await page.keyboard.down("s");
+  await expect(page.locator("#moving")).toHaveText("A key sleeve");
+  await expect(page.locator("#open")).toContainText("B♭");
+  await page.keyboard.down("u");
+  await expect(page.locator("#closed")).toContainText("B♭");
+  await page.keyboard.up("s");
+  await expect(page.locator("#moving")).not.toContainText("A key sleeve");
+  await expect(page.locator("#closed")).toContainText("B♭");
+  await page.keyboard.up("u");
+  await expect(page.locator("#moving")).toHaveText("None");
+  await page.locator("#chart").selectOption("A4-0");
+  await expect(page.locator("#sounding")).not.toContainText("A4");
+  await page.locator("#chart").blur();
+  await page.keyboard.down("u");
+  await expect(page.locator("#sounding")).toHaveText("Written A4 · sounds A5");
+  await page.keyboard.up("u");
+});
+
+test("the two thumb pads and front B-flat respond independently of the A finger button", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/reviews/piccolo-model.html");
+  await expect(page.locator("#chart")).toBeEnabled();
+  const closed = page.locator("#closed");
+  await page.keyboard.down("z");
+  await expect(closed).toContainText("Thumb B");
+  await expect(closed).toContainText("Second thumb pad");
+  await expect(page.locator("#open")).toContainText("B♭");
+  await page.keyboard.down("x");
+  await page.keyboard.up("z");
+  await expect(closed).toContainText("Second thumb pad");
+  await expect(closed).toContainText("B♭");
+  await expect(page.locator('[data-touch="a"]')).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.down("u");
+  await page.keyboard.up("x");
+  await expect(closed).not.toContainText("Thumb B");
+  await expect(closed).not.toContainText("Second thumb pad");
+  await expect(closed).toContainText("B♭");
+  await page.keyboard.up("u");
   await expect(page.locator("#moving")).toHaveText("None");
 });

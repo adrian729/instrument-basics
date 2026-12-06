@@ -335,7 +335,7 @@ def calipers(parts):
     )
 
 
-def mating_faces(parts, nodes):
+def mating_faces(parts, nodes, expected_contacts=8):
     """Witnesses must lie on exported metal, cork, pads and seats, including under motion."""
     names = {node["name"]: node for node in nodes}
     hinges = {
@@ -355,12 +355,16 @@ def mating_faces(parts, nodes):
     def distances(name, points):
         return trimesh.proximity.closest_point(parts[name], np.atleast_2d(points))[1]
 
+    seat_names = {
+        face["id"]: node["name"]
+        for node in nodes for face in node.get("extras", {}).get("seat", [])
+    }
     contacts = 0
     for name, node in names.items():
         data = node.get("extras", {})
         for pad in data.get("padSeat", []):
             pts = np.array(pad["points"]) * 1000
-            seat_name = pad["id"] + " chimney"
+            seat_name = seat_names[pad["id"]]
             seat = np.array(names[seat_name]["extras"]["seat"][0]["points"]) * 1000
             assert np.max(distances(name, pts)) < 0.035, name + " misses pad face"
             assert np.max(distances(seat_name, seat)) < 0.006, (
@@ -432,10 +436,10 @@ def mating_faces(parts, nodes):
                     f,
                     "missed physical face",
                 )
-    assert contacts == 8
+    assert contacts == expected_contacts
 
 
-def finger_access(parts, nodes):
+def finger_access(parts, nodes, expected_touches=17):
     """Probe the assembled instrument from the player's side of each touch."""
     names = list(parts)
     boundaries = np.cumsum([len(parts[name].faces) for name in names])
@@ -459,7 +463,7 @@ def finger_access(parts, nodes):
             ), site
             assert np.linalg.norm(hit[0] - point) < 0.02, site
             assert abs((point - np.asarray(pad["center"]) * 1000) @ face) < 0.02, site
-    assert touches == 17
+    assert touches == expected_touches
 
 
 def attached_parts(parts, nodes):

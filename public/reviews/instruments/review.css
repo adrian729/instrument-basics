@@ -49,6 +49,9 @@ ul { padding: 0; list-style: none; }
 .variants, .observation { font-size: .96rem; }
 .live { display: inline-block; margin-top: .55rem; font-size: .84rem; }
 .region { padding-top: 1.65rem; margin-bottom: 1.7rem; }
+.key-mechanism { max-width: 80ch; border-collapse: collapse; }
+.key-mechanism th, .key-mechanism td { padding: .55rem .65rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.key-mechanism th[scope="row"] { width: 26%; }
 .model-comparison { display: block; width: min(100%, 60rem); height: auto; margin: 1rem auto 0; }
 .region + .region { border-top: 1px solid var(--line); }
 .observation { margin-top: .4rem; max-width: 80ch; color: var(--muted); }

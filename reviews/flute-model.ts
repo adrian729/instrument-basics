@@ -4,6 +4,8 @@ import { $scene } from "@google/model-viewer/lib/model-viewer-base.js";
 import { Matrix4, Plane, Raycaster, Vector3 } from "three";
 import { bindModelControls } from "./model-controls";
 import { FluteAction } from "./flute-action";
+import { PICCOLO } from "../src/data/woodwinds/piccolo";
+import { piccoloSound } from "./piccolo-sound";
 import { FLUTE } from "../src/data/woodwinds/flute";
 import type { FluteFingering } from "../src/notations/flute/notation";
 
@@ -43,12 +45,19 @@ function fingersFor(f: FluteFingering): string[] {
     ...f.extras.map((k) => ({ trD: "td", "trD#": "tds", side: "side" })[k]),
   ];
 }
+// Use the character printed on the key, including on non-US keyboards.
+const piccoloKeys: Record<string, string> = {
+  thumb: "z", thumbBb: "x", index: "a", a: "s", g: "d", gs: "f",
+  f: "j", e: "k", d: "l", eb: "m", side: "u", td: "i", tds: "o",
+};
 const fingerings = new Map<string, FluteFingering>();
-for (const register of FLUTE) {
+const instrument = document.body.dataset.instrument === "piccolo" ? "piccolo" : "flute";
+const registers = instrument === "piccolo" ? PICCOLO : FLUTE;
+for (const register of registers) {
   const group = document.createElement("optgroup");
   group.label = register.name;
   for (const note of register.notes) {
-    note.fingerings.filter((f) => !f.only || f.only.includes("flute")).forEach((f, i) => {
+    note.fingerings.filter((f) => !f.only || f.only.includes(instrument)).forEach((f, i) => {
       const id = note.id + "-" + i;
       const label =
         note.id.replace("#", "♯") + (i ? " · alternative " + i : "");
@@ -59,8 +68,14 @@ for (const register of FLUTE) {
   chart.append(group);
 }
 
+const sound = instrument === "piccolo" ? piccoloSound(registers, () => {
+  chartPreset = "";
+  settle();
+}) : undefined;
+
 function showState() {
   const state = action.inspect();
+  sound?.observe(state.closed, chart.value);
   for (const [id, values] of Object.entries(state))
     document.getElementById(id)!.textContent = values.join(", ") || "None";
 }
@@ -80,7 +95,9 @@ function settle() {
     return;
   }
   let previous = performance.now();
-  function step(now: number) {
+  function step() {
+    // The animation-frame timestamp can predate the input event on a busy frame.
+    const now = performance.now();
     const dt = Math.min(1, (now - previous) / 150);
     previous = now;
     let pending = false;
@@ -119,6 +136,7 @@ function clearInputs() {
 }
 chart.addEventListener("change", () => {
   chartPreset = chart.value;
+  sound?.selectRegister(chartPreset);
   const fingering = fingerings.get(chartPreset);
   clearInputs();
   if (fingering) for (const id of fingersFor(fingering)) latched.add(id);
@@ -172,6 +190,14 @@ flute.addEventListener("load", () => {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = touch.label;
+      if (instrument === "piccolo") {
+        const shortcut = piccoloKeys[id];
+        const keycap = document.createElement("kbd");
+        keycap.textContent = shortcut.toUpperCase();
+        keycap.setAttribute("aria-hidden", "true");
+        b.append(" ", keycap);
+        b.setAttribute("aria-keyshortcuts", shortcut.toUpperCase());
+      }
       b.dataset.touch = id;
       b.setAttribute("aria-pressed", "false");
       b.addEventListener("pointerdown", (e) => {
@@ -195,7 +221,7 @@ flute.addEventListener("load", () => {
       buttons.set(id, b);
       group.append(b);
     }
-    controls.append(group);
+    if (group.querySelector("button")) controls.append(group);
   }
   chart.disabled = false;
   const note = new URLSearchParams(location.search).get("note");
@@ -262,7 +288,19 @@ window.addEventListener("pointerup", (e) => {
   endPointer(e);
 }, true);
 window.addEventListener("pointercancel", endPointer, true);
+if (instrument === "piccolo") {
+  const keys = new Map(Object.entries(piccoloKeys).map(([id, key]) => [key, id]));
+  window.addEventListener("keydown", e => {
+    if (!action || e.altKey || e.ctrlKey || e.metaKey || e.isComposing ||
+        (e.target instanceof Element && e.target.closest("select,textarea,input:not([type=checkbox]),[contenteditable=true]"))) return;
+    const id = keys.get(e.key.toLowerCase());
+    if (!id) return;
+    e.preventDefault();
+    if (!e.repeat) hold("shortcut:" + e.code, id);
+  });
+}
 window.addEventListener("keyup", (e) => {
+  lift("shortcut:" + e.code);
   if (held.has(e.key)) {
     e.preventDefault();
     lift(e.key);

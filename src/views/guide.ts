@@ -2,7 +2,7 @@
 // a photo with its keys named, beside the simplified diagram the cards use, so that one can be read against
 // the other (a key pointed at lights up in both; a note picked is fingered on both); how to read the diagrams;
 // and its registers on a line, each where it sits in the range and a link into the chart.
-import { concertFluteModel } from "../data/woodwinds/flutes";
+import { concertFluteModel, piccoloModel } from "../data/woodwinds/flutes";
 import { brassModel } from "../data/brass/models";
 import type { Instrument, Shown } from "../data/instruments";
 import type { Note } from "../data/types";
@@ -107,7 +107,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   fill();
   show(-1);
 
-  const model = i.id === "flute" ? concertFluteModel : brassModel(i.options.drawing);
+  const model = i.id === "flute" ? concertFluteModel : i.id === "piccolo" ? piccoloModel : brassModel(i.options.drawing);
   const root = h("div", { className: "view guide" },
     h("header", { className: "view-head" },
       h("div", { className: "view-title" },

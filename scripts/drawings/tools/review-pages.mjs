@@ -56,6 +56,7 @@ function navigation(current) {
 }
 
 function frontPanel(d, box, label, suffix) {
+  if (!box) return `<figure><figcaption>${text(label)}</figcaption><img class="plate" loading="lazy" src="${asset(d,suffix)}" alt="${text(label)}"></figure>`;
   const [x,y,w,h] = box;
   const height = d.beforeHeights?.[suffix] ?? d.h;
   const margin = suffix === "revised.svg" ? (d.plateMargin ?? 0)
@@ -124,6 +125,12 @@ function drawing(d) {
       </div>
       <p class="credit"><a href="${text(d.thumbReference)}">Original photograph from The Music Den</a> · <a href="${d.model3D}?view=thumb">Rotate the thumb keys</a></p>
     </section>
+    ` : ""}${d.keyMechanism ? `<section class="region" id="key-mechanism"><h2>Which pads each key moves</h2>
+      <p class="observation">The headward cup is the one nearer the mouthpiece. Pad names here follow the keywork. A single key can close several pads when you play a note.</p>
+      <table class="key-mechanism"><thead><tr><th scope="col">Finger touch</th><th scope="col">Movement</th></tr></thead><tbody>
+        ${d.keyMechanism.map(([touch, action]) => `<tr><th scope="row">${text(touch)}</th><td>${text(action)}</td></tr>`).join("\n")}
+      </tbody></table>
+    </section>
     ` : ""}${(d.modelComparisons ?? []).map(panel => `<section class="region" id="${text(panel.id)}">
       <h2>${text(panel.title)}</h2>
       <a href="${asset(d, panel.image)}"><img class="model-comparison" loading="lazy" src="${asset(d, panel.image)}" alt="${text(panel.alt)}"></a>
@@ -131,7 +138,7 @@ function drawing(d) {
     `).join("")}${comparison(d, "Whole instrument", [-m,-m,d.w+2*m,d.h+2*m], "", d.baseline, undefined, true)}
     ${d.details.map(detail => comparison(d, ...detail)).join("\n    ")}
     ${d.rearModel ? `<section class="region rear" id="thumb-keys"><h2>Left thumb from behind</h2>
-      <p class="observation">The crown is at the top. The rounded B-flat touch overhangs the B pad cup. The longer B lever runs beside it to the hinge.</p>
+      <p class="observation">${text(d.rearNote ?? "The crown is at the top. The rounded B-flat touch overhangs the B pad cup. The longer B lever runs beside it to the hinge.")}</p>
       <div class="comparison pair">
         <figure><figcaption>Fingering guide</figcaption><img class="plate" src="${asset(d, "rear.svg")}" alt="Rear diagram of the two thumb keys"></figure>
         <figure><figcaption>3D model</figcaption><img class="plate" src="${asset(d, d.rearModel)}" alt="The same thumb touches and their pivot on the assembled flute"></figure>

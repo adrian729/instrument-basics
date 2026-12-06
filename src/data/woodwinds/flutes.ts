@@ -16,6 +16,11 @@ export const concertFluteModel = {
   description: "Press the finger touches or choose a fingering from the chart. Rotate the flute to follow its hinges, contacts and pads.",
 };
 
+export const piccoloModel = {
+  name: "piccolo", make: "Yamaha YPC-82", url: "./reviews/piccolo-model.html",
+  description: "Press the covered keys or choose a piccolo fingering. Rotate the model to see the split-E linkage and the two thumb levers.",
+};
+
 export const FLUTES: Group = {
   id: "flutes",
   name: "Flutes",
