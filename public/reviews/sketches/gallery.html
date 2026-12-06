@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Line drawing gallery · Instrument Basics</title>
+  <link rel="icon" href="../../favicon.svg">
+  <link rel="stylesheet" href="./study.css">
+</head>
+<body class="gallery">
+  <header class="masthead">
+    <div><a href="../../">Instrument Basics</a><span class="slash" aria-hidden="true">/</span>Drawing studies</div>
+    <nav id="families" aria-label="Instrument families"></nav>
+  </header>
+  <main>
+    <header class="title-row"><h1>Line drawing gallery</h1><p id="count"></p></header>
+    <div class="toolbar">
+      <fieldset class="switch"><legend class="sr-only">Drawing treatment</legend>
+        <label><input type="radio" name="treatment" value="outline" checked><span>Line drawing</span></label>
+        <label><input type="radio" name="treatment" value="overlay"><span>Overlay</span></label>
+      </fieldset>
+      <label id="tone-control" hidden>Realistic layer <input id="tone" type="range" min="0" max="100" step="1" value="45"><output for="tone">45%</output></label>
+    </div>
+    <div id="collection"></div>
+    <footer><span>Adapted from the guide’s realistic drawings. Each study links to its source photograph. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span><a href="#families">Back to top ↑</a></footer>
+  </main>
+  <script type="module" src="./gallery.js"></script>
+</body>
+</html>

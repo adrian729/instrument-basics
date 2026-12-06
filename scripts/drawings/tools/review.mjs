@@ -11,9 +11,11 @@ try {
   const origin = process.env.REVIEW_ORIGIN || "http://localhost:5174";
   await page.goto(new URL("/reviews/instruments/index.html", origin).href);
   const known = drawings.map(d => d.id);
+  // Clarinets have live guide drawings but no separate photographic review pages.
+  const fronts = ["clarinet", "bass-clarinet", "german-clarinet", "german-bass-clarinet"];
   for (const id of process.argv.length > 2 ? process.argv.slice(2) : known) {
-    if (!known.includes(id)) throw Error("Unknown drawing: " + id);
-    const margin = drawings.find(d=>d.id===id).plateMargin ?? 0;
+    if (!known.includes(id) && !fronts.includes(id)) throw Error("Unknown drawing: " + id);
+    const margin = drawings.find(d=>d.id===id)?.plateMargin ?? 0;
     const images = await page.evaluate(async ({id,margin}) => {
       const { drawArt } = await import("/src/notations/art.ts");
       const { default: art } = await import("/src/notations/art/" + id + ".ts");
@@ -67,7 +69,9 @@ try {
       }
       return images;
     }, {id,margin});
-    for (const [view, svg] of Object.entries(images)) await writeFile(new URL("assets/" + id + "-" + view + ".svg", review), svg);
+    for (const [view, svg] of Object.entries(images)) {
+      if (view === "revised" || !fronts.includes(id)) await writeFile(new URL("assets/" + id + "-" + view + ".svg", review), svg);
+    }
   }
 } finally {
   await browser.close();
