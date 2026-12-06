@@ -1,6 +1,7 @@
 // The page as the tests see it: every selector the tests depend on is here, built on what a user sees (roles,
 // labels) or the controls' data attributes, so that a change of markup is one change here.
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import { instrument } from "../src/data/instruments";
 
 // Every test fails on a page error or a console error.
 export const test = base.extend<{ errors: string[] }>({
@@ -75,7 +76,9 @@ export async function choose(page: Page, key: "names" | "alternatives", value: s
 export const register = (page: Page, id: string) => page.locator(`section.register#${id}`);
 export const registers = (page: Page) => page.locator("section.register");
 export const cards = (page: Page) => page.locator("main .note");
-export const card = (page: Page, note: string) => page.locator(`main .note[data-note="${note}"]`);
+export const card = (page: Page, note: string) => page.locator(`main .note[data-note="${note}"]:not(.alternative)`);
+// The overview's alternatives: each a small card of its own, beside its note's.
+export const miniAlternatives = (page: Page) => page.locator("main .note.mini.alternative");
 export const standard = (page: Page, note: string) => card(page, note).locator(".fingering.standard");
 export const alternatives = (page: Page, note: string) => card(page, note).locator("details.alternatives");
 // A note's name as it's seen (the naming chosen, not what a screen reader is told).
@@ -90,8 +93,22 @@ export const dialog = (page: Page) => page.getByRole("dialog");
 // The Instrument view: the instrument drawn, its diagram, and the note fingered on them.
 export const drawing = (page: Page) => page.locator(".real svg.keys:not(.portrait)"); // (a long drawing's phone layout aside)
 export const diagram = (page: Page) => page.locator(".simple svg.keys");
-export const noteSelect = (page: Page) => page.getByRole("combobox", { name: "Note", exact: true });
-export const step = (page: Page, name: "The note below" | "The note above") => page.getByRole("button", { name });
+// Its note picker: a register's switch (none where there's one register) and a button for each of its notes.
+export const registerButtons = (page: Page) => page.getByRole("group", { name: "Register", exact: true }).getByRole("button");
+export const noteButtons = (page: Page) => page.locator(".stepper .finger-note");
+export const notePressed = (page: Page) => page.locator('.stepper .finger-note[aria-pressed="true"]');
+// A note's button (by the note's id: "C#5"), its register shown first.
+export async function noteButton(page: Page, note: string) {
+  const registers = instrument((await html(page).getAttribute("data-instrument")) as Parameters<typeof instrument>[0]).registers;
+  const at = registers.findIndex((r) => r.notes.some((n) => n.id === note));
+  if (registers.length > 1) await registerButtons(page).nth(at).click();
+  const index = registers.slice(0, at).reduce((sum, r) => sum + r.notes.length, 0) + registers[at].notes.findIndex((n) => n.id === note);
+  return page.locator(`.stepper .finger-note[data-index="${index}"]`);
+}
+// Presses it: the note is fingered (pressed again, it's let go).
+export const fingerNote = async (page: Page, note: string) => (await noteButton(page, note)).click();
+// A note's name as its button shows it.
+export const buttonName = (button: Locator) => button.locator("> span:visible > span[aria-hidden]");
 export const shown = (page: Page) => page.locator(".shown");
 
 // What's stuck at the top of the page ends here.

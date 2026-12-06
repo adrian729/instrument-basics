@@ -15,6 +15,8 @@ async function finger(page: Page, id: string) {
   await button.click();
 }
 const fingered = (page: Page) => page.locator('#chart [aria-pressed="true"]');
+// The keys are latched unless the option's turned off: off, a key is down for as long as it's held.
+const unlatch = (page: Page) => page.getByLabel("Latch keys").uncheck();
 
 test("the concert flute guide and its comparison open the YFL-482H with flute-specific views", async ({
   page,
@@ -199,6 +201,7 @@ test("one little finger spans both rollers for low B and uses the separate gizmo
   const closedFoot = async () => (await page.locator("#closed").textContent())!.split(", ").filter(p => foot.includes(p));
   const b = page.locator('[data-touch="b"]');
   await tab(page, "Keys");
+  await unlatch(page);
   await b.focus();
   await page.keyboard.down("Space");
   expect(await closedFoot()).toEqual(foot);
@@ -285,6 +288,7 @@ test("without the C roller the low-B fingertip reaches only the B mechanism", as
   await page.goto("/reviews/flute-model.html?view=foot-controls");
   const b = page.locator('[data-touch="b"]');
   await tab(page, "Keys");
+  await unlatch(page);
   await b.focus();
   await page.keyboard.down("Space");
   await expect(page.locator("#moving")).toHaveText("Low B bridge and sleeve");
@@ -298,6 +302,7 @@ test("a finger held on the visible roller drives its bridge before release and m
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/reviews/flute-model.html");
   await expect(page.locator("#chart button").first()).toBeEnabled();
+  await unlatch(page);
   await tab(page, "Views");
   await page
     .getByRole("button", { name: "Foot controls", exact: true })
@@ -371,6 +376,7 @@ test("F drives both linked pads and lifting F leaves F-sharp seated while E is h
   const f = page.getByRole("button", { name: "Index F", exact: true });
   const e = page.getByRole("button", { name: "Middle E", exact: true });
   await tab(page, "Keys");
+  await unlatch(page);
   await f.hover();
   await page.mouse.down();
   await expect(page.locator("#moving")).toHaveText(
@@ -385,17 +391,17 @@ test("F drives both linked pads and lifting F leaves F-sharp seated while E is h
   await expect(page.locator("#open")).toContainText("B♭");
   await page.keyboard.up("Space");
   await expect(page.locator("#moving")).toHaveText("None");
-  await page.goto("/reviews/flute-model.html?note=F4"); // (a note the address names stays, the keys unlatched)
+  await page.goto("/reviews/flute-model.html?note=F4"); // (a note the address names: fingered, its keys latched)
   await expect(fingered(page)).toHaveAttribute("data-fingering", "F4-0");
   await tab(page, "Keys");
-  await e.focus();
-  await page.keyboard.down("Space");
+  await expect(f).toHaveAttribute("aria-pressed", "true");
+  await e.click(); // (another key latched with them: no longer that note's fingering)
   await expect(fingered(page)).toHaveCount(0);
-  await page.keyboard.up("Space");
-  await expect(fingered(page)).toHaveAttribute("data-fingering", "F4-0");
+  await expect(e).toHaveAttribute("aria-pressed", "true");
+  await expect(f).toHaveAttribute("aria-pressed", "true");
 });
 
-test("a note is fingered while its button is held, and stays with the keys latched", async ({ page }) => {
+test("a note pressed stays fingered until it's pressed again; the keys unlatched, for as long as its button is held", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/reviews/flute-model.html");
   await expect(page.locator("#chart button").first()).toBeEnabled();
@@ -405,14 +411,18 @@ test("a note is fingered while its button is held, and stays with the keys latch
   await expect(fingered(page)).toHaveAttribute("data-fingering", "G4-0"); // (as it's pressed, not when it's let go)
   await expect(page.locator("#fingering .keys .key.down")).toHaveCount(5);
   await page.mouse.up();
+  await expect(fingered(page)).toHaveAttribute("data-fingering", "G4-0");
+  await g.click(); // (pressed again: let go)
   await expect(fingered(page)).toHaveCount(0);
   await expect(page.locator("#fingering .keys")).toBeVisible(); // (its diagram stays, to be read)
-  await page.getByLabel("Latch keys").check();
+  await g.click();
+  await page.getByRole("button", { name: "Release all" }).click();
+  await expect(fingered(page)).toHaveCount(0);
+  await unlatch(page);
   await g.hover();
   await page.mouse.down();
-  await page.mouse.up();
   await expect(fingered(page)).toHaveAttribute("data-fingering", "G4-0");
-  await page.getByRole("button", { name: "Release all" }).click();
+  await page.mouse.up();
   await expect(fingered(page)).toHaveCount(0);
 });
 
@@ -422,6 +432,7 @@ test("removing the F back connector leaves its F-sharp linkage working and its B
   await page.goto("/reviews/flute-model.html");
   const f = page.getByRole("button", { name: "Index F", exact: true });
   await tab(page, "Keys");
+  await unlatch(page);
   await f.hover();
   await page.mouse.down();
   await expect(page.locator("#moving")).toHaveText("F sleeve, Right-hand F-sharp steel");
@@ -439,6 +450,7 @@ test("removing the F back connector leaves its F-sharp linkage working and its B
 test("pressing the open center of F moves the three actual hinged assemblies through their stroke", async ({ page }) => {
   await page.goto("/reviews/flute-model.html?view=f-linkage");
   await expect(page.locator("#chart button").first()).toBeEnabled();
+  await unlatch(page);
   const viewer = page.locator("model-viewer");
   const point = await viewer.evaluate((el) => {
     const flute = el as ModelViewerElement;
@@ -495,6 +507,7 @@ test("two fingers can play different rings and a cancelled touch releases both @
   await page.goto("/reviews/flute-model.html");
   await expect(page.locator("#chart button").first()).toBeEnabled();
   await tab(page, "Keys");
+  await unlatch(page);
   await page.locator('[data-touch="e"]').scrollIntoViewIfNeeded();
   const points = await page.locator('[data-touch="f"], [data-touch="e"]').evaluateAll(
     buttons => buttons.map((b, id) => {
@@ -570,6 +583,7 @@ test("piccolo keys can be played in chords, released independently and sounded i
 test("pressing the piccolo's metal E key seats the split-E pad and releases it on lift", async ({ page }) => {
   await page.goto("/reviews/piccolo-model.html?view=split-e");
   await expect(page.locator("#chart button").first()).toBeEnabled();
+  await unlatch(page);
   const point = await page.locator("model-viewer").evaluate(async el => {
     const viewer = el as ModelViewerElement;
     viewer.jumpCameraToGoal();

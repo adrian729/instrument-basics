@@ -119,10 +119,10 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   // The register's notes, in the naming chosen.
   function fill() {
     registerSwitch.hidden = i.registers.length < 2;
-    registerSwitch.replaceChildren(...i.registers.map((r, n) => h("button", { type: "button", attrs: { "aria-pressed": n === register }, onclick: () => { register = n; fill(); } }, r.nav)));
+    registerSwitch.replaceChildren(...i.registers.map((r, n) => h("button", { type: "button", attrs: { "aria-pressed": String(n === register) }, onclick: () => { register = n; fill(); } }, r.nav)));
     noteRow.replaceChildren(...i.registers[register].notes.map((n, at) => {
       const index = starts[register] + at;
-      return h("button", { type: "button", className: "finger-note", dataset: { index: String(index) }, attrs: { "aria-pressed": index === picked }, onclick: () => show(index === picked ? -1 : index) }, ...shortName(n.pitch));
+      return h("button", { type: "button", className: "finger-note", dataset: { index: String(index) }, attrs: { "aria-pressed": String(index === picked) }, onclick: () => show(index === picked ? -1 : index) }, ...shortName(n.pitch));
     }));
   }
   // A note's standard fingering on both (-1: none, every key up and named).

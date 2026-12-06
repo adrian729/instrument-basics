@@ -6,7 +6,8 @@ import { defaultOf, GROUPS, INSTRUMENTS, SECTIONS, instrument } from "../src/dat
 import { rangeText } from "../src/lib/notes";
 import {
   test, expect, open, openChart, openHome, brand, by, tile, tiles, html, stored, tab, parts, show, groupSelect, kind, kinds, system, switchButton, size, pick, choose,
-  register, registers, cards, card, standard, alternatives, nameSeen, soundsSeen, pressed, dialog, drawing, diagram, noteSelect, step, shown, stuckBottom, KEYS,
+  register, registers, cards, card, standard, alternatives, nameSeen, soundsSeen, pressed, dialog, drawing, diagram, shown, stuckBottom, KEYS,
+  miniAlternatives, registerButtons, noteButtons, notePressed, noteButton, fingerNote, buttonName,
 } from "./app";
 
 const FLUTE = instrument("flute"), PICCOLO = instrument("piccolo");
@@ -40,7 +41,9 @@ test.describe("the home page", () => {
     const filled = await Promise.all(["Sopranino", "Soprano", "Alto", "Tenor", "Baritone", "Bass"].map((name, n) => colour(tag(["piccolo", "flute", "alto-sax", "tenor-sax", "baritone-sax", "bass-clarinet"][n], name))));
     expect(new Set(filled).size, "a colour for each register").toBe(6);
     expect(await colour(tag("bass-clarinet", "Soprano"), "::before"), "a register covered: a dot of its colour").toBe(filled[1]);
-    expect(await colour(tag("bass-clarinet", "Soprano")), "and no fill").toBe("rgba(0, 0, 0, 0)");
+    const tint = await colour(tag("bass-clarinet", "Soprano"));
+    expect(tint, "and a light tint of it, not its fill").not.toBe(filled[1]);
+    expect(tint).not.toBe("rgba(0, 0, 0, 0)");
     expect(await colour(tag("bb-clarinet", "Soprano")), "the same register, the same colour").toBe(filled[1]);
     // A register's row, among the brass: its colour before its name.
     expect(await colour(page.locator(".family-name", { hasText: "Alto register" }), "::before")).toBe(filled[2]);
@@ -301,9 +304,8 @@ test.describe("the overview", () => {
     await openChart(page, "overview");
     await expect(page.locator("h1")).toHaveText("Fingerings for the flute");
     await expect(registers(page).locator("h2")).toHaveText(FLUTE.registers.map((r) => r.name));
-    await expect(page.locator("main button.note.mini > svg.keys")).toHaveCount(notesOf(FLUTE).length);
+    await expect(page.locator("main button.note.mini:not(.alternative) > svg.keys")).toHaveCount(notesOf(FLUTE).length);
     await expect(page.locator("main .fingering, main .staff, main details")).toHaveCount(0);
-    await expect(switchButton(page, "alternatives", "open")).toHaveCount(0); // (nothing to fold)
     await expect(nameSeen(card(page, "C#4"))).toHaveText("C♯/D♭4");
     for (const n of notesOf(FLUTE).slice(0, 16)) {
       const more = n.fingerings.length - 1;
@@ -315,6 +317,21 @@ test.describe("the overview", () => {
     const box = (await card(page, "G#4").locator("svg.keys").boundingBox())!;
     expect(box.height).toBeGreaterThan(box.width * 2);
     await expect(page.locator(".view-head")).toContainText("The diagram stands up");
+  });
+
+  test("its alternatives, shown by the switch: each a small card beside its note's, numbered, the count gone", async ({ page }) => {
+    await openChart(page, "overview");
+    const all = notesOf(FLUTE).reduce((sum, n) => sum + n.fingerings.length - 1, 0);
+    await expect(miniAlternatives(page)).toHaveCount(all);
+    await expect(page.locator("main .note.mini.alternative:visible")).toHaveCount(0);
+    await choose(page, "alternatives", "open");
+    await expect(page.locator("main .note.mini.alternative:visible")).toHaveCount(all);
+    const note = notesOf(FLUTE).find((n) => n.id === "C#5")!, group = page.locator('.mini-group:has(.note[data-note="C#5"])');
+    await expect(group.locator(".alt-name")).toHaveText(note.fingerings.slice(1).map((_, k) => `alt ${k + 1}`));
+    await expect(card(page, "C#5").locator(".more")).toBeHidden();
+    // An alternative opens its note's card, as the note does.
+    await group.locator(".alternative").first().click();
+    await expect(nameSeen(dialog(page))).toHaveText("C♯5 / D♭5");
   });
 
   test("a brass instrument's: its valves alone, a whole register in a row", async ({ page }) => {
@@ -360,14 +377,14 @@ test.describe("the instrument's keys", () => {
       await open(page, {}, `/?instrument=${id}&view=instrument`);
       const rear = page.locator(".real .portrait .key:has(.touch)");
       await expect(rear).toHaveCount(2);
-      for (const [label, key] of [["B4", "thumb-b"], ["A♯4 / B♭4", "thumb-bb"]]) {
-        await noteSelect(page).selectOption({ label });
+      for (const [note, key] of [["B4", "thumb-b"], ["A#4", "thumb-bb"]]) {
+        await fingerNote(page, note);
         const down = rear.and(page.locator(".down"));
         await expect(down).toHaveAttribute("data-key", key);
         await down.locator("text").tap();
         await expect(diagram(page).locator(`[data-key="${key}"]`)).toHaveClass(/lit/);
       }
-      await noteSelect(page).selectOption({ label: "C5" });
+      await fingerNote(page, "C5");
       await expect(rear.and(page.locator(".down"))).toHaveCount(0);
     }
   });
@@ -377,16 +394,16 @@ test.describe("the instrument's keys", () => {
     const paddles = drawing(page).locator(".key:has(.touch)");
     await expect(paddles).toHaveCount(4);
     for (const [note, key, position] of [
-      ["C3", "low-c", "upper-left"], ["C♯3 / D♭3", "low-c-sharp", "lower-left"],
-      ["D3", "low-d", "lower-right"], ["D♯3 / E♭3", "low-e-flat", "upper-right"],
+      ["C3", "low-c", "upper-left"], ["C#3", "low-c-sharp", "lower-left"],
+      ["D3", "low-d", "lower-right"], ["D#3", "low-e-flat", "upper-right"],
     ]) {
-      await noteSelect(page).selectOption({ label: note });
+      await fingerNote(page, note);
       await expect(paddles.and(drawing(page).locator(".down"))).toHaveAttribute("data-key", key);
       await expect(shown(page)).toContainText(position);
       await paddles.and(drawing(page).locator(`[data-key="${key}"]`)).tap();
       await expect(diagram(page).locator(`[data-key="${key}"]`)).toHaveClass(/lit/);
     }
-    await noteSelect(page).selectOption({ label: "E3" });
+    await fingerNote(page, "E3");
     await expect(paddles.and(drawing(page).locator(".down"))).toHaveCount(0);
   });
 
@@ -402,47 +419,62 @@ test.describe("the instrument's keys", () => {
     await expect(diagram(page).locator(".lit")).toHaveCount(0);
   });
 
-  test("a note picked is fingered on the instrument and on its diagram; stepped up and down; its card", async ({ page }) => {
+  test("a note picked is fingered on the instrument and on its diagram; another takes its place; pressed again, it's let go; its card", async ({ page }) => {
     await open(page, {}, "/?instrument=alto-sax");
     expect(await pressed(diagram(page))).toEqual([]);
     expect(await pressed(drawing(page))).toEqual([]);
     await expect(shown(page)).toContainText("Point at a key");
-    await expect(step(page, "The note below")).toBeDisabled();
-    await noteSelect(page).selectOption({ label: "C5" });
+    await expect(notePressed(page)).toHaveCount(0);
+    await fingerNote(page, "C5");
+    await expect(await noteButton(page, "C5")).toHaveAttribute("aria-pressed", "true");
     await expect(nameSeen(shown(page))).toHaveText("C5");
     await expect(soundsSeen(shown(page))).toHaveText("Sounds E♭4");
     await expect(shown(page).locator(".in-words")).toHaveText("Left 2Right nothing");
     expect(await pressed(diagram(page))).toEqual(["left2"]);
     expect(await pressed(drawing(page))).toEqual(["left2"]);
     expect(await drawing(page).locator(".pin.on, .leader.on").evaluateAll((els) => [...new Set(els.map((e) => (e as SVGElement).dataset.for))])).toEqual(["left2"]);
-    await step(page, "The note above").click();
+    await fingerNote(page, "C#5");
     await expect(nameSeen(shown(page))).toHaveText("C♯5 / D♭5");
     expect(await pressed(drawing(page))).toEqual([]); // (open C♯)
-    await step(page, "The note below").click();
-    await step(page, "The note below").click();
+    await expect(notePressed(page)).toHaveCount(1); // (one note at a time)
+    await fingerNote(page, "B4");
     await expect(nameSeen(shown(page))).toHaveText("B4");
     expect(await pressed(drawing(page))).toEqual(["left1"]);
     // Its card, with its alternatives.
-    await step(page, "The note above").click();
+    await fingerNote(page, "C5");
     await shown(page).getByRole("button", { name: "Its card, with 2 alternatives" }).click();
     await expect(dialog(page).locator(".fingering")).toHaveCount(3);
     await page.keyboard.press("Escape");
-    // No note again: every key up.
-    await noteSelect(page).selectOption("-1");
+    // No note again (its button pressed again): every key up.
+    await fingerNote(page, "C5");
+    await expect(notePressed(page)).toHaveCount(0);
     await expect(shown(page)).toContainText("Point at a key");
     expect(await pressed(drawing(page))).toEqual([]);
   });
 
-  test("the lowest and the highest note: the step that would go past them dead, the keyboard kept", async ({ page }) => {
+  test("a register's notes at a time, a button each: the register switched, the note fingered kept until another is", async ({ page }) => {
     await open(page);
-    await step(page, "The note above").click();
+    await expect(registerButtons(page)).toHaveText(FLUTE.registers.map((r) => r.nav));
+    await expect(registerButtons(page).first()).toHaveAttribute("aria-pressed", "true");
+    await expect(noteButtons(page)).toHaveCount(FLUTE.registers[0].notes.length);
+    const lowest = notesOf(FLUTE)[0], highest = notesOf(FLUTE).at(-1)!;
+    await fingerNote(page, lowest.id);
     await expect(nameSeen(shown(page))).toHaveText("B3");
-    await step(page, "The note below").focus();
-    await page.keyboard.press("Enter");
-    await expect(step(page, "The note below")).toBeDisabled();
-    await expect(noteSelect(page)).toBeFocused();
-    await noteSelect(page).selectOption({ label: "F7" });
-    await expect(step(page, "The note above")).toBeDisabled();
+    // Another register: its notes, none of them pressed; the note fingered still shown.
+    await registerButtons(page).last().click();
+    await expect(noteButtons(page)).toHaveCount(FLUTE.registers.at(-1)!.notes.length);
+    await expect(notePressed(page)).toHaveCount(0);
+    await expect(nameSeen(shown(page))).toHaveText("B3");
+    await fingerNote(page, highest.id);
+    await expect(nameSeen(shown(page))).toHaveText("F7");
+    await expect(await noteButton(page, lowest.id)).toHaveAttribute("aria-pressed", "false"); // (back in its register: let go)
+    // An instrument of one register: no switch.
+    const single = INSTRUMENTS.map((i) => instrument(i.id)).find((i) => i.registers.length === 1);
+    if (single) {
+      await page.goto(`/?instrument=${single.id}`);
+      await expect(noteButtons(page)).toHaveCount(single.registers[0].notes.length);
+      await expect(registerButtons(page)).toHaveCount(0);
+    }
   });
 
   test("every note of every instrument, fingered on its drawing: the keys its diagram presses", async ({ page }) => {
@@ -451,23 +483,29 @@ test.describe("the instrument's keys", () => {
     for (const i of INSTRUMENTS) {
       await page.goto(`/?instrument=${i.id}`);
       await expect(drawing(page)).toBeVisible();
-      const odd = await page.evaluate(() => {
-        const select = document.querySelector<HTMLSelectElement>(".stepper select")!;
+      const { odd, fingered } = await page.evaluate(() => {
         const keys = (sel: string) => [...new Set([...document.querySelectorAll<SVGElement>(sel)].map((e) => e.dataset.key! + (e.classList.contains("half") ? " (half)" : "")))].sort().join(", ");
         const names = (sel: string) => new Set([...document.querySelectorAll<SVGElement>(sel)].map((e) => e.dataset.key!));
         const odd: string[] = [];
+        let fingered = 0;
         // Every key the diagram draws is named on the drawing.
         const real = names(".real svg:not(.portrait) .key[data-key]");
         for (const k of names(".simple .key[data-key]")) if (!real.has(k)) odd.push(`not on the drawing: ${k}`);
-        for (const o of [...select.options].slice(1)) {
-          select.value = o.value;
-          select.dispatchEvent(new Event("change"));
-          const on = keys(".real svg:not(.portrait) .key:is(.down, .half)"), simple = keys(".simple .key:is(.down, .half)");
-          if (on !== simple) odd.push(`${o.text}: ${simple} ≠ ${on}`);
+        // Every note's button, register by register (a register's buttons are made when it's chosen).
+        const registers = document.querySelectorAll(".stepper .switch button").length;
+        for (let r = 0; r < registers; r++) {
+          document.querySelectorAll<HTMLElement>(".stepper .switch button")[r].click();
+          for (const button of document.querySelectorAll<HTMLElement>(".stepper .finger-note")) {
+            button.click();
+            fingered++;
+            const on = keys(".real svg:not(.portrait) .key:is(.down, .half)"), simple = keys(".simple .key:is(.down, .half)");
+            if (on !== simple) odd.push(`${button.textContent}: ${simple} ≠ ${on}`);
+          }
         }
-        return odd;
+        return { odd, fingered };
       });
       expect(odd, i.id).toEqual([]);
+      expect(fingered, `${i.id}: a button for every note`).toBe(notesOf(instrument(i.id)).length);
     }
   });
 
@@ -484,7 +522,7 @@ test.describe("the instrument's keys", () => {
     await drawing(page).locator('.key[data-key="valve3"]').click();
     await page.mouse.move(0, 0);
     await expect(diagram(page).locator('[data-key="valve3"]')).toHaveClass(/lit/);
-    await noteSelect(page).selectOption({ label: "C4" }); // (a new diagram: still lit)
+    await fingerNote(page, "C4"); // (a new diagram: still lit)
     await expect(diagram(page).locator('[data-key="valve3"]')).toHaveClass(/lit/);
     await drawing(page).locator('.key[data-key="valve3"]').click();
     await page.mouse.move(0, 0);
@@ -718,13 +756,14 @@ test.describe("the controls", () => {
     await expect(nameSeen(card(page, "G4"))).toHaveText("Sol");
     await show(page, "Overview");
     await expect(nameSeen(card(page, "A#4"))).toHaveText("La♯/Si♭");
-    // The Instrument view's list of notes: solfège has no octaves, so the letters beside it.
+    // The Instrument view's notes: solfège has no octaves (the register's switch has them).
     await show(page, "Instrument");
-    await expect(noteSelect(page).locator("option").nth(1)).toHaveText("Re (D4)");
-    await noteSelect(page).selectOption({ label: "Sol (G4)" });
+    await expect(buttonName(await noteButton(page, "D4"))).toHaveText("Re");
+    await fingerNote(page, "G4");
     await expect(nameSeen(shown(page))).toHaveText("Sol");
     await choose(page, "names", "letters");
-    await expect(noteSelect(page).locator("option:checked")).toHaveText("G4"); // (the note picked, kept)
+    await expect(await noteButton(page, "G4")).toHaveAttribute("aria-pressed", "true"); // (the note picked, kept)
+    await expect(buttonName(await noteButton(page, "G4"))).toHaveText("G4");
     await expect(nameSeen(shown(page))).toHaveText("G4");
   });
 
@@ -779,23 +818,25 @@ test.describe("the controls", () => {
     await expect(size(page)).toHaveValue("31.5");
   });
 
-  test("one theme, whatever the system's or what an earlier visit chose: the page white, its header the combination's pink", async ({ page }) => {
+  test("one theme, whatever the system's or what an earlier visit chose: the page a light grey, its header a darker one, what's chosen in a control blue", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await open(page, { theme: "dark" });
     await expect(html(page)).not.toHaveAttribute("data-theme");
     await expect(page.locator(".theme-switch")).toHaveCount(0);
-    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-    // The header in the pink, whatever its lightness is set to: the colour of anything painted with it.
+    // As red, green and blue (the page's colours are OKLCH): painted, and read back.
     const colours = await page.evaluate(() => {
-      const painted = (e: Element) => getComputedStyle(e).backgroundColor;
-      const probe = document.body.appendChild(document.createElement("i"));
-      probe.style.background = "var(--frame)";
-      const pink = painted(probe);
-      probe.remove();
-      return { pink, header: painted(document.querySelector("body > header")!), page: painted(document.body) };
+      const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+      const painted = (selector: string) => {
+        context.fillStyle = getComputedStyle(document.querySelector(selector)!).backgroundColor;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+      };
+      return { page: painted("body"), header: painted("body > header"), chosen: painted('button[data-names][aria-pressed="true"]') };
     });
-    expect(colours.header).toBe(colours.pink);
-    expect(colours.header).not.toBe(colours.page);
+    const grey = (c: number[]) => Math.max(...c) - Math.min(...c) <= 1;
+    expect(grey(colours.page) && colours.page[0] > 220, `the page, a light grey: ${colours.page}`).toBe(true);
+    expect(grey(colours.header) && colours.header[0] < colours.page[0], `the header, a darker grey: ${colours.header}`).toBe(true);
+    expect(colours.chosen[2], `what's chosen, in the palette's blue: ${colours.chosen}`).toBeGreaterThan(colours.chosen[0] + 10);
   });
 
   test("a stored value that isn't a choice falls back to the default", async ({ page }) => {
@@ -1049,23 +1090,25 @@ test.describe("the page", () => {
     expect(fills.down).not.toBe("rgb(29, 29, 27)"); // (not the page's ink)
   });
 
-  test("printed: black text on white, the header, the bar and the options left out", async ({ page }) => {
+  test("printed: black and grey on white, no colour; the header, the bar, the view's head and the options left out", async ({ page }) => {
     await openChart(page, "fingerings");
     await page.emulateMedia({ media: "print" });
-    await expect(page.locator("body")).toHaveCSS("color", "rgb(0, 0, 0)");
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-    for (const out of ["body > header", ".viewbar", ".options"]) await expect(page.locator(out)).toBeHidden();
+    await expect(page.locator("body")).toHaveCSS("color", "rgb(85, 85, 85)");
+    await expect(card(page, "D4")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(card(page, "D4").locator(".note-name")).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(standard(page, "D4").locator(".key.down :is(circle, rect)").first()).toHaveCSS("fill", "rgb(0, 0, 0)");
+    for (const out of ["body > header", ".viewbar", ".view-head", ".options-bar"]) await expect(page.locator(out)).toBeHidden();
     await expect(card(page, "D4")).toBeVisible();
   });
 
-  test("pressed keys look as the page says: filled, the rest outlined", async ({ page }) => {
+  test("pressed keys look as the page says: filled, in the palette's blue; the rest outlined", async ({ page }) => {
     await openChart(page);
     const looks = await standard(page, "D4").evaluate((fig) => {
       const fill = (sel: string) => getComputedStyle(fig.querySelector(sel)!).fill;
-      const card = getComputedStyle(fig.closest(".note")!).backgroundColor, text = getComputedStyle(document.body).color;
-      return { down: fill(".key.down :is(circle, rect)"), up: fill(".key:not(.down) :is(circle, rect)"), card, text };
+      return { down: fill(".key.down :is(circle, rect)"), up: fill(".key:not(.down) :is(circle, rect)"), card: getComputedStyle(fig.closest(".note")!).backgroundColor };
     });
-    expect(looks.down).toBe(looks.text);
+    expect(looks.down).toBe("oklch(0.5 0.0339 199.91)"); // (Nile Blue, at the shade of what's pressed)
     expect(looks.up).toBe(looks.card);
   });
 
