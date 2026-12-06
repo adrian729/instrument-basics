@@ -12,7 +12,8 @@ from geometry import METRES, ring_normals
 # the environment, while felt, cork and pearl respond mainly to diffuse light.
 FINISH = {
     "brass": ([241, 184, 82], 0.94, 0.18),
-    "bare slide brass": ([222, 168, 76], 0.88, 0.30),
+    # The fitted slide legs have a warmer, duller working surface in both finishes.
+    "bare slide brass": ([170, 132, 61], 0.92, 0.39),
     "bell interior": ([237, 180, 80], 0.94, 0.20),
     "nickel": ([209, 206, 194], 0.89, 0.23),
     "silver": ([242, 241, 237], 0.98, 0.16),

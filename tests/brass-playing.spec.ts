@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "./app";
 import { freePitch } from "../reviews/brass-music";
 
-test("the inner legs still overlap their receivers at full playing extension", () => {
+test("the exposed slide legs show bare brass in either finish and stay engaged at full extension", () => {
   const pairs: [string,number,string,string][] = [];
   for (const n of [1,3]) {
     pairs.push(["trumpet", n, "Slide "+n+" upper sleeve inner leg", "Slide "+n+" upper sleeve"]);
@@ -36,6 +36,11 @@ test("the inner legs still overlap their receivers at full playing extension", (
       const inner = span(leg), outer = span(socket);
       expect(inner.moving, leg).toBe(!outer.moving);
       expect(Math.min(inner.max,outer.max)-Math.max(inner.min,outer.min), leg).toBeGreaterThan(.003);
+      const mesh = nodes.find(n => n.name === leg)!.mesh;
+      for (const primitive of glb.meshes[mesh].primitives) {
+        expect(glb.materials[primitive.material].name, leg).toBe("bare slide brass");
+        expect(primitive.extensions?.KHR_materials_variants, leg).toBeUndefined();
+      }
     }
   }
 });

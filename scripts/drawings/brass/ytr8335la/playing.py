@@ -9,7 +9,7 @@ def centers(part):
     return part.rings.mean(axis=1)
 
 
-def tube(name, start, end, radius, material="nickel"):
+def tube(name, start, end, radius, material="bare slide brass"):
     """Open, thin-walled telescoping leg, with a returned lip at each end."""
     w = Workshop()
     length = np.linalg.norm(end - start)
@@ -241,7 +241,6 @@ def cornet_slides(parts, groups):
                 start - insertion * 2,
                 start + insertion * (60 if v == 1 else 75),
                 14.65,
-                "bare slide brass",
             )
             parts[tenon.name] = tenon
             if leg == "lower":
