@@ -35,10 +35,9 @@ pnpm build        # the site, in dist/
 pnpm preview      # dist/, at http://localhost:8899
 pnpm test         # the types (tsc), then the data's and the page's tests
 pnpm test:data    # the data's tests alone: no browser, a few seconds
-pnpm test:looks   # the screenshots, only when asked
 ```
 
-`pnpm test` builds the site and serves it on port 8899, then checks its data (`tests/data.spec.ts`) and its behaviour (`behaviour.spec.ts`), neither listing every instrument: adding one needs no test changed. Its looks (`looks.spec.ts`: screenshots in `tests/screenshots/`, taken with Chrome on macOS) are left out, as every change to the page changes them: `pnpm test:looks` compares them, `pnpm test:update` retakes them. Pushing to `main` checks the types and the data, then publishes the site to GitHub Pages (`.github/workflows/pages.yml`; the repo's Pages source must be "GitHub Actions").
+`pnpm test` builds the site and serves it on port 8899, then checks its data (`tests/data.spec.ts`) and its behaviour (`behaviour.spec.ts`), neither listing every instrument: adding one needs no test changed. Pushing to `main` checks the types and the data, then publishes the site to GitHub Pages (`.github/workflows/pages.yml`; the repo's Pages source must be "GitHub Actions").
 
 ## Code
 

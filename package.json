@@ -8,8 +8,6 @@
     "preview": "vite preview",
     "check": "tsc --noEmit -p .",
     "test": "pnpm check && playwright test",
-    "test:looks": "LOOKS=1 playwright test tests/looks.spec.ts",
-    "test:update": "LOOKS=1 playwright test tests/looks.spec.ts --update-snapshots",
     "test:data": "DATA_ONLY=1 playwright test --project=data"
   },
   "devDependencies": {

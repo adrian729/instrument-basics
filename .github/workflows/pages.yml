@@ -1,7 +1,6 @@
 # The site, built and published to GitHub Pages on every push to main (the repo's Pages source must be
 # "GitHub Actions"). The types and the data are checked first (a typo in a fingering would leave the page
-# blank: its file refuses it when it's loaded); the browser's tests run locally (their screenshots are macOS
-# Chrome's).
+# blank: its file refuses it when it's loaded); the browser's tests run locally.
 name: Pages
 
 on:
