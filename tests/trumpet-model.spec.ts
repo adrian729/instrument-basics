@@ -116,16 +116,17 @@ for (const [id, make, detail] of [
     const target = await viewer.evaluate(e => (e as ModelViewerElement).cameraTarget);
     await frame.getByRole("button", { name: "Main water key", exact: true }).click();
     await expect(viewer).not.toHaveJSProperty("cameraTarget", target);
+    // (The braces' close-ups are a review's: in the page, not shown in the guide.)
     if (id === "mellophone") {
-      await frame.getByRole("button", { name: "Receiver brace", exact: true }).click();
+      await frame.locator("#receiver-brace-view").dispatchEvent("click");
       await expect(viewer).toHaveJSProperty("cameraTarget", "-.126m -.003m .008m");
-      await frame.getByRole("button", { name: "Underside braces" }).click();
+      await frame.locator("#underside-view").dispatchEvent("click");
       await expect.poll(() => viewer.evaluate(e => (e as ModelViewerElement).cameraOrbit)).toContain("165deg");
       await frame.getByRole("button", { name: "Second-valve slide", exact: true }).click();
       await expect(viewer).toHaveJSProperty("cameraTarget", "-.039m -.081m .031m");
     }
     if (id === "baritone-horn") {
-      await frame.getByRole("button", { name: "Receiver brace", exact: true }).click();
+      await frame.locator("#receiver-brace-view").dispatchEvent("click");
       await expect(viewer).toHaveJSProperty("cameraTarget", ".058m .105m -.009m");
       await frame.getByRole("button", { name: "Second-valve slide", exact: true }).click();
       await expect(viewer).toHaveJSProperty("cameraTarget", "-.082m .015m .027m");
@@ -201,14 +202,14 @@ test("switching the euphonium finish preserves the mouthpiece, camera and water-
   await page.goto("/?instrument=euphonium&view=instrument#model");
   const frame = page.frameLocator("#model iframe");
   const viewer = frame.locator("model-viewer");
-  const finish = frame.getByRole("combobox", { name: "Finish" });
-  await expect(finish).toHaveValue("Silver plate");
+  const finish = frame.getByRole("group", { name: "Finish" });
   await frame.getByRole("button", { name: "Valve block" }).click();
   await frame.getByRole("checkbox", { name: "Lift cork" }).check();
   await expect.poll(() => viewer.evaluate(e => (e as ModelViewerElement).currentTime)).toBeCloseTo(.6, 2);
   const target = await viewer.evaluate(e => (e as ModelViewerElement).cameraTarget);
+  await expect(finish.getByRole("radio", { name: "Silver plate" })).toBeChecked();
   for (const name of ["Lacquered brass", "Silver plate"]) {
-    await finish.selectOption(name);
+    await finish.getByRole("radio", { name }).check();
     await expect.poll(() => viewer.evaluate(e => {
       const materials = (e as ModelViewerElement).model!.materials;
       return materials.some(m => m.name === "warm brass" && m.isActive);
@@ -222,8 +223,8 @@ test("switching the euphonium finish preserves the mouthpiece, camera and water-
 test("the flugelhorn keeps its polished surfaces after a finish round trip", async ({ page }) => {
   await page.goto("/reviews/trumpet-model.html?instrument=flugelhorn");
   const viewer = page.locator("model-viewer");
-  const finish = page.getByRole("combobox", { name: "Finish" });
-  await expect(finish).toBeEnabled();
+  const finish = page.getByRole("group", { name: "Finish" });
+  await expect(finish).toBeVisible();
 
   const goldPixels = () => viewer.evaluate(async element => {
     const horn = element as ModelViewerElement;
@@ -243,17 +244,17 @@ test("the flugelhorn keeps its polished surfaces after a finish round trip", asy
   });
   await expect.poll(goldPixels).toBeGreaterThan(300);
   const original = await goldPixels();
-  await finish.selectOption("Silver plate");
+  await finish.getByRole("radio", { name: "Silver plate" }).check();
   await expect.poll(goldPixels).toBeLessThan(original * .1);
-  await finish.selectOption("Lacquered brass");
+  await finish.getByRole("radio", { name: "Lacquered brass" }).check();
   await expect.poll(goldPixels).toBeGreaterThan(original * .98);
 });
 
 test("the euphonium changes finish at the two mouthpipe joints", async ({ page }) => {
   await page.goto("/reviews/trumpet-model.html?instrument=euphonium");
-  const finish = page.getByRole("combobox", { name: "Finish" });
+  const finish = page.getByRole("group", { name: "Finish" });
   const viewer = page.locator("model-viewer");
-  await expect(finish).toBeEnabled();
+  await expect(finish).toBeVisible();
 
   // Pick the middle of each visible piece from the front of the instrument.
   async function colorAt(target: string) {
@@ -269,7 +270,7 @@ test("the euphonium changes finish at the two mouthpipe joints", async ({ page }
     }, target);
   }
   for (const name of ["Lacquered brass", "Silver plate"]) {
-    await finish.selectOption(name);
+    await finish.getByRole("radio", { name }).check();
     const pipe = await colorAt(".094m .096m .013m");
     const receiver = await colorAt(".132m .096m -.027m");
     const cup = await colorAt(".188m .096m -.075m");
@@ -282,4 +283,29 @@ test("the euphonium changes finish at the two mouthpipe joints", async ({ page }
       expect(pipe).toEqual(cup);
     }
   }
+});
+
+test("the controls can be put away, and a view chosen again undoes a zoom by hand", async ({ page }) => {
+  await page.goto("/reviews/trumpet-model.html");
+  const model = page.locator("model-viewer");
+  await expect.poll(() => model.evaluate(e => (e as ModelViewerElement).loaded)).toBe(true);
+  const camera = () => model.evaluate(e => {
+    const viewer = e as ModelViewerElement;
+    return [viewer.getCameraOrbit().radius, viewer.getFieldOfView()].map(n => n.toFixed(3)).join(" ");
+  });
+  const front = page.getByRole("button", { name: "Above", exact: true });
+  await front.click();
+  await expect.poll(camera).toMatch(/ 17\.000$/);
+  const framed = await camera();
+  await model.hover();
+  await page.mouse.wheel(0, -600);
+  await expect.poll(camera).not.toBe(framed);
+  await front.click(); // (the view it already was: applied again)
+  await expect.poll(camera).toBe(framed);
+  await page.getByRole("button", { name: "Hide controls" }).click();
+  await expect(page.locator("#panel")).toBeHidden();
+  await page.reload(); // (kept)
+  await expect(page.locator("#panel")).toBeHidden();
+  await page.getByRole("button", { name: "Show controls" }).click();
+  await expect(page.getByRole("tab", { name: "Views" })).toBeVisible();
 });

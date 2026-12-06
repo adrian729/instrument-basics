@@ -9,6 +9,7 @@ const asset = "./instruments/assets/" + model.id + ".glb";
 document.title = model.make + " · " + model.name + " in 3D";
 document.querySelector("main")!.setAttribute("aria-label", "Rotatable " + model.name);
 document.querySelector(".controls")!.setAttribute("aria-label", model.name + " model controls");
+document.querySelector(".bar-title")!.textContent = model.make;
 if (model.id === "piccolo-trumpet") {
   trumpet.alt = "Yamaha YTR-9835 in B-flat with four piston valves and a water key on the long fourth slide.";
   document.querySelector<HTMLButtonElement>("#valve-view")!.dataset.target = "-.044m -.028m 0m";
@@ -72,6 +73,7 @@ if (horn) {
     Object.assign(button.dataset, { target, orbit, zoom });
     button.textContent = label;
     button.hidden = false;
+    button.removeAttribute("data-review"); // (a horn's own detail, where a trumpet has its braces' close-up)
   }
   if (model.id === "mellophone") {
     document.querySelector<HTMLElement>("#receiver-brace-view")!.hidden = false;
@@ -126,14 +128,20 @@ bindModelControls(trumpet, aspect => upright ? 1.055 : Math.max(model.id === "me
   model.id === "mellophone" ? "auto -.027m auto" : "auto auto auto");
 
 const corks = document.querySelector<HTMLInputElement>("#lift-corks")!;
-const finish = document.querySelector<HTMLSelectElement>("#finish")!;
+// The finishes the model has, each a radio button: the first is the one it's made in.
+const finish = document.querySelector<HTMLFieldSetElement>("#finish")!;
 trumpet.addEventListener("load", () => {
   corks.disabled = !trumpet.availableAnimations.includes("Open water keys");
   const variants = trumpet.availableVariants;
-  finish.replaceChildren(...variants.map(name => new Option(name, name)));
-  finish.disabled = variants.length < 2;
+  finish.querySelector(".segmented")!.replaceChildren(...variants.map((name, i) => {
+    const option = document.createElement("label");
+    const radio = Object.assign(document.createElement("input"), { type: "radio", name: "finish", value: name, checked: i === 0 });
+    option.append(radio, name);
+    return option;
+  }));
+  finish.hidden = variants.length < 2;
 });
-finish.addEventListener("change", () => { trumpet.variantName = finish.value; });
+finish.addEventListener("change", event => { trumpet.variantName = (event.target as HTMLInputElement).value; });
 let transition = 0;
 corks.addEventListener("change", () => {
   cancelAnimationFrame(transition);

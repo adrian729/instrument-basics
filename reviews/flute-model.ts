@@ -8,6 +8,8 @@ import { PICCOLO } from "../src/data/woodwinds/piccolo";
 import { piccoloSound } from "./piccolo-sound";
 import { FLUTE } from "../src/data/woodwinds/flute";
 import type { FluteFingering } from "../src/notations/flute/notation";
+import { nameParts, type Names } from "../src/lib/notes";
+import { keysDiagram } from "../src/notations/flute/diagram";
 
 const flute = document.querySelector<ModelViewerElement>("model-viewer")!;
 bindModelControls(flute, (aspect) =>
@@ -19,7 +21,7 @@ for (const preset of document.querySelectorAll<HTMLButtonElement>(
 )) {
   if (preset.dataset.view === initialView) preset.click();
 }
-const chart = document.querySelector<HTMLSelectElement>("#chart")!;
+const chart = document.querySelector<HTMLFieldSetElement>("#chart")!;
 const release = document.querySelector<HTMLButtonElement>("#release")!;
 const latch = document.querySelector<HTMLInputElement>("#latch")!;
 const latched = new Set<string>();
@@ -53,29 +55,119 @@ const piccoloKeys: Record<string, string> = {
 const fingerings = new Map<string, FluteFingering>();
 const instrument = document.body.dataset.instrument === "piccolo" ? "piccolo" : "flute";
 const registers = instrument === "piccolo" ? PICCOLO : FLUTE;
-for (const register of registers) {
-  const group = document.createElement("optgroup");
-  group.label = register.name;
-  for (const note of register.notes) {
-    note.fingerings.filter((f) => !f.only || f.only.includes(instrument)).forEach((f, i) => {
+// The note picker: the octave chosen, and its notes, a button for each fingering. A note with alternatives has
+// one for each, lettered in lowercase (capitals are notes): a is the standard fingering. The names are the guide's (letters or solfège).
+let names: Names = "letters";
+try { if (localStorage.getItem("instrument-basics-names") === "solfege") names = "solfege"; } catch {}
+const octaves = document.querySelector<HTMLElement>("#octaves")!;
+const noteList = document.querySelector<HTMLElement>("#note-list")!;
+const about = document.querySelector<HTMLElement>("#fingering")!;
+const noteButtons = new Map<string, { button: HTMLButtonElement; label: string; register: string }>();
+let register = registers[0].id;
+let shown = "";
+for (const range of registers) {
+  const radio = Object.assign(document.createElement("input"), { type: "radio", name: "octave", value: range.id, checked: range.id === register });
+  radio.setAttribute("aria-label", range.name);
+  const option = document.createElement("label");
+  option.append(radio, range.nav.replace(" octave", ""));
+  octaves.append(option);
+  const group = document.createElement("div");
+  group.className = "notes";
+  group.dataset.register = range.id;
+  group.hidden = range.id !== register;
+  for (const note of range.notes) {
+    const played = note.fingerings.filter((f) => !f.only || f.only.includes(instrument));
+    const { name, octave } = nameParts(note.pitch, names)[0];
+    const cell = document.createElement("span");
+    cell.className = "note";
+    played.forEach((f, i) => {
       const id = note.id + "-" + i;
-      const label =
-        note.id.replace("#", "♯") + (i ? " · alternative " + i : "");
-      group.append(new Option(label, id));
+      const letter = played.length > 1 ? String.fromCharCode(97 + i) : "";
+      const label = name + octave + (letter && " · " + letter);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.fingering = id;
+      button.setAttribute("aria-label", label);
+      button.setAttribute("aria-pressed", "false");
+      if (f.note) button.title = f.note;
+      if (i === 0) {
+        button.append(name);
+        if (octave) button.append(Object.assign(document.createElement("sub"), { textContent: octave }));
+      }
+      if (letter) button.append(Object.assign(document.createElement("span"), { className: "letter", textContent: letter }));
+      // Fingered as it's pressed (not when it's let go), for as long as it's held; with the keys latched, until
+      // it's pressed again. Pressed with neither a pointer nor a key (by assistive technology), it stays.
+      button.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        if (!latch.checked) button.setPointerCapture(event.pointerId);
+        press(event.pointerId, id);
+      });
+      button.addEventListener("lostpointercapture", (event) => unpress(event.pointerId));
+      button.addEventListener("keydown", (event) => {
+        if (event.key !== " " && event.key !== "Enter") return;
+        event.preventDefault();
+        if (!event.repeat) press(event.key, id);
+      });
+      button.addEventListener("keyup", (event) => { if (event.key === " ") event.preventDefault(); });
+      button.addEventListener("blur", () => { if (typeof noteHeld === "string") unpress(noteHeld); });
+      button.addEventListener("click", (event) => { if (event.detail === 0) choose(id); });
+      cell.append(button);
       fingerings.set(id, f);
+      noteButtons.set(id, { button, label, register: range.id });
     });
+    if (played.length) group.append(cell);
   }
-  chart.append(group);
+  noteList.append(group);
 }
-
-const sound = instrument === "piccolo" ? piccoloSound(registers, () => {
+function showOctave(id: string) {
+  register = id;
+  for (const radio of octaves.querySelectorAll("input")) radio.checked = radio.value === id;
+  for (const group of noteList.querySelectorAll<HTMLElement>(".notes")) group.hidden = group.dataset.register !== id;
+}
+// Under the notes: the fingering that's chosen, named, in the diagram the charts draw it with. It stays when the
+// note is let go, to be read; before any is chosen, how to choose one.
+function describe() {
+  const fingering = fingerings.get(shown);
+  if (!fingering) return;
+  const [name, letter] = noteButtons.get(shown)!.label.split(" · ");
+  const caption = document.createElement("figcaption");
+  caption.append(name);
+  if (letter) caption.append(" ", Object.assign(document.createElement("span"), { className: "letter", textContent: letter }));
+  const figure = document.createElement("figure");
+  figure.append(caption, keysDiagram(fingering, `The fingering of ${name}${letter ? ", " + letter : ""}`, instrument === "flute", "card"));
+  about.replaceChildren(figure);
+}
+about.append(Object.assign(document.createElement("p"), { className: "about", textContent: "Press and hold a note to finger it. The small letters are a note's other fingerings: a is the standard one." }));
+let noteHeld: number | string | undefined; // the pointer or the key that holds a note down
+function press(source: number | string, id: string) {
+  if (latch.checked) return choose(id);
+  noteHeld = source;
+  if (id !== chartPreset) choose(id);
+}
+function unpress(source: number | string) {
+  if (noteHeld !== source) return;
+  noteHeld = undefined;
+  releaseAll();
+}
+function choose(id: string) {
+  chartPreset = id === chartPreset ? "" : id; // (the chosen one again: released)
+  const fingering = fingerings.get(chartPreset);
+  if (fingering) showOctave(noteButtons.get(id)!.register); // (its own octave: a note the address names may be in another)
+  clearInputs();
+  if (fingering) for (const finger of fingersFor(fingering)) latched.add(finger);
+  settle();
+}
+octaves.addEventListener("change", (event) => {
+  showOctave((event.target as HTMLInputElement).value);
   chartPreset = "";
   settle();
-}) : undefined;
+});
+
+const sound = instrument === "piccolo" ? piccoloSound(registers, () => register) : undefined;
 
 function showState() {
   const state = action.inspect();
-  sound?.observe(state.closed, chart.value);
+  sound?.observe(state.closed, shown);
   for (const [id, values] of Object.entries(state))
     document.getElementById(id)!.textContent = values.join(", ") || "None";
 }
@@ -83,7 +175,12 @@ function settle() {
   if (!action) return;
   cancelAnimationFrame(frame);
   const fingers = new Set([...latched, ...held.values()]);
-  chart.value = fingers.size === latched.size ? chartPreset : "";
+  const chosen = fingers.size === latched.size ? chartPreset : "";
+  if (chosen !== shown) {
+    shown = chosen;
+    for (const [id, { button }] of noteButtons) button.setAttribute("aria-pressed", String(id === shown));
+    describe();
+  }
   for (const [id, button] of buttons)
     button.setAttribute("aria-pressed", String(fingers.has(id)));
   release.disabled = fingers.size === 0;
@@ -134,14 +231,6 @@ function clearInputs() {
   held.clear();
   picks.clear();
 }
-chart.addEventListener("change", () => {
-  chartPreset = chart.value;
-  sound?.selectRegister(chartPreset);
-  const fingering = fingerings.get(chartPreset);
-  clearInputs();
-  if (fingering) for (const id of fingersFor(fingering)) latched.add(id);
-  settle();
-});
 function releaseAll() {
   clearInputs();
   chartPreset = "";
@@ -176,8 +265,8 @@ flute.addEventListener("load", () => {
     "eb",
     "cs",
     "c",
-    "b",
     "gizmo",
+    "b",
   ];
   for (const section of ["Left hand", "Right hand", "Footjoint"]) {
     const group = document.createElement("fieldset");
@@ -190,6 +279,7 @@ flute.addEventListener("load", () => {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = touch.label;
+      if (touch.label.length > 17) b.className = "wide"; // (too long for one of the two columns: across both)
       if (instrument === "piccolo") {
         const shortcut = piccoloKeys[id];
         const keycap = document.createElement("kbd");
@@ -226,8 +316,8 @@ flute.addEventListener("load", () => {
   chart.disabled = false;
   const note = new URLSearchParams(location.search).get("note");
   if (note && fingerings.has(note + "-0")) {
-    chart.value = note + "-0";
-    chart.dispatchEvent(new Event("change"));
+    showOctave(noteButtons.get(note + "-0")!.register);
+    choose(note + "-0");
   } else settle();
 });
 
@@ -292,7 +382,7 @@ if (instrument === "piccolo") {
   const keys = new Map(Object.entries(piccoloKeys).map(([id, key]) => [key, id]));
   window.addEventListener("keydown", e => {
     if (!action || e.altKey || e.ctrlKey || e.metaKey || e.isComposing ||
-        (e.target instanceof Element && e.target.closest("select,textarea,input:not([type=checkbox]),[contenteditable=true]"))) return;
+        (e.target instanceof Element && e.target.closest("select,textarea,input:not([type=checkbox],[type=radio]),[contenteditable=true]"))) return;
     const id = keys.get(e.key.toLowerCase());
     if (!id) return;
     e.preventDefault();
@@ -305,8 +395,10 @@ window.addEventListener("keyup", (e) => {
     e.preventDefault();
     lift(e.key);
   }
+  unpress(e.key);
 }, true);
 function releaseHeld() {
+  if (noteHeld !== undefined) unpress(noteHeld);
   picks.clear();
   if (held.size) {
     held.clear();

@@ -174,7 +174,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
       h("h2", { id: "model-title" }, `The ${model.name} in 3D`),
       h("p", { className: "about" }, `${model.make}. ${model.description}`),
       h("iframe", { src: model.url, title: `Rotatable Yamaha ${model.name}`, loading: "lazy",
-        style: "display:block; width:100%; height:clamp(23rem,55vh,37rem); border:1px solid var(--line); margin:1rem 0" }),
+        style: "display:block; width:100%; height:clamp(28rem,80svh,44rem); border:1px solid var(--line); border-radius:10px; margin:1rem 0" }),
       h("a", { href: model.url }, "Open large view")));
   return { root, renamed: fill };
 }

@@ -1,17 +1,119 @@
-:root { color-scheme: light dark; --surface: light-dark(#f5f4ed, #242825); --ink: light-dark(#23332a, #e1e6df); --accent: light-dark(#205a41, #b2d8be); --border: light-dark(#bdc5b7, #525d54); }
+/* A model's page, the same frame for every instrument: the instrument on its stage, and beside it (under it, on
+   a narrow screen) its panel: the model's name and the background, the tabs, the open tab's contents, and under
+   them the options that hold whatever the tab. Each instrument fills it with what it has. The page itself never
+   scrolls, so the stage stays in view: only a tab's contents do.
+
+   It's shown inside the guide, so it's drawn as the guide is (src/styles.css): its colours and DM Mono, its
+   underlined tabs, its pills (what's chosen tinted), its small names over things. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fafaf7, #181817);
+  --fg: light-dark(#1d1d1b, #e8e8e3);
+  --muted: light-dark(#6e6e68, #9a9a93);
+  --line: light-dark(#e3e3dd, #34342f);
+  --body: light-dark(#ecece6, #2a2a27);
+  --card: light-dark(#ffffff, #1f1f1d);
+  --chosen: color-mix(in srgb, var(--fg) 12%, transparent);
+  --stage: light-dark(#f5f4ed, #242825); /* behind the model, unless a background is chosen */
+  --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
+@font-face { font-family: "DM Mono"; src: url("/fonts/DMMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("/fonts/DMMono-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
 * { box-sizing: border-box; }
-body { margin: 0; color: var(--ink); background: var(--surface); font: 1rem/1.45 system-ui, sans-serif; }
-main { min-height: 100svh; display: flex; flex-direction: column; }
-model-viewer { flex: 1; width: 100%; min-height: 14rem; background-color: var(--backdrop, var(--surface)); --poster-color: var(--backdrop, var(--surface)); --progress-bar-color: #48684c; }
-.controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .7rem 1rem; border-top: 1px solid var(--border); }
-button, select { font: inherit; font-size: .85rem; background: light-dark(#fafaf7, #303932); color: var(--accent); border: 1px solid var(--border); border-radius: .2rem; padding: .4rem .7rem; cursor: pointer; }
-button:hover, button:focus-visible, select:focus-visible { background: light-dark(#e4ecdf, #39473d); }
-input[type=color] { width: 2rem; height: 1.65rem; padding: 1px; vertical-align: middle; cursor: pointer; }
-[hidden] { display: none; }
-label { cursor: pointer; font-size: .85rem; white-space: nowrap; }
-input { accent-color: #205a41; }
-.hint { margin: 0 0 0 auto; font-size: .8rem; color: light-dark(#505951, #afb9af); }
-.failure { margin: 1rem; }
-@media (max-width: 44rem) { .controls { padding: .45rem; } .hint { flex-basis: 100%; } }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; color: var(--fg); background: var(--stage); font-family: var(--mono); font-size: .75rem; line-height: 1.5; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+main { height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) 22rem; grid-template-rows: minmax(0, 1fr); }
+[hidden] { display: none !important; }
+/* What was added to review a model against its photographs: there for a review (?review, a ?view, or a page of
+   the reviews), not in the guide. */
+:root:not([data-review-mode]) [data-review] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A small name over something, or beside it. */
+.field-name, h2, legend { font-size: .65rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h2, legend { margin: 0 0 .45rem; padding: 0; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.about { margin: 0; color: var(--muted); }
+
+/* ---- The stage ---- */
+.stage { position: relative; min-width: 0; min-height: 0; }
+model-viewer { display: block; width: 100%; height: 100%; background-color: var(--backdrop, var(--stage)); --poster-color: var(--backdrop, var(--stage)); --progress-bar-color: var(--muted); --progress-bar-height: 2px; }
+.hint { position: absolute; left: .75rem; right: 3rem; bottom: .6rem; margin: 0; font-size: .65rem; color: var(--muted); pointer-events: none; }
+#sounding { position: absolute; left: .75rem; top: .6rem; padding: .2rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-weight: 500; pointer-events: none; }
+#sounding:empty { display: none; }
+.failure { position: absolute; inset: 0; margin: 0; padding: 1rem; display: grid; place-content: center; text-align: center; background: var(--stage); }
+/* A button that's only its icon: the panel put away and brought back (in the stage's corner by it), a background undone. */
+.icon-button { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--muted); }
+.icon-button:is(:hover, :focus-visible) { color: var(--fg); background: var(--chosen); }
+#panel-toggle { position: absolute; top: .45rem; right: .45rem; }
+#panel-toggle .side { fill: currentColor; } /* (the icon's panel, filled while the panel is shown) */
+:root[data-panel-hidden] #panel-toggle .side { fill: none; }
+:root[data-panel-hidden] main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+:root[data-panel-hidden] .panel { display: none; }
+
+/* ---- The panel ---- */
+.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); border-left: 1px solid var(--line); }
+/* Its bar: the model's name, the background at its end, and under them the tabs. */
+.bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+.bar-title { flex: 1; min-width: 0; margin: 0; padding: .8rem 1rem .55rem; font-size: .8125rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-end { display: flex; align-items: center; gap: .15rem; padding: 0 .6rem 0 0; }
+.bar-end label { display: inline-flex; align-items: center; gap: .55rem; padding: 0 .3rem; cursor: pointer; }
+.tab-row { flex: 0 0 100%; display: flex; align-items: stretch; gap: .5rem; min-height: 2.25rem; padding: 0 1rem; }
+.tabs { flex: 1; display: flex; gap: 1.4rem; margin-bottom: -1px; }
+.tabs button { padding: .15rem 0 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); }
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-selected="true"] { color: var(--fg); font-weight: 500; border-bottom-color: var(--fg); }
+.tabs button:focus-visible { outline-offset: -2px; }
+/* A small button for something done now and then: releasing the keys. */
+.quiet { align-self: center; padding: .15rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); }
+.quiet:hover { color: var(--fg); border-color: var(--muted); }
+.quiet:disabled { visibility: hidden; } /* (nothing to release: out of sight, its room kept) */
+.pane { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1rem 1.2rem; display: flex; flex-direction: column; gap: 1.15rem; }
+/* The options that hold whatever the tab, under it. */
+.options { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1.2rem; min-height: 2.6rem; padding: .6rem 1rem; border-top: 1px solid var(--line); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+
+/* ---- The controls ---- */
+/* Pills to choose from (the views): the one chosen tinted. */
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chips button { min-height: 1.75rem; padding: 0 .8em; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); transition: background-color .15s, color .15s; }
+.chips button:hover { color: var(--fg); border-color: var(--muted); }
+.chips button[aria-pressed="true"] { background: var(--chosen); border-color: transparent; color: var(--fg); font-weight: 500; }
+/* A choice of a few, all in sight: radio buttons, as the guide's segmented switch. */
+.segmented { display: inline-flex; gap: 1px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; }
+.segmented label { position: relative; display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 .8em; border-radius: 999px; color: var(--muted); white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s; }
+.segmented input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segmented label:hover { color: var(--fg); }
+.segmented label:has(:checked) { background: var(--chosen); color: var(--fg); font-weight: 500; }
+.segmented label:has(:focus-visible) { outline: 2px solid var(--fg); outline-offset: 1px; }
+/* A box to tick: drawn, in the page's colours. */
+label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; cursor: pointer; }
+input[type="checkbox"] { appearance: none; flex: none; display: inline-grid; place-content: center; width: 1rem; height: 1rem; margin: 0; border: 1px solid var(--muted); border-radius: 3px; background: var(--card); cursor: pointer; }
+input[type="checkbox"]::before { content: ""; width: .6rem; height: .6rem; background: var(--bg); clip-path: polygon(12% 48%, 0 62%, 40% 100%, 100% 22%, 87% 10%, 38% 74%); transform: scale(0); }
+input[type="checkbox"]:checked { background: var(--fg); border-color: var(--fg); }
+input[type="checkbox"]:checked::before { transform: scale(1); }
+label:has(> input[type="checkbox"]:disabled) { color: var(--muted); cursor: default; }
+input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
+/* The background's colour: a round swatch. */
+input[type="color"] { appearance: none; width: 1.3rem; height: 1.3rem; padding: 0; border: 1px solid var(--muted); border-radius: 999px; background: none; overflow: hidden; cursor: pointer; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"]::-webkit-color-swatch { border: 0; }
+input[type="color"]::-moz-color-swatch { border: 0; }
+
+/* Narrow: the panel under the stage, at a height of its own; no room for the name, so the tabs and the
+   background's swatch share the bar's one line. */
+@media (max-width: 46rem) {
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--panel-height, min(21rem, 58svh)); }
+  .panel { border-left: 0; border-top: 1px solid var(--line); }
+  .bar-title, .bar-end .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tab-row { flex: 1; order: -1; min-height: 2.5rem; padding: 0 .75rem; }
+  .bar-end { padding: 0 .5rem 0 0; }
+  .pane { padding: .8rem .75rem .6rem; gap: .9rem; }
+  .options { padding: .55rem .75rem; }
+  #panel-toggle svg { transform: rotate(90deg); } /* (the panel is under the stage) */
+}

@@ -27,16 +27,15 @@ function referencePads(f: FluteFingering): string[] {
 
 export function piccoloSound(
   registers: Register<FluteFingering>[],
-  changeRegister: () => void,
+  // The octave the note picker shows: the one a set of closed pads is heard in.
+  register: () => string,
 ) {
   const enabled = document.querySelector<HTMLInputElement>("#sound")!;
-  const register = document.querySelector<HTMLSelectElement>("#register")!;
   const output = document.querySelector<HTMLOutputElement>("#sounding")!;
   const signature = (keys: Iterable<string>) => [...keys].sort().join(" ");
   const bySeats = new Map<string, string>();
   const byPreset = new Map<string, { note: string; register: string; venting: string }>();
   for (const range of registers) {
-    register.append(new Option(range.name, range.id));
     for (const note of range.notes) {
       note.fingerings.forEach((f, index) => {
         const venting = signature(referencePads(f));
@@ -55,8 +54,8 @@ export function piccoloSound(
 
   function render() {
     const chosen = byPreset.get(preset);
-    const note = chosen?.register === register.value && chosen.venting === seats
-      ? chosen.note : bySeats.get(register.value + "/" + seats);
+    const note = chosen?.register === register() && chosen.venting === seats
+      ? chosen.note : bySeats.get(register() + "/" + seats);
     const label = note?.replace("#", "♯");
     const sounding = label && label.slice(0, -1) + (Number(label.slice(-1)) + 1);
     output.value = note ? "Written " + label + " · sounds " + sounding : "";
@@ -83,12 +82,7 @@ export function piccoloSound(
     render();
   });
   document.addEventListener("visibilitychange", render);
-  register.addEventListener("change", changeRegister);
   return {
-    selectRegister(id: string) {
-      const match = byPreset.get(id);
-      if (match) register.value = match.register;
-    },
     observe(closed: string[], selected: string) {
       seats = signature(closed);
       preset = selected;

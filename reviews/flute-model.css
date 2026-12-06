@@ -1,63 +1,64 @@
-main {
-  min-height: 100svh;
-}
-model-viewer {
-  flex: none;
-  height: clamp(18rem, 65svh, 52rem);
-}
-.flute-action {
-  border-top: 1px solid var(--border);
-  padding: 0.7rem 1rem 1rem;
-  font-size: 0.85rem;
-}
-.action-preset,
-#touches {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.6rem 1rem;
-}
-.action-preset {
-  align-items: center;
-}
-.action-preset select {
-  margin-inline-start: 0.4rem;
-  max-width: 13rem;
-}
-.flute-action p {
-  margin: 0.55rem 0;
-}
-.flute-action fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.flute-action legend,
-.flute-action dt {
-  font-weight: 650;
-}
-.flute-action fieldset button {
-  margin: 0.2rem 0.2rem 0 0;
-  touch-action: none;
-  user-select: none;
-}
-.flute-action button[aria-pressed="true"] {
-  color: var(--surface);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-.flute-action dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.15rem 0.8rem;
-}
-.flute-action dd {
-  margin: 0;
-}
-@media (max-width: 44rem) {
-  .flute-action {
-    padding: 0.6rem;
-  }
+/* The flute's and the piccolo's own tabs: the note picker, with the chosen fingering's diagram, and the key
+   touches. What's pressed on the instrument (a note that's fingered, a key that's held) is filled, as a pressed
+   key is in the diagram; what's only chosen (an octave, a view) is tinted. */
+:root { --alt: light-dark(#9a4a12, #e8b57c); --alt-pressed: light-dark(#f0c48f, #8a4310); }
+/* Narrow: a flute lies across the stage, so it needs little height, and the notes with their diagram a lot. */
+@media (max-width: 46rem) {
+  :root { --panel-height: min(29rem, 100svh - 9rem); }
+  #chart { gap: .7rem; }
+  .note button { height: 1.9rem; }
+  #fingering { padding-top: .8rem; }
+  .keys { max-width: 18rem; }
 }
 
-.flute-action kbd { font-size: .73em; opacity: .8; }
+/* The note picker: an octave's notes, a button for each fingering (a note's alternatives joined to it, lettered). */
+#chart { display: flex; flex-direction: column; gap: .85rem; }
+.notes { display: flex; flex-wrap: wrap; gap: .3rem; }
+.note { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; }
+.note button { min-width: 1.75rem; height: 2rem; padding: 0 .3rem; border: 0; background: none; user-select: none; touch-action: manipulation; }
+.note button + button { border-left: 1px solid var(--line); }
+.note button:first-child { min-width: 2.75rem; padding: 0 .5rem; font-weight: 500; }
+.note button:hover { background: var(--chosen); }
+.note button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.note button:focus-visible { outline-offset: -2px; }
+.note sub { position: relative; top: .3em; font-size: .7em; font-weight: 400; line-height: 0; vertical-align: baseline; }
+/* A fingering's letter: lowercase and in a colour of its own, so it isn't read as a note. */
+.letter { font-weight: 400; color: var(--alt); }
+.note button:first-child .letter { margin-inline-start: .45rem; }
+.note button[aria-pressed="true"] .letter { color: var(--alt-pressed); }
+
+/* The chosen fingering: its name, and its diagram as the charts draw it (filled is pressed): the guide's styles
+   for it (src/styles.css). */
+#fingering { padding-top: 1rem; border-top: 1px solid var(--line); }
+#fingering figure { display: grid; gap: .55rem; margin: 0; }
+#fingering figcaption { font-size: .8125rem; font-weight: 500; }
+.keys { display: block; width: 100%; height: auto; font-family: var(--mono); }
+.keys .body { fill: var(--body); }
+.keys .mouth { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.keys .key :is(circle, rect) { fill: var(--card); stroke: var(--fg); stroke-width: 1.6; }
+.keys .key.down :is(circle, rect) { fill: var(--fg); }
+.keys .key text { fill: var(--muted); font-size: 10.5px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
+.keys .key.small text { font-size: 9.5px; }
+.keys .key.small :is(circle, rect) { stroke-width: 1.3; }
+.keys .key.down text { fill: var(--card); }
+.keys .key.minor:not(.down) :is(circle, rect) { stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 3 2; }
+.keys .hand { fill: none; stroke: var(--line); stroke-width: 1.4; }
+.keys .hand-name { fill: var(--muted); font-size: 8.5px; letter-spacing: 1px; text-anchor: middle; dominant-baseline: central; }
+
+/* The key touches, by hand, two abreast: a key's name, and at its end the keyboard's letter for it. */
+#touches { display: flex; flex-direction: column; gap: 1rem; }
+#touches fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+#touches button {
+  display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-width: 0; height: 2rem; padding: 0 .55rem;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--card); white-space: nowrap; overflow: hidden;
+  touch-action: none; user-select: none;
+}
+#touches button.wide { grid-column: span 2; }
+#touches button:hover { border-color: var(--muted); }
+#touches button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+#touches kbd { font: inherit; font-size: .65rem; color: var(--muted); }
+#touches button[aria-pressed="true"] kbd { color: inherit; opacity: .7; }
+/* A review's readout of the mechanism. */
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .9rem; margin: 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+dt { color: var(--muted); }
+dd { margin: 0; }
