@@ -181,7 +181,7 @@ def illustrate(surfaces):
 
 def build():
     parts = instrument()
-    finish = {**FINISH, "rose brass": ([215, 154, 115], 0.92, 0.235)}
+    finish = {**FINISH, "rose brass": ([215, 154, 115], 0.94, 0.18)}
     surfaces = export_model(parts, parts, ASSETS / "cornet.glb", "YCR-6330II", finish)
     paths = illustrate(surfaces)
     (HERE / "plate.json").write_text(

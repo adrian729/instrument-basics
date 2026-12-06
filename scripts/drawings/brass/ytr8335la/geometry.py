@@ -7,6 +7,7 @@ a landmark registered when its depth is refined using the overhead photos.
 """
 
 from dataclasses import dataclass
+from typing import Protocol
 import numpy as np
 from scipy.interpolate import CubicSpline
 
@@ -124,12 +125,16 @@ class Drilling:
         )
 
 
+class BoreOpening(Protocol):
+    def cut(self, vertices, faces, normals): ...
+
+
 @dataclass
 class Surface:
     name: str
     material: str
     rings: np.ndarray
-    drilling: Drilling | None = None
+    drilling: BoreOpening | None = None
     hinge: tuple | None = None
     open_rings: np.ndarray | None = None
     vertex_normals: np.ndarray | None = None

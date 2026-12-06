@@ -49,10 +49,14 @@ ul { padding: 0; list-style: none; }
 .variants, .observation { font-size: .96rem; }
 .live { display: inline-block; margin-top: .55rem; font-size: .84rem; }
 .region { padding-top: 1.65rem; margin-bottom: 1.7rem; }
+.key-mechanism { max-width: 80ch; border-collapse: collapse; }
+.key-mechanism th, .key-mechanism td { padding: .55rem .65rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.key-mechanism th[scope="row"] { width: 26%; }
 .model-comparison { display: block; width: min(100%, 60rem); height: auto; margin: 1rem auto 0; }
 .region + .region { border-top: 1px solid var(--line); }
 .observation { margin-top: .4rem; max-width: 80ch; color: var(--muted); }
 .comparison { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.35rem, 1vw, .9rem); margin-top: 1rem; }
+.comparison.pair { grid-template-columns: repeat(2, minmax(0,1fr)); }
 figure { overflow: hidden; border: 1px solid var(--line); background: var(--paper); }
 figcaption { border-bottom: 1px solid var(--line); background: #f0f1eb; padding: .45rem .7rem; font-size: .78rem; }
 figure:nth-child(2) { background: white; }

@@ -39,6 +39,19 @@ def plate(w, parts, slug):
     # Broad photographic reflections supply lighting only. Hardware edges and
     # their visibility come entirely from the projected meshes.
     obs = 1 - cv2.GaussianBlur(obs.astype("f") / 255, (0, 0), 3.7 * SCALE)
+    # Sample the unlettered metal immediately above and below each maker's
+    # stamp. This carries the long studio reflection straight through it.
+    clean = {
+        "tenor-horn": (306, 39, 197, 242),
+        "baritone-horn": (510, 73, 313, 390),
+        "euphonium": (646, 85, 303, 433),
+    }
+    if slug in clean:
+        center, half, high, low = clean[slug]
+        x1, x2 = (center - half + MARGIN) * SCALE, (center + half + MARGIN) * SCALE
+        y1, y2 = (high + MARGIN) * SCALE, (low + MARGIN) * SCALE
+        mix = np.linspace(0, 1, y2 - y1)[:, None]
+        obs[y1:y2, x1:x2] = (1 - mix) * obs[y1, x1:x2] + mix * obs[y2, x1:x2]
     tone = np.zeros(dims, np.float32)
     for k, (p, *_) in enumerate(surfaces, 1):
         y, x = np.where(ids == k)
@@ -61,14 +74,27 @@ def plate(w, parts, slug):
         frac = 0.55 if "flare" in p.name or "bell branch" in p.name else 0.20
         if p.name.endswith(("flare", "bell branch")):
             u, v = x / SCALE - MARGIN, y / SCALE - MARGIN
-            # Reflected keywork in the wide silver flare resembles an
-            # engraved emblem. Describe this patch by the sheet's curvature.
-            cover = (
-                np.clip((u - 1040) / 75, 0, 1)
-                * np.clip((v - 220) / 48, 0, 1)
-                * np.clip((488 - v) / 57, 0, 1)
-            )
-            frac = 0.74 * (1 - cover)
+            if slug in clean:
+                # The flare reflects the same tall studio card as the stem.
+                # Preserve its continuous sweep with broader, quieter highlights.
+                cone = (u > clean[slug][0] - 0.24 * w.width) | (v < 0.22 * w.height)
+                frac = np.where(cone, 0.86, frac)
+            elif slug == "mellophone":
+                # Reflected keywork in the wide silver flare resembles an
+                # engraved emblem. Describe this patch by the sheet's curvature.
+                cover = (
+                    np.clip((u - 1040) / 75, 0, 1)
+                    * np.clip((v - 220) / 48, 0, 1)
+                    * np.clip((488 - v) / 57, 0, 1)
+                )
+                frac = 0.74 * (1 - cover)
+            if slug == "baritone-horn":
+                # In the photograph the softbox highlight narrows into the
+                # dark vertical reflection. Keep it continuous in the ink plate.
+                width = np.clip(103 - 0.62 * v, 13, 105)
+                face = np.exp(-(((u - 510) / width) ** 4))
+                face *= np.clip((v - 9) / 18, 0, 1) * np.clip((138 - v) / 30, 0, 1)
+                broad = broad * (1 - 0.78 * face) + 0.15 * face
         elif p.name.endswith("casing"):
             frac = 0
         if p.name == "Mouthpiece bowl and backbore":
@@ -87,32 +113,47 @@ def plate(w, parts, slug):
 
     def shoulders(p):
         if p.name.endswith("top cap"):
-            return [2, 5]
+            return [2, 3, 5, 8] if slug in ("tenor-horn", "baritone-horn", "euphonium") else [2, 5]
         if p.name.endswith("bottom cap"):
             return [4, 5]
         if p.name.endswith("button"):
             return [4, 6]
         if p.name == "Mouthpiece bowl and backbore":
+            if slug == "euphonium":
+                return [3, 8, 15, 26, 31, 34, 39]
+            if slug == "tenor-horn":
+                return [5, 9, 12, 14, 24, 27, 29]
+            if slug == "baritone-horn":
+                return [3, 6, 9, 12, 15, 22, 24, 27]
             return [4, 6, 15, 17] if w.make.endswith("204MS") else [2, 4, 7, 14, 16, 19]
         if p.name.startswith("Second slide socket "):
             return [-5]
         if p.name == "Tapered leadpipe receiver":
+            if slug == "euphonium":
+                return [3, 5, 9, 12]
+            if slug == "baritone-horn":
+                return [3, 5, 8, 10, 14]
             return [2, 4, 6, 9]
         if p.name == "Lyre socket":
+            if slug == "euphonium":
+                return [1, 6, 8]
             return [-10, -5] if w.make.endswith("204MS") else [1, 11, 13]
         if p.name == "Lyre clamping screw":
-            return [5, 7] if w.make.endswith("204MS") else [3, 5]
+            return [5, 7] if slug in ("euphonium", "mellophone") else [3, 5]
         return []
 
     paths = engrave(surfaces, tone, ids, depth, w.project, shoulders, MARGIN)
     grooves = np.zeros(dims, np.uint8)
     for k, (part, *_) in enumerate(surfaces, 1):
         if part.name.endswith("top cap"):
-            rows = [2, 4]
+            rows = [3, 4] if slug in ("tenor-horn", "baritone-horn", "euphonium") else [2, 4]
         elif part.name.endswith(("button", "bottom cap")):
             rows = [4, 5]
         elif part.name == "Lyre clamping screw":
-            rows = [5, 7] if w.make.endswith("204MS") else [3, 4]
+            if slug == "euphonium":
+                rows = [5, 6]
+            else:
+                rows = [5, 7] if w.make.endswith("204MS") else [3, 4]
         else:
             continue
         for a, b in part.rings[rows, ::4].transpose(1, 0, 2):
@@ -132,7 +173,7 @@ def plate(w, parts, slug):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "drawing", choices=["mellophone"]
+        "drawing", choices=["mellophone", "tenor-horn", "baritone-horn", "euphonium"]
     )
     parser.add_argument(
         "output", choices=["model", "drawing", "both"], default="both", nargs="?"

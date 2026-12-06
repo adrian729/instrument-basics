@@ -208,7 +208,7 @@ test.describe("an instrument's page", () => {
     expect(Math.abs(bars[0].left - lane.x)).toBeLessThanOrEqual(2);
     expect(Math.abs(bars.at(-1)!.right - (lane.x + lane.width))).toBeLessThanOrEqual(2);
     await expect(part(page, "Keys")).toBeVisible();
-    await expect(parts(page).getByRole("link")).toHaveText(["Keys", "What to know", "Tuning", "Registers"]);
+    await expect(parts(page).getByRole("link")).toHaveText(["Keys", "What to know", "Tuning", "Registers", "3D model"]);
     await expect(page.locator("footer h2")).toHaveText("Sources: flutes");
     await expect(page.locator("footer .sources")).toContainText("Woodwind Fingering Guide");
   });

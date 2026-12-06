@@ -1,0 +1,63 @@
+main {
+  min-height: 100svh;
+}
+model-viewer {
+  flex: none;
+  height: clamp(18rem, 65svh, 52rem);
+}
+.flute-action {
+  border-top: 1px solid var(--border);
+  padding: 0.7rem 1rem 1rem;
+  font-size: 0.85rem;
+}
+.action-preset,
+#touches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem 1rem;
+}
+.action-preset {
+  align-items: center;
+}
+.action-preset select {
+  margin-inline-start: 0.4rem;
+  max-width: 13rem;
+}
+.flute-action p {
+  margin: 0.55rem 0;
+}
+.flute-action fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.flute-action legend,
+.flute-action dt {
+  font-weight: 650;
+}
+.flute-action fieldset button {
+  margin: 0.2rem 0.2rem 0 0;
+  touch-action: none;
+  user-select: none;
+}
+.flute-action button[aria-pressed="true"] {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.flute-action dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.15rem 0.8rem;
+}
+.flute-action dd {
+  margin: 0;
+}
+@media (max-width: 44rem) {
+  .flute-action {
+    padding: 0.6rem;
+  }
+}
+
+.flute-action kbd { font-size: .73em; opacity: .8; }

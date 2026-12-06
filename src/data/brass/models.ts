@@ -1,9 +1,13 @@
 // Each guide identifies the specific instrument used for its shared drawing and model.
 const models = {
   trumpet: { name: "B♭ trumpet", make: "Yamaha YTR-8335LA", description: "Rotate the model to follow the tubing around the three valves." },
-  "piccolo-trumpet": { name: "piccolo trumpet", make: "Yamaha YTR-9835", description: "The B♭ leadpipe is fitted. Rotate the model to follow the four valve slides." },
+  "piccolo-trumpet": { name: "piccolo trumpet", make: "Yamaha YTR-9835", description: "The B♭ leadpipe is fitted. Yamaha supplies the YTR-9835 in silver plate. You can also preview it in lacquered brass." },
   cornet: { name: "B♭ cornet", make: "Yamaha YCR-6330II", description: "Follow the leadpipe around the front bow and back through the main tuning slide. Rotate the cornet to see where the slide enters the third valve." },
+  flugelhorn: { name: "B♭ flugelhorn", make: "Yamaha YFH-8310Z", description: "Follow the tubing from the adjustable leadpipe through the three pistons. Rotate the model to see the third-slide trigger and lift the three water keys." },
   mellophone: { name: "F marching mellophone", make: "Yamaha YMP-204MS", description: "Look underneath to see the braces that support the tubing. The short second-valve slide points towards the player, and the longer third slide folds back on itself." },
+  "tenor-horn": { name: "E♭ tenor horn", make: "Yamaha YAH-203", description: "Rotate the horn to see the first-valve slide behind the main tuning slide and the two water keys below their bows." },
+  "baritone-horn": { name: "B♭ baritone horn", make: "Yamaha YBH-301", description: "Follow the tubing from the valve bank through the front tuning bow and the two progressively wider returns to the bell." },
+  euphonium: { name: "B♭ euphonium", make: "Yamaha YEP-621S", description: "Rotate the euphonium to follow the side-operated fourth valve and its long slide behind the main tuning bow." },
 };
 
 export function brassModel(id?: string | null) {
