@@ -123,18 +123,42 @@ test("open harmonics, slide corrections and valves are independently playable", 
   expect((await pose(page)).v3).toBe(100);
   await page.keyboard.up("3"); await page.keyboard.up("ArrowRight");
   expect((await pose(page)).s3).toBe(0);
-  await page.locator("#harmonic").selectOption("3");
-  await page.locator("model-viewer").click({position:{x:10,y:15}});
+  const harmonics = page.getByRole("group", {name: "Harmonic", exact: true});
+  await expect(harmonics.getByRole("button")).toHaveCount(12);
+  await expect(harmonics.getByRole("button", {pressed: true})).toHaveText("2");
+  await harmonics.getByRole("button", {name: "3", exact: true}).click();
   await page.keyboard.down("Space");
   await expect(page.locator("#sounding")).toHaveText("Written G4 · sounds F4");
+  await page.keyboard.down("1");
+  await page.keyboard.press("ArrowUp");
+  await expect(harmonics.getByRole("button", {pressed: true})).toHaveText("4");
+  await expect(page.locator("#sounding")).toHaveText("Written B♭4 · sounds A♭4");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#sounding")).toHaveText("Written F4 · sounds E♭4");
+  expect((await pose(page)).v1).toBe(100);
+  await page.keyboard.up("1");
   await page.keyboard.up("Space");
   await expect(page.locator("#sounding")).toBeEmpty();
+  for (const [limit, arrow] of [["1", "ArrowDown"], ["12", "ArrowUp"]]) {
+    await harmonics.getByRole("button", {name: limit, exact: true}).click();
+    await page.keyboard.press(arrow);
+    await expect(harmonics.getByRole("button", {pressed: true})).toHaveText(limit);
+  }
   await page.getByRole("tab", {name: "Valves"}).focus();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("tab", {name: "Notes"})).toBeFocused();
   const fundamental = 116.54, draws = new Map([["s3", .018]]);
   expect(freePitch(fundamental, 2, new Set(["v1"]), draws)).toBe(freePitch(fundamental, 2, new Set(["v1"]), new Map()));
   expect(freePitch(fundamental, 2, new Set(["v3"]), draws)).toBeLessThan(freePitch(fundamental, 2, new Set(["v3"]), new Map()));
+});
+
+test("harmonic buttons retune a latched tone by touch @phone", async ({page}) => {
+  await page.goto("/reviews/trumpet-model.html?instrument=cornet");
+  await page.getByRole("tab", {name: "Valves"}).tap();
+  await page.getByRole("checkbox", {name: "Latch"}).check();
+  await page.getByRole("button", {name: "Blow", exact: true}).tap();
+  await page.getByRole("group", {name: "Harmonic", exact: true}).getByRole("button", {name: "4", exact: true}).tap();
+  await expect(page.locator("#sounding")).toHaveText("Written C5 · sounds B♭4");
 });
 
 test("the actual pearl can be played from above", async ({page}) => {

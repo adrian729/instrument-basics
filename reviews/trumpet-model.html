@@ -10,7 +10,8 @@
   <link rel="stylesheet" href="./flute-model.css">
   <style>
     @media (max-width: 46rem) { :root { --panel-height: min(23rem, 55svh); } }
-    #touches select { font: inherit; color: inherit; }
+    #touches #harmonic { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #harmonic button { justify-content: center; touch-action: manipulation; }
     #fingering .keys { width: 10rem; }
     .keys .slide-mark { fill: none; stroke: var(--fg); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   </style>
@@ -87,9 +88,9 @@
         <div id="touches">
           <fieldset id="pistons"><legend>Pistons</legend></fieldset>
           <fieldset id="slides" hidden><legend>Tuning slides</legend></fieldset>
-          <label>Harmonic <select id="harmonic"></select></label>
+          <fieldset id="harmonic" aria-keyshortcuts="ArrowUp ArrowDown"><legend>Harmonic</legend></fieldset>
           <div id="breath"></div>
-          <p>Hold any combination of valves. The harmonic selects the pitch your lips would produce.</p>
+          <p>Hold Blow to play. Press <kbd>↑</kbd> or <kbd>↓</kbd> to change harmonic while holding the same valves.</p>
         </div>
       </div>
       <div class="options">

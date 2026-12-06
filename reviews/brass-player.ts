@@ -22,8 +22,10 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
   const fundamental = hertz(parsePitch("C3"), transpose);
   const scene = viewer[$scene];
   const latch = element<HTMLInputElement>("latch"), release = element<HTMLButtonElement>("release");
-  const harmonic = element<HTMLSelectElement>("harmonic"), sounding = element<HTMLOutputElement>("sounding");
+  const harmonicGroup = element("harmonic"), sounding = element<HTMLOutputElement>("sounding");
   const valvesPanel = element("valves");
+  const harmonicButtons: HTMLButtonElement[] = [];
+  let harmonic = 2;
   const noteList = element("note-list"), chart = element<HTMLFieldSetElement>("chart");
   const fingeringPanel = element("fingering");
   const idlePrompt = fingeringPanel.textContent;
@@ -92,7 +94,7 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
     else if (down.has("blow")) {
       const draws = new Map<string, number>();
       for (const [id, input] of action.inputs) if (down.has(id) && id.startsWith("s")) draws.set(id, input.travel.length());
-      hz = freePitch(fundamental, Number(harmonic.value), down, draws);
+      hz = freePitch(fundamental, harmonic, down, draws);
     }
     sounding.value = hz ? "Written " + pitchLabel(hz / 2 ** (transpose / 12)) + " · sounds " + pitchLabel(hz) : "";
     sound(hz);
@@ -119,6 +121,17 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
   }
   function lift(source: string | number) {
     if (held.delete(source)) settle();
+  }
+  function chooseHarmonic(value: number) {
+    const next = harmonicButtons[value - 1];
+    if (!next) return;
+    harmonic = value;
+    for (const button of harmonicButtons) {
+      button.setAttribute("aria-pressed", String(button === next));
+      button.tabIndex = button === next ? 0 : -1;
+    }
+    if (harmonicGroup.contains(document.activeElement)) next.focus({preventScroll: true});
+    settle();
   }
   function bindButton(button: HTMLButtonElement, id: string) {
     button.type = "button";
@@ -166,7 +179,18 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
       control("s"+valve, label, valve === 1 ? "ArrowLeft" : "ArrowRight", "slides");
     }
     control("blow", "Blow", " ", "breath");
-    for (let i = 1; i <= 12; i++) harmonic.add(new Option(String(i), String(i), i === 2, i === 2));
+    for (let i = 1; i <= 12; i++) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = String(i);
+      button.addEventListener("click", e => {
+        chooseHarmonic(i);
+        if (e.detail > 0) valvesPanel.focus({preventScroll: true});
+      });
+      harmonicButtons.push(button);
+      harmonicGroup.append(button);
+    }
+    chooseHarmonic(harmonic);
     const ranges = playingChart(model, enabledSlides);
     for (const [index, range] of ranges.entries()) {
       const notes = document.createElement("div");
@@ -244,14 +268,16 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
     if (e.target instanceof Element && (e.target.closest("select,textarea,input:not([type=checkbox],[type=radio]),[contenteditable=true]") ||
       (e.key === " " && e.target.closest("button,input")))) return;
     const id = shortcuts.get(e.key);
-    if (!id) return;
-    if (id.startsWith("s")) {
+    const harmonicStep = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+    if (!id && !harmonicStep) return;
+    if (e.key.startsWith("Arrow")) {
       if (valvesPanel.hidden || e.shiftKey || (e.target instanceof Element && e.target.closest('[role="tablist"],input[type="radio"]'))) return;
-      // The focused 3D viewer also uses arrows to orbit. Only consume arrows assigned to a playing slide.
+      // The focused 3D viewer also uses arrows to orbit.
       e.stopPropagation();
     }
     e.preventDefault();
-    if (!e.repeat) press("key:" + e.code, id);
+    if (harmonicStep) chooseHarmonic(harmonic + harmonicStep);
+    else if (id && !e.repeat) press("key:" + e.code, id);
   }, true);
   window.addEventListener("keyup", e => {
     lift("key:" + e.code);
@@ -262,5 +288,4 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId)
   document.addEventListener("visibilitychange", () => { if (document.hidden) clear(); });
   release.addEventListener("click", clear);
   latch.addEventListener("change", clear);
-  harmonic.addEventListener("change", settle);
 }
