@@ -10,8 +10,20 @@ const models = {
   euphonium: { name: "B♭ euphonium", make: "Yamaha YEP-621S", description: "Rotate the euphonium to follow the side-operated fourth valve and its long slide behind the main tuning bow." },
 };
 
-export function brassModel(id?: string | null) {
+export type BrassModelId = keyof typeof models;
+export const brassTransposition: Record<BrassModelId, number> = {
+  trumpet: -2, "piccolo-trumpet": 10, cornet: -2, flugelhorn: -2, mellophone: -7,
+  "tenor-horn": -9, "baritone-horn": -14, euphonium: -14,
+};
+
+export function brassModel(id?: string | null, semitones?: number, slides?: {valve: number}[]) {
   if (!id || !Object.hasOwn(models, id)) return;
   const key = id as keyof typeof models;
-  return { ...models[key], id: key, url: "./reviews/trumpet-model.html" + (key === "trumpet" ? "" : "?instrument=" + key) };
+  const search = new URLSearchParams();
+  if (semitones !== undefined && semitones !== brassTransposition[key]) {
+    search.set("transpose", String(semitones));
+    search.set("slides", (slides ?? []).map(s => s.valve).join(""));
+  }
+  if (key !== "trumpet") search.set("instrument", key);
+  return { ...models[key], id: key, url: "./reviews/trumpet-model.html" + (search.size ? "?" + search : "") };
 }

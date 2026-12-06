@@ -1,4 +1,5 @@
 import { bindModelControls } from "./model-controls";
+import { bindBrassPlayer } from "./brass-player";
 import "@google/model-viewer";
 import { brassModel } from "../src/data/brass/models";
 import type { ModelViewerElement } from "@google/model-viewer";
@@ -126,6 +127,9 @@ trumpet.src = asset;
 
 bindModelControls(trumpet, aspect => upright ? 1.055 : Math.max(model.id === "mellophone" ? .70 : .39, Math.min(1.03, 1.07 / aspect)),
   model.id === "mellophone" ? "auto -.027m auto" : "auto auto auto");
+bindBrassPlayer(trumpet, model.id);
+const closeup = document.getElementById(new URLSearchParams(location.search).get("view") + "-view");
+if (closeup instanceof HTMLButtonElement && closeup.dataset.orbit && !closeup.hidden) closeup.click();
 
 const corks = document.querySelector<HTMLInputElement>("#lift-corks")!;
 // The finishes the model has, each a radio button: the first is the one it's made in.

@@ -3,6 +3,7 @@
 import numpy as np
 import trimesh
 from trimesh.visual.material import PBRMaterial
+from playing import playing_parts, attach_actions
 from finishes import add_variants, tube_sections
 from geometry import METRES, ring_normals
 
@@ -11,6 +12,7 @@ from geometry import METRES, ring_normals
 # the environment, while felt, cork and pearl respond mainly to diffuse light.
 FINISH = {
     "brass": ([241, 184, 82], 0.94, 0.18),
+    "bare slide brass": ([222, 168, 76], 0.88, 0.30),
     "bell interior": ([237, 180, 80], 0.94, 0.20),
     "nickel": ([209, 206, 194], 0.89, 0.23),
     "silver": ([242, 241, 237], 0.98, 0.16),
@@ -22,7 +24,7 @@ FINISH = {
 }
 
 
-def water_key_animation(buffers, tree, parts):
+def water_key_animation(buffers, tree, parts, piston_springs):
     # glTF stores rotations in a node's local frame. The levers and pads
     # pivot rigidly on their pins. Only the two spring meshes need shape keys.
     def accessor(label, data, kind):
@@ -68,6 +70,9 @@ def water_key_animation(buffers, tree, parts):
                     ),
                 }
             ]
+            if part.name in piston_springs:
+                # The valve drives this morph independently of the water-key clip.
+                continue
             output, path = weights, "weights"
         else:
             continue
@@ -103,10 +108,12 @@ def export_model(
         ramp = Image.fromarray(np.tile(np.arange(256, dtype=np.uint8), (2, 1))).convert(
             "RGB"
         )
+    parts, actions = playing_parts(parts, filename.stem)
     for name, part in parts.items():
-        surface = surface_mesh(studio[name])
-        surfaces.append(surface)
-        _, v, f, normals = surface if part is studio[name] else surface_mesh(part)
+        if name in studio:
+            surface = surface_mesh(studio[name])
+            surfaces.append(surface)
+        _, v, f, normals = surface if studio.get(name) is part else surface_mesh(part)
         rings = part.rings
         rgb, metal, rough = finishes[part.material]
         origin = part.hinge[0] if part.hinge is not None else np.zeros(3)
@@ -182,6 +189,7 @@ def export_model(
             transform=trimesh.transformations.translation_matrix(origin * METRES),
         )
     def finish_tree(tree):
+        attach_actions(tree, actions)
         tree["asset"]["copyright"] = f"CC BY-SA 4.0. Based on Yamaha Corporation’s {model} studio photograph."
         add_variants(tree, filename.stem, {
             **FINISH, "lining": FINISH["bell interior"], "silver plate": FINISH["silver"],
@@ -189,11 +197,12 @@ def export_model(
             "warm brass": ([234, 157, 118], 0.94, 0.18),
         }, sections)
 
+    piston_springs = {name for children, action in actions if "spring" in action for name in children}
     data = trimesh.exchange.gltf.export_glb(
         scene,
         include_normals=True,
         buffer_postprocessor=lambda buffers, tree: water_key_animation(
-            buffers, tree, parts
+            buffers, tree, parts, piston_springs
         ),
         tree_postprocessor=finish_tree,
     )

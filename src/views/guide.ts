@@ -146,7 +146,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   fill();
   show(-1);
 
-  const model = i.id === "flute" ? concertFluteModel : i.id === "piccolo" ? piccoloModel : brassModel(i.options.drawing);
+  const model = i.id === "flute" ? concertFluteModel : i.id === "piccolo" ? piccoloModel : brassModel(i.options.drawing, i.transposition.semitones, i.options.slides);
   const root = h("div", { className: "view guide" },
     h("header", { className: "view-head" },
       h("div", { className: "view-title" },

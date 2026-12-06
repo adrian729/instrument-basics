@@ -1,0 +1,250 @@
+import type { ModelViewerElement } from "@google/model-viewer";
+import { $scene } from "@google/model-viewer/lib/model-viewer-base.js";
+import { brassTransposition, type BrassModelId } from "../src/data/brass/models";
+import { THUMB, RING } from "../src/data/tuning";
+import { parsePitch, type Pitch } from "../src/data/types";
+import { hertz, nameText } from "../src/lib/notes";
+import { valvesAlone } from "../src/notations/valves/diagram";
+import type { ValveFingering } from "../src/notations/valves/notation";
+import { BrassAction, brassTouch } from "./brass-action";
+import { brassTone, freePitch, playingChart, slideDraw } from "./brass-music";
+
+const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const pitchLabel = (hz: number) => {
+  const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+  return ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"][midi % 12] + (Math.floor(midi / 12) - 1);
+};
+
+export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId) {
+  const params = new URLSearchParams(location.search);
+  const shift = params.get("transpose");
+  const transpose = shift && /^-?\d{1,2}$/.test(shift) ? Number(shift) : brassTransposition[model];
+  const fundamental = hertz(parsePitch("C3"), transpose);
+  const scene = viewer[$scene];
+  const latch = element<HTMLInputElement>("latch"), release = element<HTMLButtonElement>("release");
+  const harmonic = element<HTMLSelectElement>("harmonic"), sounding = element<HTMLOutputElement>("sounding");
+  const noteList = element("note-list"), chart = element<HTMLFieldSetElement>("chart");
+  const sound = brassTone(element("sound"));
+  const buttons = new Map<string, HTMLButtonElement>();
+  const presets = new Map<string, {note: string; pitch: Pitch; fingering: ValveFingering}>();
+  const shortcuts = new Map<string, string>();
+  const held = new Map<string | number, string>(), latched = new Set<string>();
+  let action: BrassAction;
+  const amount = new Map<string, number>();
+  let frame = 0;
+  let described = "";
+
+  function move(target: Map<string, number>) {
+    cancelAnimationFrame(frame);
+    const from = new Map(amount);
+    const start = performance.now();
+    function tick(now: number) {
+      const t = Math.min(1, (now - start) / 85);
+      for (const id of action.inputs.keys()) {
+        const rest = from.get(id) ?? 0;
+        amount.set(id, rest + ((target.get(id) ?? 0) - rest) * t);
+      }
+      action.pose(amount);
+      scene.queueRender();
+      if (t < 1) frame = requestAnimationFrame(tick);
+    }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) tick(start + 85);
+    else frame = requestAnimationFrame(tick);
+  }
+
+  function settle() {
+    if (!action) return;
+    const down = new Set([...latched, ...held.values()]);
+    const selected = [...down].findLast(id => presets.has(id));
+    const preset = selected && presets.get(selected);
+    const target = new Map<string, number>();
+    for (const id of action.inputs.keys()) if (down.has(id)) target.set(id, 1);
+    if (preset) {
+      const {note, fingering} = preset;
+      fingering.valves.forEach((v, i) => { if (v) target.set("v" + (i + 1), 1); });
+      const slides = (fingering.slides ?? []).filter(v => buttons.has("s" + v));
+      for (const v of slides) target.set("s" + v, slideDraw(note, v));
+      if (described !== selected) {
+        const label = nameText(preset.pitch, "letters");
+        const figure = document.createElement("figure");
+        const caption = document.createElement("figcaption");
+        caption.textContent = label + " · " + (fingering.source === "0" ? "Open" : "Valves " + [...fingering.source].join(" + "));
+        if (slides.length) caption.textContent += " · " + (slides[0] === 1 ? "First" : "Third") + " slide out";
+        const count = action.inputs.has("v4") ? 4 : 3;
+        figure.append(caption, valvesAlone(fingering, caption.textContent, count, model === "euphonium", slides, slides.length > 0));
+        if (fingering.note) figure.append(document.createTextNode(fingering.note));
+        element("fingering").replaceChildren(figure);
+        described = selected!;
+      }
+    }
+    move(target);
+    for (const [id, button] of buttons)
+      button.setAttribute("aria-pressed", String(target.has(id) || id === selected || (id === "blow" && down.has(id))));
+    release.disabled = !down.size;
+    let hz = 0;
+    if (preset) hz = hertz(preset.pitch, transpose);
+    else if (down.has("blow")) {
+      const draws = new Map<string, number>();
+      for (const [id, input] of action.inputs) if (down.has(id) && id.startsWith("s")) draws.set(id, input.travel.length());
+      hz = freePitch(fundamental, Number(harmonic.value), down, draws);
+    }
+    sounding.value = hz ? "Written " + pitchLabel(hz / 2 ** (transpose / 12)) + " · sounds " + pitchLabel(hz) : "";
+    sound(hz);
+  }
+
+  function clear() {
+    held.clear(); latched.clear(); picks.clear();
+    settle();
+  }
+  function press(source: string | number, id: string, toggle = latch.checked) {
+    if (!action || !buttons.has(id)) return;
+    const wasLatched = latched.has(id);
+    // A chart fingering takes both hands. Starting manual play hands the valves back to the player.
+    if (presets.has(id)) { latched.clear(); held.clear(); }
+    else {
+      for (const key of latched) if (presets.has(key)) latched.delete(key);
+      for (const [key, value] of held) if (presets.has(value)) held.delete(key);
+    }
+    if (toggle) {
+      if (wasLatched) latched.delete(id);
+      else latched.add(id);
+    } else held.set(source, id);
+    settle();
+  }
+  function lift(source: string | number) {
+    if (held.delete(source)) settle();
+  }
+  function bindButton(button: HTMLButtonElement, id: string) {
+    button.type = "button";
+    buttons.set(id, button);
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      button.setPointerCapture(e.pointerId);
+      press(e.pointerId, id);
+    });
+    button.addEventListener("lostpointercapture", e => lift(e.pointerId));
+    button.addEventListener("keydown", e => {
+      if (e.key !== " " && e.key !== "Enter") return;
+      e.preventDefault();
+      if (!e.repeat) press("button:" + e.code, id);
+    });
+    button.addEventListener("blur", () => {
+      for (const [key,value] of held) if (typeof key === "string" && key.startsWith("button:") && value === id) lift(key);
+    });
+    button.addEventListener("click", e => { if (e.detail === 0) press("assistive", id, true); });
+  }
+  function control(id: string, label: string, key: string, parent: string) {
+    const button = document.createElement("button");
+    button.dataset.touch = id;
+    button.textContent = label + " ";
+    const keycap = document.createElement("kbd");
+    keycap.textContent = key === " " ? "Space" : key.toUpperCase();
+    keycap.setAttribute("aria-hidden", "true");
+    button.append(keycap);
+    button.setAttribute("aria-keyshortcuts", keycap.textContent);
+    shortcuts.set(key, id);
+    bindButton(button, id);
+    element(parent).hidden = false;
+    element(parent).append(button);
+  }
+  viewer.addEventListener("load", () => {
+    action = new BrassAction(scene.model);
+    const enabledSlides = [THUMB, RING].filter(({valve}) => action.inputs.has("s"+valve) &&
+      (!params.has("slides") || params.get("slides")!.includes(String(valve))));
+    for (let i = 1; i <= 4; i++) if (action.inputs.has("v"+i))
+      control("v"+i, i === 4 && model === "euphonium" ? "Side valve 4" : "Valve " + i, String(i), "pistons");
+    for (const {valve} of enabledSlides) {
+      const label = valve === 1 ? "First slide" : model === "flugelhorn" ? "Third-slide trigger" : "Third slide";
+      control("s"+valve, label, valve === 1 ? "q" : "e", "slides");
+    }
+    control("blow", "Blow", " ", "breath");
+    for (let i = 1; i <= 12; i++) harmonic.add(new Option(String(i), String(i), i === 2, i === 2));
+    const ranges = playingChart(model, enabledSlides);
+    for (const [index, range] of ranges.entries()) {
+      const notes = document.createElement("div");
+      notes.className = "notes";
+      notes.hidden = index !== 0;
+      noteList.append(notes);
+      const radio = Object.assign(document.createElement("input"), {type:"radio", name:"register", checked:index === 0});
+      const label = document.createElement("label");
+      label.append(radio, range.nav);
+      element("registers").append(label);
+      radio.addEventListener("change", () => {
+        clear();
+        for (const group of noteList.children) (group as HTMLElement).hidden = group !== notes;
+      });
+      for (const note of range.notes) {
+        const cell = document.createElement("span");
+        cell.className = "note";
+        notes.append(cell);
+        note.fingerings.forEach((fingering, i) => {
+          const button = document.createElement("button");
+          const id = note.id + "-" + i;
+          const name = note.id.replace("#","♯");
+          button.dataset.fingering = id;
+          if (!i) button.append(name);
+          if (note.fingerings.length > 1) {
+            const letter = String.fromCharCode(97 + i);
+            button.append(Object.assign(document.createElement("span"), {className:"letter", textContent:letter}));
+            button.setAttribute("aria-label", name + " · " + letter);
+          }
+          presets.set(id, {note: note.id, pitch:note.pitch, fingering});
+          bindButton(button, id);
+          cell.append(button);
+        });
+      }
+    }
+    chart.disabled = false;
+    const initial = params.get("note") + "-0";
+    const initialButton = buttons.get(initial);
+    if (initialButton) {
+      const group = initialButton.closest(".notes");
+      const index = [...noteList.children].findIndex(g => g === group);
+      element("registers").querySelectorAll("input")[index].click();
+      element("notes-tab").click();
+      press("initial", initial, true);
+    } else settle();
+  }, {once:true});
+
+  const picks = new Map<number, {id:string; x:number; y:number}>();
+  viewer.addEventListener("pointerdown", e => {
+    if (!action || e.button !== 0) return;
+    const hit = scene.hitFromPoint(scene.getNDC(e.clientX, e.clientY), scene.model);
+    const id = brassTouch(hit?.object);
+    if (!id || !buttons.has(id)) return;
+    picks.set(e.pointerId, {id, x:e.clientX, y:e.clientY});
+    if (!latch.checked) press(e.pointerId, id);
+  });
+  window.addEventListener("pointermove", e => {
+    const pick = picks.get(e.pointerId);
+    if (pick && Math.hypot(e.clientX - pick.x, e.clientY - pick.y) > 5) {
+      picks.delete(e.pointerId); lift(e.pointerId);
+    }
+  }, true);
+  window.addEventListener("pointerup", e => {
+    const pick = picks.get(e.pointerId);
+    if (pick && latch.checked) press(e.pointerId, pick.id);
+    picks.delete(e.pointerId); lift(e.pointerId);
+  }, true);
+  window.addEventListener("pointercancel", e => { picks.delete(e.pointerId); lift(e.pointerId); }, true);
+  window.addEventListener("keydown", e => {
+    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+    if (e.target instanceof Element && (e.target.closest("select,textarea,input:not([type=checkbox],[type=radio]),[contenteditable=true]") ||
+      (e.key === " " && e.target.closest("button,input")))) return;
+    const id = shortcuts.get(e.key.toLowerCase());
+    if (!id) return;
+    e.preventDefault();
+    if (!e.repeat) press("key:" + e.code, id);
+  });
+  window.addEventListener("keyup", e => {
+    lift("key:" + e.code);
+    if (held.has("button:" + e.code)) e.preventDefault();
+    lift("button:" + e.code);
+  }, true);
+  window.addEventListener("blur", clear);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clear(); });
+  release.addEventListener("click", clear);
+  latch.addEventListener("change", clear);
+  harmonic.addEventListener("change", settle);
+}
