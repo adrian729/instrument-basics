@@ -10,10 +10,8 @@
   <link rel="stylesheet" href="./flute-model.css">
   <style>
     @media (max-width: 46rem) { main { --panel-height: min(23rem, 55svh); } }
-    #touches #harmonic { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    #harmonic button { justify-content: center; touch-action: manipulation; }
     /* Keyboard shortcuts use the pane as a focus target. Its controls show their own focus and pressed states. */
-    #valves:focus-visible { outline: none; }
+    #play:focus-visible { outline: none; }
     #fingering .keys { width: 10rem; }
     .keys .slide-mark { fill: none; stroke: var(--fg); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .brass-stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; margin: 0; }
@@ -44,15 +42,19 @@
           <button type="button" class="icon-button" id="theme-background" aria-label="Use the page's background" title="Use the page's background" hidden><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.49 1.83L2 5.33"/><path d="M2 2v3.33h3.33"/></svg></button>
         </div>
         <div class="tab-row">
-          <div class="tabs" role="tablist" aria-label="Controls">
-            <button type="button" role="tab" id="views-tab" aria-controls="views" aria-selected="true">Views</button>
-            <button type="button" role="tab" id="notes-tab" aria-controls="notes" aria-selected="false">Notes</button>
-            <button type="button" role="tab" id="valves-tab" aria-controls="valves" aria-selected="false">Valves</button>
-          </div>
+          <div class="tabs" role="tablist" aria-label="Controls"></div>
           <button type="button" class="quiet" id="release" disabled>Release all</button>
         </div>
       </div>
       <div class="range-selector"></div>
+      <div class="row pitch-selector notes-only">
+        <span class="field-name" id="register-label">Register</span>
+        <div class="segmented" id="registers" role="radiogroup" aria-labelledby="register-label"></div>
+      </div>
+      <div class="row pitch-selector play-only">
+        <span class="field-name" id="harmonic-label">Harmonic</span>
+        <div class="segmented" id="harmonic" role="group" aria-labelledby="harmonic-label" aria-keyshortcuts="ArrowUp ArrowDown"></div>
+      </div>
       <div class="pane" role="tabpanel" id="views" aria-labelledby="views-tab">
         <section>
           <h2>Whole instrument</h2>
@@ -87,16 +89,14 @@
       <div class="pane" role="tabpanel" id="notes" aria-labelledby="notes-tab" hidden>
         <fieldset id="chart" disabled>
           <legend>Written notes</legend>
-          <div><span class="segmented" id="registers"></span></div>
           <div id="note-list"></div>
-          <div id="fingering">Hold a note to play it. Small letters select alternative fingerings.</div>
         </fieldset>
+        <div id="fingering" aria-live="polite"></div>
       </div>
-      <div class="pane" role="tabpanel" id="valves" aria-labelledby="valves-tab" tabindex="-1" hidden>
+      <div class="pane" role="tabpanel" id="play" aria-labelledby="play-tab" tabindex="-1" hidden>
         <div id="touches">
           <fieldset id="pistons"><legend>Pistons</legend></fieldset>
           <fieldset id="slides" hidden><legend>Tuning slides</legend></fieldset>
-          <fieldset id="harmonic" aria-keyshortcuts="ArrowUp ArrowDown"><legend>Harmonic</legend></fieldset>
           <label hidden><input type="checkbox" id="lip-bend"> False tone</label>
           <div class="row">
             <div id="breath"></div>

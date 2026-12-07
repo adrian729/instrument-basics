@@ -6,7 +6,6 @@
 @media (max-width: 46rem) {
   :root { --panel-height: min(29rem, 100svh - 9rem); }
   #chart { gap: .7rem; }
-  .note button { height: 1.9rem; }
   #fingering { padding-top: .8rem; }
   .keys { max-width: 18rem; }
 }
@@ -14,8 +13,8 @@
 /* The note picker: an octave's notes, a button for each fingering (a note's alternatives joined to it, lettered). */
 #chart { display: flex; flex-direction: column; gap: .85rem; }
 .notes { display: flex; flex-wrap: wrap; gap: .3rem; }
-.note { display: inline-flex; border: 1px solid var(--muted); border-radius: 8px; background: var(--card); overflow: hidden; }
-.note button { min-width: 1.75rem; height: 2rem; padding: 0 .3rem; border: 0; background: none; user-select: none; touch-action: manipulation; }
+.note { display: inline-flex; border: 1px solid var(--muted); background: var(--card); overflow: hidden; }
+.note button { min-width: 1.75rem; padding: 0 .3rem; border: 0; background: none; user-select: none; touch-action: manipulation; }
 .note button + button { border-left: 1px solid var(--muted); }
 .note button:first-child { min-width: 2.75rem; padding: 0 .5rem; font-weight: 500; }
 .note button:hover { background: var(--chosen); }
@@ -30,6 +29,7 @@
 /* The chosen fingering: its name, and its diagram as the charts draw it (filled is pressed): the guide's styles
    for it (src/styles.css). */
 #fingering { padding-top: 1rem; border-top: 1px solid var(--line); }
+#fingering:empty { padding: 0; border: 0; }
 #fingering figure { display: grid; gap: .55rem; margin: 0; }
 #fingering figcaption { font-size: .8125rem; font-weight: 500; }
 .keys { display: block; width: 100%; height: auto; font-family: var(--mono); }
@@ -49,8 +49,8 @@
 #touches { display: flex; flex-direction: column; gap: 1rem; }
 #touches fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
 #touches button {
-  display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-width: 0; height: 2rem; padding: 0 .55rem;
-  border: 1px solid var(--muted); border-radius: 8px; background: var(--card); white-space: nowrap; overflow: hidden;
+  display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-width: 0; padding: 0 .55rem;
+  border: 1px solid var(--muted); background: var(--card); white-space: nowrap; overflow: hidden;
   touch-action: none; user-select: none;
 }
 #touches button.wide { grid-column: span 2; }

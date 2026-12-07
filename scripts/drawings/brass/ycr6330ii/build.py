@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11,<3.14"
-# dependencies = ["numpy==2.3.5", "scipy==1.18.1", "trimesh==5.2.2", "numba==0.62.1", "opencv-python-headless==5.1.0.95", "fonttools==4.69.1"]
+# dependencies = ["numpy==2.3.5", "scipy==1.18.1", "trimesh==5.2.2", "numba==0.62.1", "opencv-python-headless==5.1.0.95", "fonttools==4.69.1", "pillow>=12,<13"]
 # ///
 """uv run this file, then node scripts/drawings/build.mjs cornet."""
 
@@ -179,17 +179,21 @@ def illustrate(surfaces):
     return engrave(surfaces, tone, ids, depth, project, seams, margin=MARGIN)
 
 
-def build():
+def build_model():
     parts = instrument()
     finish = {**FINISH, "rose brass": ([215, 154, 115], 0.94, 0.18)}
-    surfaces = export_model(parts, parts, ASSETS / "cornet.glb", "YCR-6330II", finish)
+    return export_model(parts, parts, ASSETS / "cornet.glb", "YCR-6330II", finish)
+
+
+def build():
+    surfaces = build_model()
     paths = illustrate(surfaces)
     (HERE / "plate.json").write_text(
         "[\n"
         + ",\n".join("  " + json.dumps(p, separators=(",", ":")) for p in paths)
         + "\n]\n"
     )
-    print(f"{len(parts)} surfaces, {len(paths)} vector layers")
+    print(f"{len(surfaces)} surfaces, {len(paths)} vector layers")
 
 
 if __name__ == "__main__":

@@ -31,7 +31,17 @@ document.documentElement.toggleAttribute("data-review-mode", params.has("review"
 // The panel's tabs: one shown at a time, in the same place, so the stage beside it never moves. The arrow keys
 // move between them, as in any tab list.
 function bindTabs() {
-  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const tablist = document.querySelector<HTMLElement>('[role="tablist"]')!;
+  const tabs = [["views", "Views"], ["notes", "Notes"], ["play", "Free play"]].map(([id, label]) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.id = id + "-tab";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", id);
+    tab.textContent = label;
+    tablist.append(tab);
+    return tab;
+  });
   function select(tab: HTMLButtonElement) {
     for (const t of tabs) {
       t.setAttribute("aria-selected", String(t === tab));
@@ -50,7 +60,7 @@ function bindTabs() {
       next.focus();
     });
   }
-  select(tabs.find(t => t.getAttribute("aria-selected") === "true") ?? tabs[0]);
+  select(tabs[0]);
 }
 
 // The panel can be put away, for the model alone, and brought back: the choice is kept, for every model.

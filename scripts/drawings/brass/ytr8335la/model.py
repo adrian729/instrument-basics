@@ -276,6 +276,12 @@ def pistons(w):
         )
         # Behind each real vent is the enclosed lower piston chamber.
         turn(
+            "lower casing interior",
+            [(430, 2.7), (429.5, 2.7), (429.5, 19.8), (428.7, 21), (427, 21.2), (362, 21.2)],
+            "recess",
+            sides=416,  # share the last ring of the vent exactly
+        )
+        turn(
             "piston underside", [(416, 0), (416, 21), (422.5, 21), (423.5, 19), (424, 0)], "recess"
         )
         turn(

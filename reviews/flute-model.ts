@@ -118,12 +118,10 @@ function showOctave(id: string) {
   for (const radio of octaves.querySelectorAll("input")) radio.checked = radio.value === id;
   for (const group of noteList.querySelectorAll<HTMLElement>(".notes")) group.hidden = group.dataset.register !== id;
 }
-// Under the notes: the fingering that's chosen, named, in the diagram the charts draw it with, while the
-// note is held. Releasing it restores the prompt.
 function describe() {
   const fingering = fingerings.get(shown);
   if (!fingering) {
-    if (!latch.checked) about.replaceChildren(prompt);
+    about.replaceChildren();
     return;
   }
   const [name, letter] = noteButtons.get(shown)!.label.split(" · ");
@@ -134,8 +132,6 @@ function describe() {
   figure.append(caption, keysDiagram(fingering, `The fingering of ${name}${letter ? ", " + letter : ""}`, instrument === "flute", "card"));
   about.replaceChildren(figure);
 }
-const prompt = Object.assign(document.createElement("p"), { className: "about", textContent: "Press a note to finger it. With Latch keys on, press it again to release. Small letters select alternative fingerings." });
-about.append(prompt);
 let noteHeld: number | string | undefined; // the pointer or the key that holds a note down
 function press(source: number | string, id: string) {
   if (latch.checked) return choose(id);
@@ -242,10 +238,7 @@ function releaseAll() {
   settle();
 }
 release.addEventListener("click", releaseAll);
-latch.addEventListener("change", () => {
-  releaseAll();
-  if (!latch.checked) about.replaceChildren(prompt);
-});
+latch.addEventListener("change", releaseAll);
 const contactToggle = document.querySelector<HTMLInputElement>("#finger-contacts")!;
 contactToggle.addEventListener("change", () => {
   action?.showFingerContacts(contactToggle.checked);
@@ -330,12 +323,12 @@ flute.addEventListener("load", () => {
     }
     if (!extended && registers.find(r => r.id === register)?.technique) showOctave(registers[0].id);
     releaseAll();
-    about.replaceChildren(prompt);
   });
   chart.disabled = false;
   const note = new URLSearchParams(location.search).get("note");
   if (note && fingerings.has(note + "-0") && !octaves.querySelector(`input[value="${noteButtons.get(note + "-0")!.register}"]`)?.parentElement?.hidden) {
     showOctave(noteButtons.get(note + "-0")!.register);
+    document.getElementById("notes-tab")!.click();
     choose(note + "-0");
   } else settle();
 });

@@ -96,6 +96,11 @@ def pistons(parts, groups):
             close_pitch = 7 * (1.56 + 0.1)  # wire diameter and a little clearance
             extra = max(0, travel + close_pitch + 2 - height)
             parts[bottom.name] = replace(bottom, rings=bottom.rings + extra * axis)
+            # Keep the fixed bore around the piston skirt at its raised stop.
+            chamber = piece("spring chamber")
+            wall = chamber.rings.copy()
+            wall[-1] += extra * axis
+            parts[chamber.name] = replace(chamber, rings=wall)
             rest = spring.rings + (phase * extra)[:, None, None] * axis
             height += extra
             rise = np.pad(heights - heights[0], 6, mode="edge") + phase * extra

@@ -27,12 +27,11 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
   const latch = element<HTMLInputElement>("latch"), release = element<HTMLButtonElement>("release");
   const harmonicGroup = element("harmonic"), sounding = element<HTMLOutputElement>("sounding");
   const blowPitch = element<HTMLOutputElement>("blow-pitch");
-  const valvesPanel = element("valves");
+  const playPanel = element("play");
   const harmonicButtons: HTMLButtonElement[] = [];
   let harmonic = 2;
   const noteList = element("note-list"), chart = element<HTMLFieldSetElement>("chart");
   const fingeringPanel = element("fingering");
-  const idlePrompt = fingeringPanel.textContent;
   const soundEnabled = element<HTMLInputElement>("sound");
   const sound = brassTone(soundEnabled);
   const buttons = new Map<string, HTMLButtonElement>();
@@ -50,25 +49,46 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
   const lipBend = element<HTMLInputElement>("lip-bend");
   const registerLabels: {label: HTMLLabelElement; notes: HTMLElement; extended: boolean}[] = [];
   const amount = new Map<string, number>();
+  const strokes = new Map<string, {from: number; to: number; start: number; duration: number}>();
   let frame = 0;
   let described = "";
 
+  function advance(now: number) {
+    for (const [id, {from, to, start, duration}] of strokes) {
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
+      amount.set(id, to + (from - to) * (1 - t) ** 2);
+      if (t === 1) strokes.delete(id);
+    }
+    action.pose(amount);
+    scene.queueRender();
+  }
+
+  function tick() {
+    // The animation-frame timestamp can predate the press on a busy frame.
+    advance(performance.now());
+    frame = strokes.size ? requestAnimationFrame(tick) : 0;
+  }
+
   function move(target: Map<string, number>) {
-    cancelAnimationFrame(frame);
-    const from = new Map(amount);
-    const start = performance.now();
-    function tick(now: number) {
-      const t = Math.min(1, (now - start) / 85);
-      for (const id of action.inputs.keys()) {
-        const rest = from.get(id) ?? 0;
-        amount.set(id, rest + ((target.get(id) ?? 0) - rest) * t);
-      }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      strokes.clear();
+      for (const id of action.inputs.keys()) amount.set(id, target.get(id) ?? 0);
       action.pose(amount);
       scene.queueRender();
-      if (t < 1) frame = requestAnimationFrame(tick);
+      return;
     }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) tick(start + 85);
-    else frame = requestAnimationFrame(tick);
+    const now = performance.now();
+    if (strokes.size) advance(now);
+    for (const id of action.inputs.keys()) {
+      const from = amount.get(id) ?? 0;
+      const to = target.get(id) ?? 0;
+      if ((strokes.get(id)?.to ?? from) === to) continue;
+      if (from === to) strokes.delete(id);
+      else strokes.set(id, {from, to, start: now, duration: Math.abs(to - from) * (id.startsWith("v") ? 50 : 85)});
+    }
+    if (strokes.size && !frame) frame = requestAnimationFrame(tick);
   }
 
   function describePitch(hz: number) {
@@ -99,7 +119,7 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
         described = selected!;
       }
     } else if (described) {
-      fingeringPanel.textContent = idlePrompt;
+      fingeringPanel.replaceChildren();
       described = "";
     }
     move(target);
@@ -260,7 +280,7 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
       button.textContent = String(i);
       button.addEventListener("click", e => {
         chooseHarmonic(i);
-        if (e.detail > 0) valvesPanel.focus({preventScroll: true});
+        if (e.detail > 0) playPanel.focus({preventScroll: true});
       });
       harmonicButtons.push(button);
       harmonicGroup.append(button);
@@ -336,7 +356,10 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
     if (!action || e.button !== 0) return;
     const hit = scene.hitFromPoint(scene.getNDC(e.clientX, e.clientY), scene.model);
     const id = brassTouch(hit?.object);
-    if (!id || !buttons.has(id)) return;
+    const playable = id !== undefined && buttons.has(id);
+    // A tap on an actuator plays it. A tap elsewhere can still recenter the camera.
+    viewer.disableTap = playable || picks.size > 0;
+    if (!playable) return;
     picks.set(e.pointerId, {id, x:e.clientX, y:e.clientY});
     if (!latch.checked) press(e.pointerId, id);
   });
@@ -353,8 +376,8 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
   }, true);
   window.addEventListener("pointercancel", e => { picks.delete(e.pointerId); lift(e.pointerId); }, true);
   // A pointer opens the playing surface. Keyboard focus on the tab strip keeps its arrow navigation.
-  element("valves-tab").addEventListener("click", e => {
-    if (e.detail > 0) valvesPanel.focus({preventScroll: true});
+  element("play-tab").addEventListener("click", e => {
+    if (e.detail > 0) playPanel.focus({preventScroll: true});
   });
   window.addEventListener("keydown", e => {
     if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
@@ -364,7 +387,7 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
     const harmonicStep = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
     if (!id && !harmonicStep) return;
     if (e.key.startsWith("Arrow")) {
-      if (valvesPanel.hidden || e.shiftKey || (e.target instanceof Element && e.target.closest('[role="tablist"],input[type="radio"]'))) return;
+      if (playPanel.hidden || e.shiftKey || (e.target instanceof Element && e.target.closest('[role="tablist"],input[type="radio"]'))) return;
       // The focused 3D viewer also uses arrows to orbit.
       e.stopPropagation();
     }

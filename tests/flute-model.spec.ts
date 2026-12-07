@@ -4,19 +4,19 @@ import type { ModelScene } from "@google/model-viewer/lib/three-components/Model
 import type { Mesh } from "three";
 import { FLUTE } from "../src/data/woodwinds/flute";
 
-// The panel's tab that holds a control (Notes is the one that's open), and a fingering chosen in the note
+// The panel's tab that holds a control, and a fingering chosen in the note
 // picker: the keys latched, so that it stays; its octave, then its button. The one chosen is the button pressed.
 const tab = (page: Page, name: string) => page.getByRole("tab", { name }).click();
 async function finger(page: Page, id: string) {
   await tab(page, "Notes");
-  await page.getByLabel("Latch keys").check();
+  await page.getByLabel("Latch").check();
   const button = page.locator(`#chart [data-fingering="${id}"]`);
   await page.locator(`#octaves input[value="${await button.evaluate((b) => b.closest<HTMLElement>("[data-register]")!.dataset.register)}"]`).check();
   await button.click();
 }
 const fingered = (page: Page) => page.locator('#chart [aria-pressed="true"]');
 // The keys are latched unless the option's turned off: off, a key is down for as long as it's held.
-const unlatch = (page: Page) => page.getByLabel("Latch keys").uncheck();
+const unlatch = (page: Page) => page.getByLabel("Latch").uncheck();
 
 test("the concert flute guide and its comparison open the YFL-482H with flute-specific views", async ({
   page,
@@ -70,8 +70,8 @@ test("the concert flute guide and its comparison open the YFL-482H with flute-sp
   await expect.poll(() => page.locator("model-viewer").evaluate(
     (el) => (el as ModelViewerElement).getCameraTarget().x,
   )).toBeCloseTo(0.0975, 3);
-  await tab(page, "Keys");
-  await page.getByLabel("Latch keys").check();
+  await tab(page, "Free play");
+  await page.getByLabel("Latch").check();
   await page.getByRole("button", { name: "Side B♭", exact: true }).click();
   await expect(page.locator("#moving")).toHaveText("Left-hand B-flat steel");
   await expect(page.locator("#closed")).toContainText("B♭");
@@ -200,7 +200,7 @@ test("one little finger spans both rollers for low B and uses the separate gizmo
   const foot = ["Foot C♯", "Foot C", "Foot B"];
   const closedFoot = async () => (await page.locator("#closed").textContent())!.split(", ").filter(p => foot.includes(p));
   const b = page.locator('[data-touch="b"]');
-  await tab(page, "Keys");
+  await tab(page, "Free play");
   await unlatch(page);
   await b.focus();
   await page.keyboard.down("Space");
@@ -248,8 +248,8 @@ test("removing the pickup cork separates the C roller from the C-sharp pad", asy
   await page.emulateMedia({ reducedMotion: "reduce" });
   await removeModelPart(page, "C-sharp pickup cork");
   await page.goto("/reviews/flute-model.html");
-  await tab(page, "Keys");
-  await page.getByLabel("Latch keys").check();
+  await tab(page, "Free play");
+  await page.getByLabel("Latch").check();
   await page.getByRole("button", { name: "C roller", exact: true }).click();
   await expect(page.locator("#closed")).toContainText("Foot C");
   await expect(page.locator("#open")).toContainText("Foot C♯");
@@ -287,7 +287,7 @@ test("without the C roller the low-B fingertip reaches only the B mechanism", as
   await removeModelPart(page, "Low C revolving roller");
   await page.goto("/reviews/flute-model.html?view=foot-controls");
   const b = page.locator('[data-touch="b"]');
-  await tab(page, "Keys");
+  await tab(page, "Free play");
   await unlatch(page);
   await b.focus();
   await page.keyboard.down("Space");
@@ -352,8 +352,8 @@ test("a finger held on the visible roller drives its bridge before release and m
   await expect(page.locator("#closed")).toContainText("Foot C♯, Foot C");
   await page.mouse.up();
   await expect(page.locator("#moving")).toHaveText("None");
-  await tab(page, "Keys");
-  await page.getByLabel("Latch keys").check();
+  await tab(page, "Free play");
+  await page.getByLabel("Latch").check();
   await viewer.scrollIntoViewIfNeeded();
   const latchedPoint = await rollerPoint("c");
   await page.mouse.click(latchedPoint.x, latchedPoint.y);
@@ -375,7 +375,7 @@ test("F drives both linked pads and lifting F leaves F-sharp seated while E is h
   await page.goto("/reviews/flute-model.html");
   const f = page.getByRole("button", { name: "Index F", exact: true });
   const e = page.getByRole("button", { name: "Middle E", exact: true });
-  await tab(page, "Keys");
+  await tab(page, "Free play");
   await unlatch(page);
   await f.hover();
   await page.mouse.down();
@@ -393,7 +393,7 @@ test("F drives both linked pads and lifting F leaves F-sharp seated while E is h
   await expect(page.locator("#moving")).toHaveText("None");
   await page.goto("/reviews/flute-model.html?note=F4"); // (a note the address names: fingered, its keys latched)
   await expect(fingered(page)).toHaveAttribute("data-fingering", "F4-0");
-  await tab(page, "Keys");
+  await tab(page, "Free play");
   await expect(f).toHaveAttribute("aria-pressed", "true");
   await e.click(); // (another key latched with them: no longer that note's fingering)
   await expect(fingered(page)).toHaveCount(0);
@@ -405,6 +405,7 @@ test("a note pressed stays fingered until it's pressed again; the keys unlatched
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/reviews/flute-model.html");
   await expect(page.locator("#chart button").first()).toBeEnabled();
+  await tab(page, "Notes");
   const g = page.locator('[data-fingering="G4-0"]');
   await g.hover();
   await page.mouse.down();
@@ -414,7 +415,7 @@ test("a note pressed stays fingered until it's pressed again; the keys unlatched
   await expect(fingered(page)).toHaveAttribute("data-fingering", "G4-0");
   await g.click(); // (pressed again: let go)
   await expect(fingered(page)).toHaveCount(0);
-  await expect(page.locator("#fingering .keys")).toBeVisible(); // (its diagram stays, to be read)
+  await expect(page.locator("#fingering")).toBeEmpty();
   await g.click();
   await page.getByRole("button", { name: "Release all" }).click();
   await expect(fingered(page)).toHaveCount(0);
@@ -431,7 +432,7 @@ test("removing the F back connector leaves its F-sharp linkage working and its B
   await removeModelPart(page, "F to B-flat connector");
   await page.goto("/reviews/flute-model.html");
   const f = page.getByRole("button", { name: "Index F", exact: true });
-  await tab(page, "Keys");
+  await tab(page, "Free play");
   await unlatch(page);
   await f.hover();
   await page.mouse.down();
@@ -506,7 +507,7 @@ test("two fingers can play different rings and a cancelled touch releases both @
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/reviews/flute-model.html");
   await expect(page.locator("#chart button").first()).toBeEnabled();
-  await tab(page, "Keys");
+  await tab(page, "Free play");
   await unlatch(page);
   await page.locator('[data-touch="e"]').scrollIntoViewIfNeeded();
   const points = await page.locator('[data-touch="f"], [data-touch="e"]').evaluateAll(
@@ -565,6 +566,7 @@ test("piccolo keys can be played in chords, released independently and sounded i
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/reviews/piccolo-model.html");
   await expect(page.locator("#chart button").first()).toBeEnabled();
+  await tab(page, "Free play");
   await page.getByLabel("Sound", { exact: true }).check();
   await page.locator("main").click({ position: { x: 1, y: 1 } });
   for (const key of ["z","a","m"]) await page.keyboard.down(key);
@@ -682,19 +684,20 @@ test("the two thumb pads and front B-flat respond independently of the A finger 
 });
 
 for (const model of ["flute", "piccolo"]) {
-  test(model + " shares the playing range across Notes and Keys", async ({page}) => {
+  test(model + " shares the playing range across Notes and Free play", async ({page}) => {
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.goto("/reviews/" + model + "-model.html");
+    await tab(page, "Notes");
     const extended = page.getByRole("radio", {name:"Include extended"});
     const fourth = page.getByRole("radio", {name:"Fourth octave"});
     await expect(fourth).toBeHidden();
     await extended.check();
     await fourth.check();
     await expect(page.locator("#notes .register-technique, #notes a")).toHaveCount(0);
-    await page.getByLabel("Latch keys").check();
+    await page.getByLabel("Latch").check();
     await page.locator('[data-fingering="D7-0"]').click();
     await expect(page.locator("#sounding")).toHaveText(model === "piccolo" ? "Written D7 · sounds D8" : "Sounds D7");
-    await tab(page, "Keys");
+    await tab(page, "Free play");
     await expect(fourth).toBeChecked();
     await page.getByRole("radio", {name:"Standard",exact:true}).check();
     await expect(fourth).toBeHidden();

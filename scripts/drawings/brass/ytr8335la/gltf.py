@@ -98,17 +98,14 @@ def surface_mesh(part):
 def export_model(
     studio, parts, filename, model, finishes=FINISH, joint_light=None, *, occluded=()
 ):
+    from PIL import Image
+
     scene = trimesh.Scene()
     surfaces = []
     sections = {}
-    if occluded:
-        from PIL import Image
-
-        # A linear ramp lets a material read the fraction of light reaching
-        # each ring of a bore through glTF's ambient occlusion channel.
-        ramp = Image.fromarray(np.tile(np.arange(256, dtype=np.uint8), (2, 1))).convert(
-            "RGB"
-        )
+    # A linear ramp lets a material read the fraction of light reaching
+    # each ring of a bore through glTF's ambient occlusion channel.
+    ramp = Image.fromarray(np.tile(np.arange(256, dtype=np.uint8), (2, 1))).convert("RGB")
     parts, actions = playing_parts(parts, filename.stem)
     for name, part in parts.items():
         if name in studio:
@@ -170,7 +167,16 @@ def export_model(
         if joint_light is not None and name in joint_light:
             contact = joint_light[name]
             value = contact if value is None else value * contact
-        if name in occluded:
+        # A valve's lower chamber receives light only through its small cap vent.
+        chamber = name.startswith("Valve ") and name.endswith((
+            "lower casing interior", "cap vent", "spring chamber", "piston underside", "return spring",
+        ))
+        if chamber:
+            light = np.full(len(rings), 0.015)
+            if name.endswith("cap vent"):
+                light[:2] = [0.55, 0.12]  # the exposed rim and the drilled lip below it
+            value = np.repeat(light, rings.shape[1])
+        if chamber or name in occluded:
             mesh.visual.uv = np.column_stack(
                 ((0.5 + 255 * value) / 256, np.full(len(v), 0.5))
             )

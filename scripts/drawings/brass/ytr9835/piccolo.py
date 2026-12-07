@@ -57,7 +57,7 @@ def valve_block(w, joints):
         origin = point(x, 90)
         label = f"Valve {i} "
 
-        def turned(name, profile, material="brass", grip=None):
+        def turned(name, profile, material="brass", grip=None, sides=72):
             shape = [
                 (
                     origin[1]
@@ -66,7 +66,7 @@ def valve_block(w, joints):
                 )
                 for v, r in profile
             ]
-            sides = 288 if grip else 72
+            sides = 288 if grip else sides
             w.turned(label + name, origin, -Y, shape, material, sides)
             if grip:
                 theta = np.linspace(0, 2 * np.pi, sides, endpoint=False)
@@ -115,6 +115,11 @@ def valve_block(w, joints):
                 (574, 3.5),
             ],
             grip=(570, 575),
+        )
+        turned(
+            "lower casing interior",
+            [(574, 3.5), (573.5, 3.5), (573.5, 19.8), (572, 21.3), (486, 21.3)],
+            "recess", sides=288,
         )
         turned(
             "piston underside",

@@ -1,0 +1,20 @@
+/* Keep the corners concentric with one option even when the group wraps to a second row. */
+.switch, .segmented {
+  --option-height: 1.75rem;
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--muted);
+  border-radius: calc(var(--option-height) / 2 + 3px);
+  background: var(--card);
+}
+.switch button, .segmented :is(label, button) {
+  min-height: var(--option-height);
+  border-radius: calc(var(--option-height) / 2);
+}
+
+/* Standalone text buttons and the frame around a note's joined alternatives. */
+.finger-note, .chip, .panel :where(.quiet, .chips button, #touches button, .note) {
+  min-height: 2rem;
+  border-radius: .5rem;
+}

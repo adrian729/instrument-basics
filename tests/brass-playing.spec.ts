@@ -105,7 +105,7 @@ test("open harmonics, slide corrections and valves are independently playable", 
   await page.goto("/reviews/trumpet-model.html?note=C%234");
   await expect(page.locator("#sounding")).toHaveText("Written C♯4 · sounds B3");
   expect((await pose(page)).s3).toBe(100);
-  await page.getByRole("tab",{name:"Valves"}).click();
+  await page.getByRole("tab",{name:"Free play"}).click();
   await page.getByRole("button",{name:"Release all"}).click();
   await expect(page.locator('[data-touch="s1"]')).toHaveAttribute("aria-keyshortcuts", "ArrowLeft");
   await expect(page.locator('[data-touch="s3"]')).toHaveAttribute("aria-keyshortcuts", "ArrowRight");
@@ -166,7 +166,7 @@ test("open harmonics, slide corrections and valves are independently playable", 
     await page.keyboard.press(arrow);
     await expect(harmonics.getByRole("button", {pressed: true})).toHaveText(limit);
   }
-  await page.getByRole("tab", {name: "Valves"}).focus();
+  await page.getByRole("tab", {name: "Free play"}).focus();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("tab", {name: "Notes"})).toBeFocused();
   const fundamental = 116.54, draws = new Map([["s3", .018]]);
@@ -176,7 +176,7 @@ test("open harmonics, slide corrections and valves are independently playable", 
 
 test("harmonic buttons retune a latched tone by touch @phone", async ({page}) => {
   await page.goto("/reviews/trumpet-model.html?instrument=cornet");
-  await page.getByRole("tab", {name: "Valves"}).tap();
+  await page.getByRole("tab", {name: "Free play"}).tap();
   await page.getByRole("checkbox", {name: "Latch"}).check();
   const preview = page.getByRole("status", {name: "Pitch on blow"});
   await page.getByRole("button", {name: "Valve 1", exact: true}).tap();
@@ -228,7 +228,7 @@ test("the noncompensating side piston and alternative guide transpositions", asy
   await frame.getByRole("checkbox",{name:"Latch",exact:true}).check();
   await frame.locator('[data-fingering="C4-0"]').click();
   await expect(frame.locator("#sounding")).toHaveText("Written C4 · sounds C4");
-  await frame.getByRole("tab", {name: "Valves"}).click();
+  await frame.getByRole("tab", {name: "Free play"}).click();
   await expect(frame.getByRole("status", {name: "Pitch on blow"})).toHaveText("Written C4 · sounds C4");
 });
 
@@ -236,7 +236,7 @@ test("the flugelhorn linkage keeps both pin joints seated as the crook and its o
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/reviews/trumpet-model.html?instrument=flugelhorn");
   await page.getByLabel("Lift pads").check();
-  await page.getByRole("tab",{name:"Valves"}).click();
+  await page.getByRole("tab",{name:"Free play"}).click();
   const measure = () => page.locator("model-viewer").evaluate(el => {
     const key = Object.getOwnPropertySymbols(el).find(s => s.description === "scene")!;
     const scene = (el as unknown as Record<symbol, ModelScene>)[key];
@@ -305,7 +305,7 @@ test("the selected playing range governs presets, manual pedals, lip bends and h
   await standard.check();
   await expect(sounding).toBeEmpty();
   await expect(pedals).toBeHidden();
-  await page.getByRole("tab", {name: "Valves"}).click();
+  await page.getByRole("tab", {name: "Free play"}).click();
   const firstPartial = page.locator("#harmonic").getByRole("button", {name:"1",exact:true});
   await expect(firstPartial).toBeHidden();
   await extended.check();
@@ -326,13 +326,13 @@ test("the selected playing range governs presets, manual pedals, lip bends and h
 
 test("manual play respects instrument-specific pedal gaps", async ({page}) => {
   await page.goto("/reviews/trumpet-model.html?instrument=mellophone");
-  await page.getByRole("tab", {name: "Valves"}).click();
+  await page.getByRole("tab", {name: "Free play"}).click();
   await page.getByRole("radio", {name: "Include extended"}).check();
   await expect(page.getByRole("checkbox", {name: "False tone"})).toBeHidden();
   await page.locator("#harmonic").getByRole("button", {name: "1", exact: true}).click();
   await expect(page.locator("#blow-pitch")).toHaveText("Written C3 · sounds F2");
   await page.goto("/reviews/trumpet-model.html?instrument=flugelhorn&transpose=3&slides=");
-  await page.getByRole("tab", {name: "Valves"}).click();
+  await page.getByRole("tab", {name: "Free play"}).click();
   await page.getByRole("radio", {name: "Include extended"}).check();
   await expect(page.getByRole("checkbox", {name: "False tone"})).toBeHidden();
   await page.locator("#harmonic").getByRole("button", {name: "1", exact: true}).click();
@@ -345,7 +345,7 @@ test("manual play respects instrument-specific pedal gaps", async ({page}) => {
 
 test("the eighth partial with all three valves centers the published alternate for F-sharp", async ({page}) => {
   await page.goto("/reviews/trumpet-model.html");
-  await page.getByRole("tab", {name: "Valves"}).click();
+  await page.getByRole("tab", {name: "Free play"}).click();
   await page.locator("#harmonic").getByRole("button", {name: "8", exact: true}).click();
   await page.getByLabel("Latch", {exact: true}).check();
   for (const v of [1, 2, 3]) await page.getByRole("button", {name: "Valve " + v, exact: true}).click();

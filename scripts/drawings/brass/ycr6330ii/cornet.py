@@ -74,14 +74,14 @@ def valve_block(w, joints):
     for i, x in enumerate(VALVES, 1):
         origin = point(x, 148)
 
-        def turn(name, profile, material="brass", grip=None):
+        def turn(name, profile, material="brass", grip=None, sides=72):
             w.turned(
                 f"Valve {i} {name}",
                 origin,
                 -Y,
                 [(origin[1] - point(x, v)[1], r) for v, r in profile],
                 material,
-                288 if grip else 72,
+                288 if grip else sides,
             )
             if grip:
                 theta = np.arange(288) * 2 * np.pi / 288
@@ -128,6 +128,11 @@ def valve_block(w, joints):
                 (690, 3.5),
             ],
             grip=(686, 693),
+        )
+        turn(
+            "lower casing interior",
+            [(690, 3.5), (689.5, 3.5), (689.5, 19.8), (688, 21.3), (609, 21.3)],
+            "recess", sides=288,
         )
         turn(
             "piston underside",

@@ -1,4 +1,5 @@
 @import "./greys.css";
+@import "./control-shapes.css";
 
 /* The page's styles. One theme: neutral greys, at the lightness each thing needs, so that the page reads by
    lightness alone, and one colour, Glacuous Blue, for what's pressed: a control, and a key in a fingering. DM Mono
@@ -201,9 +202,8 @@ body > header {
 
 .field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; }
 /* A segmented switch: the one chosen filled. */
-.switch { display: inline-flex; gap: 1px; padding: 2px; border: 1px solid var(--muted); border-radius: 999px; background: var(--card); }
 .switch button {
-  min-height: 1.75rem; padding: 0 0.75em; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer;
+  padding: 0 0.75em; border: 0; background: none; color: var(--muted); cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
 }
 .switch button:hover:not(:disabled) { color: var(--fg); }
@@ -468,7 +468,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .tune-slides li { display: flex; flex-direction: column; gap: 0.4rem; }
 .tune-slides li > p { color: var(--muted); }
 .tune-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.chip { padding: 0.2rem 0.65rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.chip { padding: 0.2rem 0.65rem; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: inherit; font-size: 0.85rem; cursor: pointer; }
 .chip:hover { border-color: var(--muted); }
 .chip .other-name { color: var(--muted); }
 
@@ -495,7 +495,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
   .register-picker .extended-run, .register-key-swatch { outline: 1px dashed currentColor; outline-offset: -2px; }
 }
 .finger-note {
-  min-width: 2.75rem; min-height: 2rem; padding: 0 0.5rem; border: 1px solid var(--muted); border-radius: 8px;
+  min-width: 2.75rem; padding: 0 0.5rem; border: 1px solid var(--muted);
   background: var(--card); color: var(--muted); font: inherit; font-weight: 500; cursor: pointer; touch-action: manipulation;
 }
 .finger-note:hover { border-color: var(--fg); color: var(--fg); }
@@ -504,7 +504,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .stepper .field-name { margin-right: 0.3rem; white-space: nowrap; }
 @media (max-width: 600px) {
   .stepper .field-name { display: none; } /* (the group is named for a screen reader) */
-  .stepper .switch { max-width: 100%; flex-wrap: wrap; border-radius: 1rem; }
+  .stepper .switch { max-width: 100%; flex-wrap: wrap; }
   .stepper .switch button { white-space: nowrap; }
 }
 
