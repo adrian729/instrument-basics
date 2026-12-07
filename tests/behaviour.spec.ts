@@ -447,7 +447,7 @@ test.describe("the instrument's keys", () => {
 
   test("a register's notes at a time, a button each: the register switched, the note fingered kept until another is", async ({ page }) => {
     await open(page);
-    await expect(registerButtons(page)).toHaveText(FLUTE.registers.map(r => r.technique ? r.nav + " · extended" : r.nav));
+    await expect(registerButtons(page)).toHaveText(FLUTE.registers.map(r => r.nav));
     await expect(registerButtons(page).first()).toHaveAttribute("aria-pressed", "true");
     await expect(noteButtons(page)).toHaveCount(FLUTE.registers[0].notes.length);
     const lowest = notesOf(FLUTE)[0], highest = notesOf(FLUTE, true).at(-1)!;

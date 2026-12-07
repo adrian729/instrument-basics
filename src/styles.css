@@ -480,6 +480,17 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 }
 /* Its notes: a row of their own, a button each (the one fingered filled). */
 .finger-notes { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.register-picker { display: grid; justify-items: start; gap: 0.25rem; max-width: 100%; }
+.register-picker[hidden] { display: none; }
+.register-picker .switch { flex-wrap: wrap; }
+.register-key { display: inline-flex; align-items: center; gap: 0.35rem; padding-inline-start: 0.4rem; color: var(--muted); font-size: 0.65rem; }
+.register-key-swatch { width: 1.25rem; height: 0.55rem; border: 1px solid currentColor; border-radius: 999px; }
+.register-picker button.extended, .register-key-swatch {
+  background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, currentColor 32%, transparent) 3px 4px);
+}
+@media (forced-colors: active) {
+  .register-picker button.extended, .register-key-swatch { outline: 1px dashed currentColor; outline-offset: -2px; }
+}
 .finger-note {
   min-width: 2.75rem; min-height: 2rem; padding: 0 0.5rem; border: 1px solid var(--muted); border-radius: 8px;
   background: var(--card); color: var(--muted); font: inherit; font-weight: 500; cursor: pointer; touch-action: manipulation;
@@ -791,7 +802,7 @@ footer h2 { margin-bottom: 1rem; font-size: 0.65rem; font-weight: 400; letter-sp
 @media (hover: hover) {
   .tabs a:not([aria-current]):hover { background: color-mix(in oklab, var(--head) 45%, transparent); }
   .parts a:not([aria-current]):hover { background: color-mix(in oklab, var(--accent-65) 35%, transparent); }
-  .switch button:not([aria-pressed="true"]):not(:disabled):hover { background: color-mix(in oklab, var(--chosen) 30%, transparent); }
+  .switch button:not([aria-pressed="true"]):not(:disabled):hover { background-color: color-mix(in oklab, var(--chosen) 30%, transparent); }
   .select select:hover { background: color-mix(in oklab, var(--chosen) 22%, var(--card)); }
   .finger-note:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--chosen) 30%, var(--card)); }
   .chip:hover { border-color: var(--fg); background: color-mix(in oklab, var(--line) 45%, var(--card)); }

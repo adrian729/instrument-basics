@@ -105,7 +105,15 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   // The note picker: the register chosen, and a button for each of its notes (pressed again, it lets go).
   const starts = i.registers.map((_, n) => i.registers.slice(0, n).reduce((sum, r) => sum + r.notes.length, 0));
   let picked = -1, register = i.registers.findIndex(r => !r.technique);
-  const registerSwitch = h("div", { className: "switch", role: "group", ariaLabel: "Register" });
+  const registerButtons = i.registers.map((r, n) => h("button", {
+    type: "button", className: r.technique ? "extended" : "",
+    ariaLabel: r.technique ? r.nav + " · extended" : r.nav,
+    onclick: () => { register = n; fill(); },
+  }, r.nav));
+  const registerSwitch = h("div", { className: "register-picker", hidden: i.registers.length < 2 },
+    h("div", { className: "switch", role: "group", ariaLabel: "Register" }, ...registerButtons),
+    i.registers.some(r => r.technique) && h("span", { className: "register-key" },
+      h("span", { className: "register-key-swatch", ariaHidden: "true" }), "Extended"));
   const noteRow = h("div", { className: "finger-notes", role: "group", ariaLabel: "Note" });
   const mapping = h("div", { className: `mapping${drawing.querySelector(".wide") ? " wide" : ""}` }, drawing, h("div", { className: "mapping-panel" }, diagram, shown));
 
@@ -125,8 +133,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
 
   // The register's notes, in the naming chosen.
   function fill() {
-    registerSwitch.hidden = i.registers.length < 2;
-    registerSwitch.replaceChildren(...i.registers.map((r, n) => h("button", { type: "button", attrs: { "aria-pressed": String(n === register) }, onclick: () => { register = n; fill(); } }, r.technique ? r.nav + " · extended" : r.nav)));
+    registerButtons.forEach((button, n) => button.setAttribute("aria-pressed", String(n === register)));
     noteRow.replaceChildren(...i.registers[register].notes.map((n, at) => {
       const index = starts[register] + at;
       return h("button", { type: "button", className: "finger-note", dataset: { index: String(index) }, attrs: { "aria-pressed": String(index === picked) }, onclick: () => show(index === picked ? -1 : index) }, ...shortName(n.pitch));
