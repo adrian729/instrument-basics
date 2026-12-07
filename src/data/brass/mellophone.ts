@@ -22,6 +22,6 @@ export const MELLOPHONE: Group = {
         HARMONICS,
       ],
       tip: TIP, tuning: SLIDE_TUNING(PLAYING.first),
-    }, VALVES_NOTATION, threeValves(SLIDES)),
+    }, VALVES_NOTATION, threeValves(SLIDES, "mellophone")),
   ],
 };

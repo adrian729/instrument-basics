@@ -14,8 +14,8 @@ import type { InstrumentId } from "../instrument";
 import { parseClarinet, type ClarinetFingering } from "../../notations/clarinet/notation";
 import { rows, type Register } from "../types";
 
-const TO_C7: InstrumentId[] = ["c-clarinet", "bb-clarinet", "a-clarinet"]; // (the E♭ and D clarinets' range ends at A6)
-const SOPRANO: InstrumentId[] = ["eb-clarinet", "d-clarinet", ...TO_C7], BASS: InstrumentId[] = ["bass-clarinet"];
+const FULL_SIZE: InstrumentId[] = ["c-clarinet", "bb-clarinet", "a-clarinet"];
+const SOPRANO: InstrumentId[] = ["eb-clarinet", "d-clarinet", ...FULL_SIZE], BASS: InstrumentId[] = ["bass-clarinet"];
 const RIGHT = "The right pinky's key instead: next to a note that takes the left pinky.";
 const LEFT = "The left pinky's key instead: next to a note that takes the right pinky.";
 const BOTH = (next: string) => `Both pinkies down, the right already on F: next to ${next}, the left pinky alone lifting. Yamaha's chart gives this one first.`;
@@ -91,16 +91,41 @@ export const CLARINET: Register<ClarinetFingering>[] = [
   },
   {
     id: "upper", name: "Upper altissimo", nav: "Upper",
-    about: "The top of each clarinet's range: written A6 on the E♭ and D clarinets, C7 on the C, B♭ and A, and D♯7 on the bass clarinet. Many fingerings work up here; the first is the guide's first.",
+    about: "The upper response varies with the mouthpiece, reed and register vent.",
+    technique: "Keep air pressure steady and raise the back of the tongue to voice the higher resonance. Use the indicated vents and check intonation before connecting the note to its neighbors.",
+    reference: {title:"The Woodwind Fingering Guide · upper altissimo", url:"https://www.wfg.woodwind.org/clarinet/cl_alt_4.html"},
     notes: rows(parseClarinet, [
       ["G#6", ["T R -23 F# | 1-3", "", SOPRANO], ["T R --- | --- G#", "", BASS], ["T R -23 | 1-3 F#", RIGHT, SOPRANO], ["T R --- | s4 --- G#", "Responds well at every dynamic, and in tune.", SOPRANO], ["T R --- | 1-- G#", "Easy to finger anywhere, and well in tune.", SOPRANO]],
       ["A6", ["T R -23 | --- F", "", SOPRANO], ["T R --- | s4 --- G#", "", BASS], ["T R -23 F | ---", LEFT, SOPRANO], ["R --- | 12- F#", "The thumb hole open: responds quickly, and in tune.", SOPRANO]],
-      ["A#6", ["T R G# -23 C# | --- G#", "", TO_C7], ["T R G# --- | s4 --- G#", "", BASS], ["T R G# -23 C# | s3 s4 ---", "In tune, and responds easily.", TO_C7]],
-      ["B6", ["T R G# 12- | 12-", "", TO_C7], ["T R 02- | 12-", "", BASS]],
-      ["C7", ["T R G# 1-- | 1-- F#", "", TO_C7], ["T R G# --- | s2 ---", "", BASS], ["T R A 1-- | --- G#", "Responds better than left 1 and right 1 with the G♯ key, without the A key.", TO_C7]],
-      ["C#7", ["T R G# 1-- | s4 1--", "Sharp, but easy to lip down.", BASS]],
-      ["D7", ["T R 023 | s1 ---", "", BASS]],
-      ["D#7", ["R 023 C# | ---", "The thumb hole open.", BASS]],
+      ["A#6", ["T R G# -23 C# | --- G#", "", SOPRANO], ["T R G# --- | s4 --- G#", "", BASS], ["T R G# -23 C# | s3 s4 ---", "In tune, and responds easily.", SOPRANO]],
+      ["B6", ["T R G# 12- | 12-", "", SOPRANO], ["T R 02- | 12-", "", BASS]],
+      ["C7", ["T R G# 1-- | 1-- F#", "", SOPRANO], ["T R G# --- | s2 ---", "", BASS], ["T R A 1-- | --- G#", "Responds better than left 1 and right 1 with the G♯ key, without the A key.", SOPRANO]],
+      ["C#7", ["T R 123 | 123 G#", "", FULL_SIZE], ["T R G# 1-- | s4 1--", "Sharp, but easy to lip down.", BASS]],
+      ["D7", ["T R --3 | --3 G#", "", FULL_SIZE], ["T R 023 | s1 ---", "", BASS]],
+      ["D#7", ["T R 123 E | 123 F", "", FULL_SIZE], ["R 023 C# | ---", "The thumb hole open.", BASS]],
+      ["E7", ["T R 12- | 123 G#", "", FULL_SIZE]],
+      ["F7", ["T R 123 | 123", "", FULL_SIZE]],
+      ["F#7", ["T R 123 | 123 G#", "", FULL_SIZE]],
+      ["G7", ["T R 12- | 123", "", FULL_SIZE]],
+      ["G#7", ["T R G# -2- E | -2- G#", "", FULL_SIZE]],
+      ["A7", ["T R -23 | --- G#", "", FULL_SIZE]],
+    ]),
+  },
+  {
+    id: "bass-upper", name: "Extreme altissimo", nav: "Extreme",
+    about: "Aber and Lerstad document this octave on the Boehm bass clarinet. The top C appears in Lerstad’s Solo.",
+    technique: "Voice the upper partial with a high tongue. Keep the register key down and use the indicated throat and side vents. The register-vent design affects which fingering speaks reliably.",
+    reference: {title: "Thomas Aber and Terje Lerstad’s bass clarinet fingerings", url: "https://www.circb.info/?q=node%2F11925"},
+    notes: rows(parseClarinet, [
+      ["E7", ["T R 1-- | --- G#", "", BASS]],
+      ["F7", ["T R 12- | --3 G#", "", BASS]],
+      ["F#7", ["T R 12- | 123 G#", "", BASS]],
+      ["G7", ["T R -2- | s2 --- G#", "Center the pitch by ear.", BASS]],
+      ["G#7", ["R -2- | s2 --3 G#", "Leave the thumb hole open.", BASS]],
+      ["A7", ["T R G# 123 | 1-3 G#", "", BASS]],
+      ["A#7", ["T R A 1-- | --3 G#", "", BASS]],
+      ["B7", ["R --- | 12- G#", "Leave the thumb hole open.", BASS]],
+      ["C8", ["T R G# 123 | -2- G#", "", BASS]],
     ]),
   },
 ];

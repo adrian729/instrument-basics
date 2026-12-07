@@ -49,7 +49,9 @@ export const FLUTES: Group = {
         PINKY("lifted or moved, as for low D, middle D, the foot joint's notes and the top notes from high B♭ up"),
       ],
       tip: "Most alternatives are for tuning, or for soft and loud playing, or to make a note speak, or for a fast slur. Try them with a tuner, and keep what works on yours.",
-    }, FLUTE_NOTATION, FLUTE),
+    }, FLUTE_NOTATION, FLUTE.map(r => r.id === "extreme" ? {
+      ...r, fingeringReference: {title: "Michio Aramaki · alto flute fingerings, columns 40–41", url: "https://www.asahi-net.or.jp/~td7m-armk/Fingering/AFl_FingeringT.pdf#page=2"},
+    } : r)),
     define({
       id: "piccolo", group: "flutes", name: "piccolo", kind: "Piccolo", clef: "treble", transposition: { steps: 7, semitones: 12 }, options: { drawing: "piccolo" },
       facts: [

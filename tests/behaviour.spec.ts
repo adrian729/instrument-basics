@@ -10,7 +10,7 @@ import {
 } from "./app";
 
 const FLUTE = instrument("flute"), PICCOLO = instrument("piccolo");
-const notesOf = (i: typeof FLUTE) => i.registers.flatMap((r) => r.notes);
+const notesOf = (i: typeof FLUTE, extended = false) => i.registers.filter(r => extended || !r.technique).flatMap((r) => r.notes);
 const part = (page: import("@playwright/test").Page, name: string) => parts(page).getByRole("link", { name, exact: true });
 
 test.describe("the home page", () => {
@@ -25,28 +25,28 @@ test.describe("the home page", () => {
     // Its registers, a tag each, from high to low: its main one (two, where it's described both ways), filled with the register's colour, and each other it sounds three quarters of or more, a dot of its colour.
     await expect(tile(page, "bb-clarinet")).toHaveText("B♭ clarinetIn B♭, sounding a tone lowerRegisters: SopraninoSoprano (main)AltoTenorBaritone");
     await expect(tile(page, "eb-clarinet").locator(".voice")).toHaveText(["Sopranino (main)", "Soprano", "Alto"]);
-    await expect(tile(page, "bass-clarinet").locator(".voice")).toHaveText(["Sopranino", "Soprano", "Alto", "Tenor", "Baritone", "Bass (main)"]);
-    await expect(tile(page, "euphonium").locator(".voice")).toHaveText(["Alto", "Tenor (main)", "Baritone (main)", "Bass"]);
+    await expect(tile(page, "bass-clarinet").locator(".voice")).toHaveText(["Alto", "Tenor", "Baritone", "Bass (main)"]);
+    await expect(tile(page, "euphonium").locator(".voice")).toHaveText(["Tenor (main)", "Baritone (main)", "Bass"]);
     await expect(tile(page, "baritone-sax").locator(".voice")).toHaveText(["Tenor", "Baritone (main)", "Bass"]);
     await expect(tile(page, "piccolo").locator(".voice")).toHaveText(["Sopranino (main)"]);
     for (const i of INSTRUMENTS) await expect(tile(page, i.id).locator(".voice.main"), i.id).toHaveCount(i.mains.length);
     // A register covered in part: half a dot (the bass clarinet's sopranino, three notes short); every note of it: a whole one.
-    await expect(tile(page, "bass-clarinet").locator(".voice.part")).toHaveText(["Sopranino"]);
+    await expect(tile(page, "bb-trumpet").locator(".voice.part")).toHaveText(["Sopranino", "Tenor"]);
     await expect(tile(page, "bb-trumpet").locator(".voice")).toHaveText(["Sopranino", "Soprano (main)", "Alto", "Tenor"]);
     await expect(tile(page, "bb-trumpet").locator(".voice:not(.part)")).toHaveText(["Soprano (main)", "Alto"]);
-    expect(await tile(page, "bass-clarinet").locator(".voice.part").evaluate((e) => getComputedStyle(e, "::before").backgroundImage)).toContain("linear-gradient");
+    expect(await tile(page, "bb-trumpet").locator(".voice.part").first().evaluate((e) => getComputedStyle(e, "::before").backgroundImage)).toContain("linear-gradient");
     const colour = (l: Locator, pseudo?: string) => l.evaluate((e, p) => getComputedStyle(e, p).backgroundColor, pseudo);
     const tag = (id: string, name: string) => tile(page, id).locator(".voice", { hasText: name });
     const filled = await Promise.all(["Sopranino", "Soprano", "Alto", "Tenor", "Baritone", "Bass"].map((name, n) => colour(tag(["piccolo", "flute", "alto-sax", "tenor-sax", "baritone-sax", "bass-clarinet"][n], name))));
     expect(new Set(filled).size, "a colour for each register").toBe(6);
-    expect(await colour(tag("bass-clarinet", "Soprano"), "::before"), "a register covered: a dot of its colour").toBe(filled[1]);
-    expect(await colour(tag("bass-clarinet", "Soprano")), "and no fill").toBe("rgba(0, 0, 0, 0)");
+    expect(await colour(tag("bass-clarinet", "Alto"), "::before"), "a register covered: a dot of its colour").toBe(filled[2]);
+    expect(await colour(tag("bass-clarinet", "Alto")), "and no fill").toBe("rgba(0, 0, 0, 0)");
     expect(await colour(tag("bb-clarinet", "Soprano")), "the same register, the same colour").toBe(filled[1]);
     // A register's row, among the brass: its colour before its name.
     expect(await colour(page.locator(".family-name", { hasText: "Alto register" }), "::before")).toBe(filled[2]);
     await expect(tile(page, "bb-clarinet-german").locator(".tile-name")).toHaveText("B♭ clarinet"); // (its row says which system)
     await expect(tile(page, "flute")).toHaveText("FluteIn C, sounding as writtenRegisters: SopraninoSoprano (main)Alto");
-    await expect(tile(page, "euphonium").locator(".tile-name")).toHaveText("Euphonium");
+    await expect(tile(page, "euphonium").locator(".tile-name")).toHaveText("Noncompensating euphonium");
     // The drawing alone: no key named, no inset.
     await expect(tiles(page).locator("svg.sketch")).toHaveCount(INSTRUMENTS.length);
     await expect(tiles(page).locator("svg :is(text, .key, .leader, clipPath)")).toHaveCount(0);
@@ -121,7 +121,7 @@ test.describe("the home page", () => {
     // The registers, each over its voice's two octaves; the scale, each octave's C and its frequency.
     await expect(page.locator(".voices-part .reach-name")).toHaveText(["Sopranino", "Soprano", "Alto", "Tenor", "Baritone", "Bass"]);
     await expect(page.locator(".voices-part li").nth(1)).toHaveAttribute("title", "Soprano: C4 – C6, 262–1047 Hz");
-    await expect(page.locator(".scale-mark")).toHaveText(["C2 65 Hz", "C3 131 Hz", "C4 262 Hz", "C5 523 Hz", "C6 1047 Hz", "C7 2093 Hz", "C8 4186 Hz"]);
+    await expect(page.locator(".scale-mark")).toHaveText(["C1 33 Hz", "C2 65 Hz", "C3 131 Hz", "C4 262 Hz", "C5 523 Hz", "C6 1047 Hz", "C7 2093 Hz", "C8 4186 Hz"]);
     // The instruments, by register, each from the highest: a bar from the lowest note it sounds to the highest, under its drawing alone.
     await expect(page.locator(".ranges-groups .ranges-label")).toHaveText(["Sopranino", "Soprano", "Alto", "Tenor", "Baritone", "Bass"]);
     // Each register in its colour: its bar, and the rule over its instruments.
@@ -131,16 +131,16 @@ test.describe("the home page", () => {
     const columns = page.locator(".ranges-groups a.range-of");
     await expect(page.locator(".ranges-groups svg.sketch")).toHaveCount(INSTRUMENTS.length); // (a drawing each, those of one instrument in two key systems stacked in one column)
     const column = (id: string) => page.locator(`.ranges-groups a.range-of[data-instrument="${id}"]`);
-    await expect(column("bb-clarinet")).toHaveAttribute("title", "B♭ clarinet: it sounds D3 – B♭6, 147–1865 Hz");
-    await expect(column("bb-clarinet").locator(".reach-end")).toHaveText(["B♭6", "D3"]);
-    await expect(column("piccolo")).toHaveAttribute("title", "Piccolo: it sounds D5 – D8, 587–4699 Hz");
+    await expect(column("bb-clarinet")).toHaveAttribute("title", "B♭ clarinet: sounding pitch. Standard D3 – F6. Extended F♯6 – G7. 147–3136 Hz");
+    await expect(column("bb-clarinet").locator(".reach-end")).toHaveText(["D3", "G7"]);
+    await expect(column("piccolo")).toHaveAttribute("title", "Piccolo: sounding pitch. Standard D5 – C8. Extended C♯8 – D8. 587–4699 Hz");
     // To scale: a semitone the same step everywhere, an instrument's bar against the scale's marks and the registers' bars.
     const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
     const step = ((await box(".scale-mark:nth-child(3)")).y - (await box(".scale-mark:nth-child(4)")).y) / 12; // (C4 to C5)
     expect(step).toBeGreaterThan(4);
     const clarinet = await box('.range-of[data-instrument="bb-clarinet"] .reach'), trumpet = await box('.range-of[data-instrument="bb-trumpet"] .reach'), soprano = await box(".voices-part li:nth-child(2) .reach");
-    expect(Math.abs(clarinet.height - 45 * step)).toBeLessThanOrEqual(2); // (D3 to B♭6: 45 notes)
-    expect(Math.abs((trumpet.y + trumpet.height) - (clarinet.y + clarinet.height) + 2 * step)).toBeLessThanOrEqual(2); // (its lowest, E3, two over the clarinet's D3)
+    expect(Math.abs(clarinet.height - 54 * step)).toBeLessThanOrEqual(2); // (D3 to G7: 54 notes)
+    expect(Math.abs((trumpet.y + trumpet.height) - (clarinet.y + clarinet.height) - 10 * step)).toBeLessThanOrEqual(2); // (pedal E2 lies ten semitones below D3)
     expect(Math.abs(soprano.height - 25 * step)).toBeLessThanOrEqual(2); // (C4 to C6)
     expect(Math.abs((soprano.y + soprano.height) - (clarinet.y + clarinet.height) + 10 * step)).toBeLessThanOrEqual(2); // (C4, ten over D3)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -186,9 +186,9 @@ test.describe("an instrument's page", () => {
     await expect(page).toHaveTitle("Instrument Basics | Flute fingering chart");
     await expect(tab(page, "Instrument")).toHaveAttribute("aria-current", "page");
     await expect(page.locator("h1")).toHaveText("The flute");
-    const notes = notesOf(FLUTE);
-    await expect(page.locator(".glance dt")).toHaveText(["Pitch", "Written range", "Charted"]);
-    await expect(page.locator(".glance dd")).toHaveText(["In C: it sounds as written", rangeText(notes[0].pitch, notes.at(-1)!.pitch), `${notes.length} notes, ${notes.reduce((sum, n) => sum + n.fingerings.length, 0)} fingerings`]);
+    const notes = notesOf(FLUTE, true);
+    await expect(page.locator(".glance dt")).toHaveText(["Pitch", "Standard written range", "Extended · written", "Charted"]);
+    await expect(page.locator(".glance dd")).toHaveText(["In C: it sounds as written", "B3 – C7", "C♯7 – G♯7", `${notes.length} notes, ${notes.reduce((sum, n) => sum + n.fingerings.length, 0)} fingerings`]);
     await expect(page.locator(".facts li")).toHaveCount(FLUTE.facts.length);
     await expect(page.locator(".facts")).toContainText("The foot joint");
     await expect(drawing(page)).toHaveAttribute("aria-label", "A drawing of the flute, its keys named");
@@ -215,9 +215,9 @@ test.describe("an instrument's page", () => {
 
   test("a transposing instrument: the key it's in, and its range as it's heard", async ({ page }) => {
     await open(page, {}, "/?instrument=bb-clarinet");
-    await expect(page.locator(".glance dt")).toHaveText(["Pitch", "Written range", "Sounding range", "Charted"]);
+    await expect(page.locator(".glance dt")).toHaveText(["Pitch", "Standard written range", "Standard sounding range", "Extended · written","Extended · sounding", "Charted"]);
     await expect(page.locator(".glance dd").first()).toHaveText("In B♭: it sounds a tone lower than written");
-    await expect(page.locator(".glance dd").nth(2)).toHaveText("D3 – B♭6");
+    await expect(page.locator(".glance dd").nth(2)).toHaveText("D3 – F6");
   });
 
   test("the Fingerings view: the registers in order, every note a card, letters and the alternatives folded", async ({ page }) => {
@@ -225,8 +225,8 @@ test.describe("an instrument's page", () => {
     await show(page, "Fingerings");
     await expect(page).toHaveURL(/\?instrument=flute&view=fingerings$/);
     await expect(page.locator("h1")).toHaveText("Fingerings for the flute");
-    await expect(registers(page).locator("h2")).toHaveText(FLUTE.registers.map((r) => r.name));
-    await expect(parts(page).getByRole("link")).toHaveText(FLUTE.registers.map((r) => r.nav));
+    await expect(registers(page).locator("h2")).toHaveText(FLUTE.registers.filter(r => !r.technique).map((r) => r.name));
+    await expect(parts(page).getByRole("link")).toHaveText(FLUTE.registers.filter(r => !r.technique).map((r) => r.nav));
     expect(await cards(page).evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.note))).toEqual(notesOf(FLUTE).map((n) => n.id));
     await expect(nameSeen(card(page, "D4"))).toHaveText("D4");
     await expect(nameSeen(card(page, "C#4"))).toHaveText("C♯4 / D♭4");
@@ -290,6 +290,7 @@ test.describe("an instrument's page", () => {
     await expect(card(page, "G#4").locator(".staff .accidental")).toHaveCount(2);
     await expect(card(page, "B3").locator(".staff .line")).toHaveCount(5 + 1); // the staff and middle C's
     await expect(card(page, "C7").locator(".staff .line")).toHaveCount(5 + 5);
+    await page.getByRole("button", {name:"Include extended"}).click();
     await expect(card(page, "F7").locator(".staff .line")).toHaveCount(5 + 7);
     // Every staff at one scale.
     const scale = await page.locator("svg.staff").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height / (e as SVGSVGElement).viewBox.baseVal.height));
@@ -301,7 +302,7 @@ test.describe("the overview", () => {
   test("every note small: its name, its standard fingering stood up, how many alternatives it has", async ({ page }) => {
     await openChart(page, "overview");
     await expect(page.locator("h1")).toHaveText("Fingerings for the flute");
-    await expect(registers(page).locator("h2")).toHaveText(FLUTE.registers.map((r) => r.name));
+    await expect(registers(page).locator("h2")).toHaveText(FLUTE.registers.filter(r => !r.technique).map((r) => r.name));
     await expect(page.locator("main button.note.mini > svg.keys")).toHaveCount(notesOf(FLUTE).length);
     await expect(page.locator("main .fingering, main .staff, main details")).toHaveCount(0);
     await expect(switchButton(page, "alternatives", "open")).toHaveCount(0); // (nothing to fold)
@@ -315,7 +316,7 @@ test.describe("the overview", () => {
     expect(await pressed(card(page, "G#4"))).toEqual(["e-flat", "g-sharp", "left1", "left2", "left3", "thumb-b"]);
     const box = (await card(page, "G#4").locator("svg.keys").boundingBox())!;
     expect(box.height).toBeGreaterThan(box.width * 2);
-    await expect(page.locator(".view-head")).toContainText("The diagram stands up");
+    await expect(page.locator(".view-head")).not.toContainText("The diagram stands up");
   });
 
   test("a brass instrument's: its valves alone, a whole register in a row", async ({ page }) => {
@@ -373,22 +374,14 @@ test.describe("the instrument's keys", () => {
     }
   });
 
-  test("the German bass clarinet's four rear thumb paddles can each be found and tapped @phone", async ({ page }) => {
+  test("the German bass clarinet shows only confirmed right-thumb assignments @phone", async ({ page }) => {
     await open(page, {}, "/?instrument=bass-clarinet-german&view=instrument");
-    const paddles = drawing(page).locator(".key:has(.touch)");
-    await expect(paddles).toHaveCount(4);
-    for (const [note, key, position] of [
-      ["C3", "low-c", "upper-left"], ["C♯3 / D♭3", "low-c-sharp", "lower-left"],
-      ["D3", "low-d", "lower-right"], ["D♯3 / E♭3", "low-e-flat", "upper-right"],
-    ]) {
-      await noteSelect(page).selectOption({ label: note });
-      await expect(paddles.and(drawing(page).locator(".down"))).toHaveAttribute("data-key", key);
-      await expect(shown(page)).toContainText(position);
-      await paddles.and(drawing(page).locator(`[data-key="${key}"]`)).tap();
-      await expect(diagram(page).locator(`[data-key="${key}"]`)).toHaveClass(/lit/);
-    }
+    await noteSelect(page).selectOption({ label: "C3" });
+    await expect(shown(page)).toContainText("missing a verified fingering");
+    await expect(diagram(page)).toHaveCount(0);
     await noteSelect(page).selectOption({ label: "E3" });
-    await expect(paddles.and(drawing(page).locator(".down"))).toHaveCount(0);
+    await expect(shown(page)).toContainText("Both pinkies");
+    await expect(drawing(page).locator('[data-key="low-c"]')).toHaveCount(0);
   });
 
   test("a tap on either rear thumb key of the baritone sax lights its own fingering @phone", async ({ page }) => {
@@ -442,7 +435,7 @@ test.describe("the instrument's keys", () => {
     await page.keyboard.press("Enter");
     await expect(step(page, "The note below")).toBeDisabled();
     await expect(noteSelect(page)).toBeFocused();
-    await noteSelect(page).selectOption({ label: "F7" });
+    await noteSelect(page).selectOption({ label: "G♯7 / A♭7" });
     await expect(step(page, "The note above")).toBeDisabled();
   });
 
@@ -669,9 +662,11 @@ test.describe("the controls", () => {
     await kind(page, "bass-clarinet-german").click();
     await expect(html(page)).toHaveAttribute("data-instrument", "bass-clarinet-german");
     await expect(system(page, "German")).toHaveAttribute("aria-pressed", "true");
-    await expect(card(page, "C3").locator('svg.keys [data-key="low-c"].down')).toHaveCount(1);
+    await expect(card(page, "C3")).toHaveCount(0);
+    await expect(card(page, "E3")).toBeVisible();
     await system(page, "Boehm").click();
     await expect(html(page)).toHaveAttribute("data-instrument", "bass-clarinet");
+    await expect(card(page, "C3")).toBeVisible();
   });
 
   test("each group comes back to the kind last chosen in it, or the one a link opened", async ({ page }) => {
@@ -856,13 +851,14 @@ test.describe("the page", () => {
 
   test("the last part marked at the page's end, though too short to reach the top", async ({ page }) => {
     await openChart(page, "overview", {}, "/?instrument=piccolo");
-    await part(page, "Top").click();
-    await expect(part(page, "Top")).toHaveAttribute("aria-current", "location");
+    await page.getByRole("button", {name:"Include extended"}).click();
+    await part(page, "4th").click();
+    await expect(part(page, "4th")).toHaveAttribute("aria-current", "location");
     // At the page's end after another's link: the last, not the one linked.
-    await page.goto("/?instrument=flute&view=fingerings#low");
+    await page.goto("/?instrument=flute&view=fingerings&range=extended#low");
     await expect(part(page, "1st octave")).toHaveAttribute("aria-current", "location");
     await page.keyboard.press("End");
-    await expect(part(page, "Top")).toHaveAttribute("aria-current", "location");
+    await expect(part(page, "4th")).toHaveAttribute("aria-current", "location");
     // The Instrument view's parts, the same.
     await show(page, "Instrument");
     await part(page, "Registers").click();
@@ -1111,4 +1107,21 @@ test.describe("the page", () => {
     await dialog(page).getByRole("button", { name: "Close" }).tap();
     await expect(dialog(page)).toBeHidden();
   });
+});
+
+test("full and compact charts share pitch order and keep extended techniques on the full chart", async ({page}) => {
+  await openChart(page, "fingerings", {}, "/?instrument=bb-trumpet");
+  const extended = page.getByRole("button", {name:"Include extended"});
+  await expect(cards(page).first()).toHaveAttribute("data-note", "F#3");
+  await extended.click();
+  await expect(cards(page).first()).toHaveAttribute("data-note", "F#2");
+  await expect(cards(page).last()).toHaveAttribute("data-note", "C7");
+  await expect(page.locator("#pedals .register-technique a").first()).toBeVisible();
+  const order = await cards(page).evaluateAll(ns => ns.map(n => n.getAttribute("data-note")));
+  await show(page, "Overview");
+  await expect(extended).toHaveAttribute("aria-pressed", "true");
+  expect(await cards(page).evaluateAll(ns => ns.map(n => n.getAttribute("data-note")))).toEqual(order);
+  await expect(page.locator("main .register-technique, section.register .about")).toHaveCount(0);
+  await page.getByRole("button", {name:"Standard",exact:true}).click();
+  await expect(cards(page).first()).toHaveAttribute("data-note", "F#3");
 });

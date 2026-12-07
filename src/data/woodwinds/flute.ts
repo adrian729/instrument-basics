@@ -1,7 +1,6 @@
 // Every note of the Boehm concert flute, from the foot joint's low B (with a B foot; low C with the usual C
-// foot) to F7, in the fourth octave. A flute sounds as written. The alto flute's too, fingered alike, from low C
-// (its C foot) to C7 (sounding G6), the top of its range in Wikipedia's "Alto flute" below an altissimo: the B
-// foot's fingerings and the fourth octave are the concert flute's alone. Each note's first fingering is the
+// foot) to G♯7, in the fourth octave. A flute sounds as written. The alto flute's too, fingered alike, from low C
+// (its C foot) to C7 (sounding G6), with extended fingerings through written E7 on Aramaki's alto. Each note's first fingering is the
 // standard one; the rest are alternatives, for tuning, soft or loud playing, response, or slurs. From The
 // Woodwind Fingering Guide's flute pages (wfg.woodwind.org/flute/fl_alt_1.html, _2, _3, _4), its comments
 // adapted: a choice of its alternatives, one or a few for each purpose, never those that need a half-covered
@@ -10,7 +9,7 @@ import { parseFlute, type FluteFingering } from "../../notations/flute/notation"
 import { rows, type Register } from "../types";
 import type { InstrumentId } from "../instrument";
 
-const FLUTE_ONLY: InstrumentId[] = ["flute"]; // (not the alto flute: a B foot's, and the fourth octave)
+const FLUTE_ONLY: InstrumentId[] = ["flute"]; // Fingerings specific to the concert flute or its B foot.
 
 export const FLUTE: Register<FluteFingering>[] = [
   {
@@ -70,14 +69,19 @@ export const FLUTE: Register<FluteFingering>[] = [
     ]),
   },
   {
-    id: "extreme", name: "Extreme top", nav: "Top",
+    id: "extreme", name: "Fourth octave", nav: "4th",
+    technique: "Narrow the air jet and direct it higher across the embouchure hole. Use the cross-fingering shown to stabilize the upper partial and check its pitch against a reference.",
+    reference: {title: "The Woodwind Fingering Guide · fourth octave", url: "https://www.wfg.woodwind.org/flute/fl_alt_4.html"},
     about: "The fourth octave: in contemporary music and a few solos, hardly ever in orchestral parts. Very fast air, and loud. Every flute answers these differently: try each fingering.",
     notes: rows(parseFlute, [
-      ["C#7", ["- -2- G# | 1--", "", FLUTE_ONLY], ["- -23 G# | 1--", "Flat.", FLUTE_ONLY], ["- -2- | 1-- giz", "On a B foot, with the gizmo key: try it if the first is hard to make speak.", FLUTE_ONLY]],
-      ["D7", ["B --3 | 12- lowC", "The right pinky on the low C roller.", FLUTE_ONLY], ["B --3 | 12- Eb", "The E♭ key instead of low C: the top notes differ from flute to flute, so try both.", FLUTE_ONLY], ["Bb --- | --3 lowC lowB", "Use both rollers. Speaks well. Needs a B foot.", FLUTE_ONLY], ["Bb --- | --3", "Easy to finger, but harder to make speak than with a foot key down.", FLUTE_ONLY]],
-      ["D#7", ["B --3 G# | -2- trD", "Right 2 and the D trill key.", FLUTE_ONLY], ["B --3 | -2-", "Flat, with fewer keys.", FLUTE_ONLY]],
-      ["E7", ["- 12- | -2- trD#", "Sharp. On an open-hole flute, cover most of left 3's hole to bring it down.", FLUTE_ONLY], ["- 12- | --3 Eb lowC# trD#", "Sharp, but speaks very easily.", FLUTE_ONLY]],
+      ["C#7", "- -2- G# | 1--", ["- -23 G# | 1--", "Flat.", FLUTE_ONLY], ["- -2- | 1-- giz", "On a B foot, with the gizmo key: try it if the first is hard to make speak.", FLUTE_ONLY]],
+      ["D7", ["B --3 | 12- lowC", "The right pinky on the low C roller."], ["B --3 | 12- Eb", "The E♭ key instead of low C: the top notes differ from flute to flute, so try both.", FLUTE_ONLY], ["Bb --- | --3 lowC lowB", "Use both rollers. Speaks well. Needs a B foot.", FLUTE_ONLY], ["Bb --- | --3", "Easy to finger, but harder to make speak than with a foot key down.", FLUTE_ONLY]],
+      ["D#7", ["B --3 G# | -2- trD", "Right 2 and the D trill key.", FLUTE_ONLY], ["B --3 | -2-", "Flat, with fewer keys.", FLUTE_ONLY], ["B --3 G# | -2- trD lowC", "Aramaki uses the low C roller and the D trill key. The note speaks reluctantly and tends sharp on his alto.", ["alto-flute"]]],
+      ["E7", ["- 12- | -2- trD#", "Sharp. On an open-hole flute, cover most of left 3's hole to bring it down.", FLUTE_ONLY], ["- 12- | --3 Eb lowC# trD#", "Sharp, but speaks very easily.", FLUTE_ONLY], ["- 123 | -2- trD# lowC", "Use the low C roller and the D♯ trill key. Aramaki marks this note very sharp and slow to speak.", ["alto-flute"]]],
       ["F7", ["- -2- | -2- trD#", "Left 2, right 2 and the D♯ trill key.", FLUTE_ONLY], ["B 1-3 | 1-3 Eb lowC lowB", "E♭ and both rollers. Sharp. Needs a B foot.", FLUTE_ONLY]],
+      ["F#7", ["B -23 G# | -23", "Use a focused jet and keep the G♯ lever open.", FLUTE_ONLY]],
+      ["G7", ["B -23 G# | -2- trD", "Robert Dick’s fourth-octave G uses the D trill key with right 2.", FLUTE_ONLY]],
+      ["G#7", ["B -23 G# | -23 trD lowC lowB", "Use the D trill with the right index finger and take the low B position with the right pinky. This fingering requires a B foot.", FLUTE_ONLY]],
     ]),
   },
 ];

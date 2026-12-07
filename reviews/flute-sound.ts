@@ -4,28 +4,34 @@ import type { FluteFingering } from "../src/notations/flute/notation";
 
 // These are reference ventings for recognizing a written fingering. Only the
 // physical contact solver can rotate metal or change an observed pad state.
-function referencePads(f: FluteFingering): string[] {
+function referencePads(f: FluteFingering, piccolo: boolean): string[] {
   const [index, a, g] = f.left;
   const [rightF, e, d] = f.right;
   const pads: Record<string, boolean> = {
-    "C key": index,
+    [piccolo ? "C key" : "Upper C♯"]: index,
     "Thumb B": !!f.thumb,
-    "Second thumb pad": !!f.thumb,
     "B♭": a || rightF || f.thumb === "Bb" || f.extras.includes("side"),
     A: a,
     "Upper G": g,
-    "Lower G": g || e,
+    "Lower G": g || (piccolo && e),
     "Rear G♯": !f.gSharp,
     "F♯": rightF || e || d,
     F: rightF, E: e, D: d,
-    "E♭": !f.eFlat,
+    [piccolo ? "E♭" : "Foot E♭"]: !f.eFlat,
     "D trill": !f.extras.includes("trD"),
     "D♯ trill": !f.extras.includes("trD#"),
   };
+  if (piccolo) pads["Second thumb pad"] = !!f.thumb;
+  else {
+    pads["Foot C♯"] = f.foot.includes("lowC#") || f.foot.includes("lowC");
+    pads["Foot C"] = f.foot.includes("lowC");
+    pads["Foot B"] = f.foot.includes("lowB") || f.foot.includes("giz");
+  }
   return Object.keys(pads).filter(key => pads[key]);
 }
 
-export function piccoloSound(
+export function fluteSound(
+  instrument: "flute" | "piccolo",
   registers: Register<FluteFingering>[],
   // The octave the note picker shows: the one a set of closed pads is heard in.
   register: () => string,
@@ -37,8 +43,8 @@ export function piccoloSound(
   const byPreset = new Map<string, { note: string; register: string; venting: string }>();
   for (const range of registers) {
     for (const note of range.notes) {
-      note.fingerings.forEach((f, index) => {
-        const venting = signature(referencePads(f));
+      note.fingerings.filter(f => !f.only || f.only.includes(instrument)).forEach((f, index) => {
+        const venting = signature(referencePads(f, instrument === "piccolo"));
         const key = range.id + "/" + venting;
         // Where a venting is shared within a register, prefer the standard fingering.
         if (index === 0 || !bySeats.has(key)) bySeats.set(key, note.id);
@@ -57,7 +63,7 @@ export function piccoloSound(
     const note = chosen?.register === register() && chosen.venting === seats
       ? chosen.note : bySeats.get(register() + "/" + seats);
     const label = note?.replace("#", "♯");
-    const sounding = label && label.slice(0, -1) + (Number(label.slice(-1)) + 1);
+    const sounding = label && label.slice(0, -1) + (Number(label.slice(-1)) + Number(instrument === "piccolo"));
     output.value = note ? "Written " + label + " · sounds " + sounding : "";
     if (!context || !gain || !tone) return;
     const time = context.currentTime;
@@ -65,7 +71,7 @@ export function piccoloSound(
     gain.gain.setTargetAtTime(enabled.checked && note && !document.hidden ? .075 : 0, time, .018);
     if (!note) return;
     const semitones: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-    const midi = 12 * (Number(note.slice(-1)) + 2) + semitones[note[0]] + Number(note.includes("#"));
+    const midi = 12 * (Number(note.slice(-1)) + 1 + Number(instrument === "piccolo")) + semitones[note[0]] + Number(note.includes("#"));
     tone.frequency.setTargetAtTime(440 * 2 ** ((midi - 69) / 12), time, .008);
   }
   enabled.addEventListener("change", () => {

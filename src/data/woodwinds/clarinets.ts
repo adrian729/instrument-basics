@@ -8,6 +8,7 @@ import { AT_WRITTEN_PITCH, define, type Group } from "../instrument";
 import { DRAWINGS } from "../drawn";
 import { CLARINET } from "./clarinet";
 import { OEHLER } from "./oehler";
+import { parsePitch } from "../types";
 import { BASS_CLARINET_TUNING, CLARINET_TUNING, TUNING_SOURCES } from "../tuning";
 
 const WFG = "https://www.wfg.woodwind.org/clarinet/";
@@ -32,6 +33,11 @@ const IN_C = "<b>Orchestras used it</b> from the Classical era until about 1910;
 const OEHLER_IS = "<b>The German (Oehler) system</b>, played mostly in Germany and Austria: Müller's clarinet as Oskar Oehler finished it about 1905, with extra tone holes to put the forked B♭ and F in tune, a narrower bore and a longer, narrower mouthpiece.";
 const OEHLER_FINGERS = "<b>Fingered unlike the Boehm clarinet</b> in places: the pinkies' keys aren't doubled (low E and clarion B take both pinkies), the thumb alone is F♯, F is left 1 with a side key, B♭ is right 1 and 2 with a sliver key, and clarion C is left 2. The throat notes and the altissimo are much as on the Boehm.";
 
+const germanBassLowNotes = ["C3", "C#3", "D3", "D#3"].map(id => ({
+  id, pitch: parsePitch(id), fingerings: [],
+  missingFingering: "We’re missing a verified fingering for this note.",
+}));
+
 export const CLARINETS: Group = {
   id: "clarinets",
   name: "Clarinets",
@@ -39,7 +45,7 @@ export const CLARINETS: Group = {
   default: "bb-clarinet",
   sources: [
     ["Fingerings", `<a href="${WFG}">The Woodwind Fingering Guide</a>, its comments adapted. Boehm clarinet, basic: <a href="${WFG}cl_bas_1.html">chalumeau</a>, <a href="${WFG}cl_bas_2.html">clarion</a>, <a href="${WFG}cl_bas_3.html">lower altissimo</a>; alternate: <a href="${WFG}cl_alt_1.html">chalumeau and throat</a>, <a href="${WFG}cl_alt_4.html">upper altissimo</a>. Bass clarinet: <a href="${WFG}basscl_alt_1.html">chalumeau</a>, <a href="${WFG}basscl_alt_2.html">altissimo</a>.`],
-    ["German system", `The guide's Oehler/Albert pages, its comments adapted (basic: <a href="${WFG}ocl_bas_1.html">chalumeau</a>, <a href="${WFG}ocl_bas_2.html">clarion</a>, <a href="${WFG}ocl_bas_3.html">altissimo</a>; alternate: <a href="${WFG}ocl_alt_4.html">upper altissimo</a>), checked against <a href="https://data.yamaha.com/files/download/other_assets/5/331715/G_Clarinet_2013_web.pdf">Yamaha's German-system clarinet owner's manual</a> and <a href="https://a-klarinette.de/files/A-KLARINETTE/content/dokumente/Klarinette_Grifftabelle.pdf">A-Klarinette's fingering chart</a>. The German bass clarinet: its altissimo from <a href="https://shop.hueyng.de/media/custom_media/Grifftabellen/Grifftabelle_Bassklarinette_deutsch.pdf">Harald Hüyng's chart</a> (klarinettenbau.de), which gives every fingering below as the B♭ clarinet's; its four right thumb keys from <a href="https://www.uebel-klarinetten.de/en/klarinetten/bassklarinette-modell-740">F. Arthur Uebel's model 740</a> and <a href="https://a-klarinette.de/grifftabellen">A-Klarinette's chart for its high register</a>, which names them.`],
+    ["German system", `The guide's Oehler/Albert pages, its comments adapted (basic: <a href="${WFG}ocl_bas_1.html">chalumeau</a>, <a href="${WFG}ocl_bas_2.html">clarion</a>, <a href="${WFG}ocl_bas_3.html">altissimo</a>; alternate: <a href="${WFG}ocl_alt_4.html">upper altissimo</a>), checked against <a href="https://data.yamaha.com/files/download/other_assets/5/331715/G_Clarinet_2013_web.pdf">Yamaha's German-system clarinet owner's manual</a> and <a href="https://a-klarinette.de/files/A-KLARINETTE/content/dokumente/Klarinette_Grifftabelle.pdf">A-Klarinette's fingering chart</a>. For German-system bass clarinet, the altissimo fingerings come from <a href="https://shop.hueyng.de/media/custom_media/Grifftabellen/Grifftabelle_Bassklarinette_deutsch.pdf">Harald Hüyng's chart</a> (klarinettenbau.de), which also specifies B♭ clarinet fingerings from written E3 through C6. <a href="https://a-klarinette.de/grifftabellen">A-Klarinette</a> identifies the four pitches of the low-C extension. <a href="https://www.die-klarinetten.de/faq.html">Die Klarinetten</a> describes the right-thumb keys and how their layout varies.`],
     ["Ranges and keys", `Wikipedia's <a href="https://en.wikipedia.org/wiki/Clarinet">Clarinet</a>, <a href="https://en.wikipedia.org/wiki/Soprano_clarinet">Soprano clarinet</a> (the C clarinet), <a href="https://en.wikipedia.org/wiki/E-flat_clarinet">E-flat clarinet</a> (the D clarinet too), <a href="https://en.wikipedia.org/wiki/Bass_clarinet">Bass clarinet</a>, <a href="https://en.wikipedia.org/wiki/Oehler_system">Oehler system</a> and <a href="https://de.wikipedia.org/wiki/Oehler-System">Oehler-System</a> (German). The bass clarinet's low D lever is placed as in the YCL-622's chart in <a href="${YAMAHA_MANUAL}">Yamaha's clarinet owner's manual</a>. The right-thumb roller layout follows <a href="https://patents.google.com/patent/US4809580A/en">Yamaha’s low-key mechanism, figure 1</a>. The German soprano’s pinky keys are identified in <a href="https://a-klarinette.de/files/A-KLARINETTE/content/dokumente/Klappenbezeichnungen_2.pdf">A-Klarinette’s labelled photograph of the 457II-22</a>.`],
     TUNING_SOURCES.clarinets,
     DRAWINGS(["Yamaha Corporation", "YCL-CSGIII clarinet", "Yamaha Clarinet YCL-CSGIII.tif"], ["Yamaha Corporation", "YCL-622II bass clarinet", "Yamaha Bass Clarinet YCL-622II.jpg"], ["Yamaha Corporation", "YCL-457II-22 German-system clarinet", "Yamaha Clarinet YCL-457II-22 (8K).jpg"], ["F. Arthur Uebel", "German-system bass clarinet", "FAU Bass dt.jpg"]),
@@ -72,7 +78,7 @@ export const CLARINETS: Group = {
         "<b>Its lowest notes.</b> Every bass clarinet has a low E♭ key; a low C one adds D, C♯ and C, the chart's first three notes. On a low E♭ bass clarinet, start at E♭.",
         "<b>Fingered like the B♭ clarinet</b> up to clarion C. From altissimo D up, left 1 is mostly half-holed, its key pressed and the small hole in its plate left open, where the smaller clarinets lift it.",
       ],
-    }, CLARINET_NOTATION, CLARINET),
+    }, CLARINET_NOTATION, CLARINET.map(r => r.id === "upper" ? {...r, reference: {title: "The Woodwind Fingering Guide · bass clarinet altissimo", url: WFG + "basscl_alt_2.html"}} : r)),
     define({
       ...german("eb-clarinet-german", "E♭", 2, 3, SMALL), options: { drawing: "german-clarinet", drawnAs: "a German-system B♭ clarinet (the E♭ clarinet is smaller, its keys laid out the same)" },
       facts: [AT_WRITTEN_PITCH, OEHLER_IS, OEHLER_FINGERS, TWELFTH],
@@ -95,12 +101,16 @@ export const CLARINETS: Group = {
     }, OEHLER_NOTATION, OEHLER),
     define({
       ...german("bass-clarinet-german", "Bass", -8, -14, undefined, "bass"), options: { bass: true, drawing: "german-bass-clarinet" },
+      rangeNote: "This range includes the low-C extension. We’re missing verified fingerings for written C3 through E♭3.",
       facts: [
         `<b>An octave below the B♭ clarinet</b>, and read in treble clef. ${WRITTEN}`,
-        "<b>Its lowest notes.</b> Four keys under the right thumb on a low C bass clarinet: low E♭, D, C♯ and C, the chart's first four notes. On a low E♭ one, start at E♭.",
         "<b>Fingered like the German B♭ clarinet</b> up to clarion C. From altissimo C♯ up, left 1 is mostly half-holed: its key pressed, the small hole in its plate left open. Its two register keys take turns by themselves on most; where they don't, the second, for the left thumb too, is for clarion G to B.",
         OEHLER_IS,
       ],
-    }, OEHLER_NOTATION, OEHLER),
+    }, OEHLER_NOTATION, OEHLER.map(r => {
+      if (r.id === "chalumeau") return { ...r, notes: [...germanBassLowNotes, ...r.notes] };
+      if (r.id === "upper") return { ...r, reference: { title: "Harald Hüyng’s German bass clarinet fingerings", url: "https://shop.hueyng.de/media/custom_media/Grifftabellen/Grifftabelle_Bassklarinette_deutsch.pdf" } };
+      return r;
+    })),
   ],
 };

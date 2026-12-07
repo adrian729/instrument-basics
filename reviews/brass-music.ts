@@ -1,23 +1,14 @@
-import { EUPHONIUM_CHART } from "../src/data/brass/euphonium-chart";
+import { euphoniumChart } from "../src/data/brass/euphonium-chart";
 import type { BrassModelId } from "../src/data/brass/models";
-import { PICCOLO_TRUMPET } from "../src/data/brass/piccolo-trumpet";
+import { piccoloTrumpetChart } from "../src/data/brass/piccolo-trumpet";
 import { threeValves } from "../src/data/brass/three-valves";
 import type { Slide } from "../src/data/instrument";
-import { parseValves, type ValveFingering } from "../src/notations/valves/notation";
+import { brassTransposition } from "../src/data/brass/models";
 
-// Everett's treble-clef chart gives these separate low fingerings for a noncompensating
-// instrument. The modelled Yamaha 621S has a fourth piston without compensating loops.
-const noncompensating: Record<string, ValveFingering[]> = {
-  "C#3": [parseValves("1234", "False tone on the noncompensating YEP-621S.")],
-  D3: [parseValves("1234")], "D#3": [parseValves("134")], E3: [parseValves("234")],
-  F3: [parseValves("124"), parseValves("14")],
-};
-export function playingChart(model: BrassModelId, slides: Slide[]) {
-  if (model === "piccolo-trumpet") return PICCOLO_TRUMPET;
-  if (model === "euphonium") return EUPHONIUM_CHART.map(range => ({
-    ...range, notes: range.notes.map(n => ({...n, fingerings: noncompensating[n.id] ?? n.fingerings})),
-  }));
-  return threeValves(slides);
+export function playingChart(model: BrassModelId, slides: Slide[], shift = brassTransposition[model], compensating = false) {
+  if (model === "piccolo-trumpet") return piccoloTrumpetChart(shift);
+  if (model === "euphonium") return euphoniumChart(compensating);
+  return threeValves(slides, model, shift);
 }
 
 // Representative playing positions. A player's actual draw depends on the horn and the ensemble.
@@ -28,11 +19,14 @@ export function slideDraw(note: string, valve: number) {
 
 // Each fully depressed piston inserts its branch once. Both legs of an extended
 // crook lengthen that branch; withdrawing an unused slide cannot change the pitch.
-export function freePitch(fundamental: number, harmonic: number, down: Set<string>, draws: Map<string, number>) {
+export function freePitch(fundamental: number, harmonic: number, down: Set<string>, draws: Map<string, number>, compensating = false) {
   let ratio = 1;
+  // With the fourth valve down, the compensating loops scale each engaged
+  // upper valve's added length to the longer open F tubing.
+  const fourthLength = compensating && down.has("v4") ? 2 ** (5 / 12) : 1;
   for (const [i, semitones] of [2, 1, 3, 5].entries()) {
     if (!down.has("v" + (i + 1))) continue;
-    ratio += 2 ** (semitones / 12) - 1;
+    ratio += (2 ** (semitones / 12) - 1) * (i < 3 ? fourthLength : 1);
     ratio += 2 * (draws.get("s" + (i + 1)) ?? 0) / (343 / (2 * fundamental));
   }
   return fundamental * harmonic / ratio;

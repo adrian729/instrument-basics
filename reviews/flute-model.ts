@@ -5,7 +5,8 @@ import { Matrix4, Plane, Raycaster, Vector3 } from "three";
 import { bindModelControls } from "./model-controls";
 import { FluteAction } from "./flute-action";
 import { PICCOLO } from "../src/data/woodwinds/piccolo";
-import { piccoloSound } from "./piccolo-sound";
+import { modelRange } from "./model-range";
+import { fluteSound } from "./flute-sound";
 import { FLUTE } from "../src/data/woodwinds/flute";
 import type { FluteFingering } from "../src/notations/flute/notation";
 import { nameParts, type Names } from "../src/lib/notes";
@@ -77,6 +78,7 @@ for (const range of registers) {
   group.hidden = range.id !== register;
   for (const note of range.notes) {
     const played = note.fingerings.filter((f) => !f.only || f.only.includes(instrument));
+    if (!played.length) continue;
     const { name, octave } = nameParts(note.pitch, names)[0];
     const cell = document.createElement("span");
     cell.className = "note";
@@ -89,7 +91,6 @@ for (const range of registers) {
       button.dataset.fingering = id;
       button.setAttribute("aria-label", label);
       button.setAttribute("aria-pressed", "false");
-      if (f.note) button.title = f.note;
       if (i === 0) {
         button.append(name);
         if (octave) button.append(Object.assign(document.createElement("sub"), { textContent: octave }));
@@ -120,15 +121,16 @@ for (const range of registers) {
   noteList.append(group);
 }
 function showOctave(id: string) {
+  if (octaves.querySelector(`input[value="${id}"]`)?.parentElement?.hidden) return;
   register = id;
   for (const radio of octaves.querySelectorAll("input")) radio.checked = radio.value === id;
   for (const group of noteList.querySelectorAll<HTMLElement>(".notes")) group.hidden = group.dataset.register !== id;
 }
-// Under the notes: the fingering that's chosen, named, in the diagram the charts draw it with. It stays when the
-// note is let go, to be read; before any is chosen, how to choose one.
+// Under the notes: the fingering that's chosen, named, in the diagram the charts draw it with, while the
+// note is held. Releasing it restores the prompt.
 function describe() {
   const fingering = fingerings.get(shown);
-  if (!fingering) return;
+  if (!fingering) { about.replaceChildren(prompt); return; }
   const [name, letter] = noteButtons.get(shown)!.label.split(" · ");
   const caption = document.createElement("figcaption");
   caption.append(name);
@@ -137,7 +139,8 @@ function describe() {
   figure.append(caption, keysDiagram(fingering, `The fingering of ${name}${letter ? ", " + letter : ""}`, instrument === "flute", "card"));
   about.replaceChildren(figure);
 }
-about.append(Object.assign(document.createElement("p"), { className: "about", textContent: "Press and hold a note to finger it. The small letters are a note's other fingerings: a is the standard one." }));
+const prompt = Object.assign(document.createElement("p"), { className: "about", textContent: "Press and hold a note to finger it. The small letters are a note's other fingerings: a is the standard one." });
+about.append(prompt);
 let noteHeld: number | string | undefined; // the pointer or the key that holds a note down
 function press(source: number | string, id: string) {
   if (latch.checked) return choose(id);
@@ -150,6 +153,8 @@ function unpress(source: number | string) {
   releaseAll();
 }
 function choose(id: string) {
+  const octave = noteButtons.get(id)?.register;
+  if (!octave || octaves.querySelector(`input[value="${octave}"]`)?.parentElement?.hidden) return;
   chartPreset = id === chartPreset ? "" : id; // (the chosen one again: released)
   const fingering = fingerings.get(chartPreset);
   if (fingering) showOctave(noteButtons.get(id)!.register); // (its own octave: a note the address names may be in another)
@@ -163,11 +168,11 @@ octaves.addEventListener("change", (event) => {
   settle();
 });
 
-const sound = instrument === "piccolo" ? piccoloSound(registers, () => register) : undefined;
+const sound = fluteSound(instrument, registers, () => register);
 
 function showState() {
   const state = action.inspect();
-  sound?.observe(state.closed, shown);
+  sound.observe(state.closed, shown);
   for (const [id, values] of Object.entries(state))
     document.getElementById(id)!.textContent = values.join(", ") || "None";
 }
@@ -313,9 +318,17 @@ flute.addEventListener("load", () => {
     }
     if (group.querySelector("button")) controls.append(group);
   }
+  modelRange(registers, extended => {
+    for (const r of registers) {
+      const radio = octaves.querySelector<HTMLInputElement>(`input[value="${r.id}"]`)!;
+      radio.parentElement!.hidden = !!r.technique && !extended;
+    }
+    if (!extended && registers.find(r => r.id === register)?.technique) showOctave(registers[0].id);
+    releaseAll();
+  });
   chart.disabled = false;
   const note = new URLSearchParams(location.search).get("note");
-  if (note && fingerings.has(note + "-0")) {
+  if (note && fingerings.has(note + "-0") && !octaves.querySelector(`input[value="${noteButtons.get(note + "-0")!.register}"]`)?.parentElement?.hidden) {
     showOctave(noteButtons.get(note + "-0")!.register);
     choose(note + "-0");
   } else settle();

@@ -16,14 +16,16 @@ export const brassTransposition: Record<BrassModelId, number> = {
   "tenor-horn": -9, "baritone-horn": -14, euphonium: -14,
 };
 
-export function brassModel(id?: string | null, semitones?: number, slides?: {valve: number}[]) {
+export function brassModel(id?: string | null, semitones?: number, slides?: {valve: number}[], system?: string | null) {
   if (!id || !Object.hasOwn(models, id)) return;
   const key = id as keyof typeof models;
   const search = new URLSearchParams();
+  const compensating = key === "euphonium" && system?.toLowerCase() === "compensating";
+  if (compensating) search.set("system", "compensating");
   if (semitones !== undefined && semitones !== brassTransposition[key]) {
     search.set("transpose", String(semitones));
     search.set("slides", (slides ?? []).map(s => s.valve).join(""));
   }
   if (key !== "trumpet") search.set("instrument", key);
-  return { ...models[key], id: key, url: "./reviews/trumpet-model.html" + (search.size ? "?" + search : "") };
+  return { ...models[key], id: key, compensating, url: "./reviews/trumpet-model.html" + (search.size ? "?" + search : "") };
 }

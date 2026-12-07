@@ -117,3 +117,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   .options { padding: .55rem .75rem; }
   #panel-toggle svg { transform: rotate(90deg); } /* (the panel is under the stage) */
 }
+.range-selector, .playing-octave { padding: .6rem 1rem 0; }
+.range-selector { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.panel:has(#views:not([hidden])) :is(.range-selector, .playing-octave) { display: none; }
+#registers, #octaves { flex-wrap: wrap; border-radius: .9rem; }

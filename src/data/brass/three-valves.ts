@@ -9,30 +9,37 @@
 // Pedagogy Project and Jim Buckner (data/tuning.ts): the 3rd for low D and C♯; the 1st for the A's, low E and
 // top-line F; low G and F♯ often not sharp at all. (The notation: notations/valves.)
 import { parseValves, type ValveFingering } from "../../notations/valves/notation";
+import { threeValveExtensions } from "./extensions";
+import { brassTransposition } from "./models";
 import type { Slide } from "../instrument";
 import { rows, type Note, type Register } from "../types";
 
 const THIRD = "The 3rd valve alone is as long as 1 and 2 together: a choice for tuning.";
 const OTHER = "The same note on another harmonic: for tuning, or an easier passage.";
 const LOWEST = "1–3 and 1–2–3 are sharp, but this low the note often isn't: check it with a tuner before moving anything.";
+// Extra written positions printed for B-flat trumpet in Notes of the Trumpet, pp. 2–3.
+const bbAlternates: Record<string, string[]> = {
+  "A#4": ["123"], B4: ["13"], "C#5": ["3"], "F#5": ["123"], "G#5": ["1"],
+  "A#5": ["123", "0"], B5: ["13", "12"], C6: ["1"],
+};
 
 // The slide each note's standard fingering wants pushed out: shown on an instrument that moves it.
 const SLID: Record<string, number> = { "C#4": 3, D4: 3, A3: 1, E4: 1, A4: 1, F5: 1, A5: 1 };
 const slid = (notes: Note<ValveFingering>[]) => notes.map((n) => (SLID[n.id] ? { ...n, fingerings: [{ ...n.fingerings[0], slides: [SLID[n.id]] }, ...n.fingerings.slice(1)] } : n));
 
 // For an instrument with these slides to move as it's played (none: its lips do it).
-export const threeValves = (slides: Slide[] = []): Register<ValveFingering>[] => {
+export const threeValves = (slides: Slide[] = [], model: Parameters<typeof threeValveExtensions>[0] = "trumpet", shift = brassTransposition[model]): Register<ValveFingering>[] => {
   const has = (v: number) => slides.some((s) => s.valve === v);
   const LIP = "Sharp: lip it down, or move a valve slide, if yours has a ring or trigger for it.";
   const third = (more = "") => (has(3) ? `Sharp: push the 3rd valve slide out${more}.` : LIP);
   const first = (much = false) => (has(1) ? (much ? "Sharp: push the 1st valve slide out." : "A little sharp: push the 1st valve slide out a little.") : "");
   const said = (source: string, note: string): string | [string, string] => (note ? [source, note] : source);
-  return [
+  const registers = [
   {
     id: "low", name: "Low register", nav: "Low",
     about: "Below the staff and up its first notes: the 2nd and 3rd harmonics, with every valve combination. The lowest notes use 1–3 and 1–2–3; low D and C♯ are sharp.",
     notes: slid(rows(parseValves, [
-      ["F#3", ["123", `The lowest note. ${LOWEST}`]],
+      ["F#3", ["123", `The lowest standard note. ${LOWEST}`]],
       ["G3", ["13", LOWEST]],
       ["G#3", "23"],
       ["A3", said("12", first()), ["3", THIRD]],
@@ -67,7 +74,7 @@ export const threeValves = (slides: Slide[] = []): Register<ValveFingering>[] =>
   },
   {
     id: "high", name: "High register", nav: "High",
-    about: "Up to high C, the top of the standard range: firm lips and fast air. Above it, only the strongest players go.",
+    about: "Up to high C, the top of the standard range: firm lips and fast air.",
     notes: slid(rows(parseValves, [
       ["G5", "0", ["13", OTHER]],
       ["G#5", "23"],
@@ -77,5 +84,13 @@ export const threeValves = (slides: Slide[] = []): Register<ValveFingering>[] =>
       ["C6", ["0", "High C."]],
     ])),
   },
+  ...threeValveExtensions(model, shift),
   ];
+  if (model === "trumpet" && shift === -2) for (const register of registers) for (const note of register.notes) {
+    for (const position of bbAlternates[note.id] ?? []) {
+      const advice = position === "0" ? "Open seventh harmonic. It runs about 31 cents flat, so raise the pitch to tune it." : OTHER;
+      note.fingerings.push(parseValves(position, advice));
+    }
+  }
+  return registers;
 };

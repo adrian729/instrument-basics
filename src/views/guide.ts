@@ -16,14 +16,18 @@ import { registerTags } from "./tags";
 
 // The instrument in a few lines: its pitch, its written and sounding ranges, what's charted.
 function glance(i: Instrument) {
-  const notes = i.registers.flatMap((r) => r.notes), low = notes[0].pitch, high = notes.at(-1)!.pitch, t = i.transposition;
+  const notes = i.registers.flatMap((r) => r.notes), t = i.transposition;
+  const ranges = (extended: boolean, sounding = false) => i.bands.filter(b => b.extended === extended).map(b => sounding ? soundingRange(b.low, b.high, t) : rangeText(b.low, b.high)).join(", ");
   const rows: [string, string][] = [
     ["Pitch", `In ${keyOf(t)}: it sounds ${t.semitones ? `${intervalWords(t)} than written` : "as written"}`],
-    ["Written range", rangeText(low, high)],
-    ...(t.semitones ? [["Sounding range", soundingRange(low, high, t)] as [string, string]] : []),
+    [i.rangeNote ? "Charted standard written range" : "Standard written range", ranges(false)],
+    ...(t.semitones ? [[i.rangeNote ? "Charted standard sounding range" : "Standard sounding range", ranges(false, true)] as [string, string]] : []),
+    ...(ranges(true) ? [["Extended · written", ranges(true)] as [string, string]] : []),
+    ...(ranges(true) && t.semitones ? [["Extended · sounding", ranges(true, true)] as [string, string]] : []),
     ["Charted", `${notes.length} notes, ${notes.reduce((sum, n) => sum + n.fingerings.length, 0)} fingerings`],
   ];
-  return h("dl", { className: "glance" }, ...rows.map(([name, value]) => h("div", {}, h("dt", {}, name), h("dd", {}, value))));
+  const table = h("dl", { className: "glance" }, ...rows.map(([name, value]) => h("div", {}, h("dt", {}, name), h("dd", {}, value))));
+  return i.rangeNote ? h("div", {}, table, h("p", {className:"about"}, i.rangeNote)) : table;
 }
 
 // Its registers on a line: the written range from the lowest note to the highest, a semitone a step, each
@@ -32,7 +36,7 @@ function glance(i: Instrument) {
 function ladder(i: Instrument) {
   const notes = i.registers.flatMap((r) => r.notes), low = midi(notes[0].pitch), span = midi(notes.at(-1)!.pitch) - low + 1;
   const stretch = (r: Instrument["registers"][number], n: number) => h("span", {
-    className: "rung-bar",
+    className: r.technique ? "rung-bar extended" : "rung-bar",
     style: `--from: ${midi(r.notes[0].pitch) - low}; --to: ${midi(r.notes.at(-1)!.pitch) - low + 1}; --shade: ${i.registers.length > 1 ? n / (i.registers.length - 1) : 1}`,
   });
   const row = (name: HTMLElement, from: Note<Shown>, to: Note<Shown>, ...bars: HTMLElement[]) => h("li", { className: "rung" },
@@ -71,7 +75,7 @@ function tuning(i: Instrument, onOpen: (n: Note<Shown>) => void) {
     return li;
   };
   const notes = i.registers.flatMap((r) => r.notes);
-  const slides = (i.options.slides ?? []).map((s) => ({ s, notes: notes.filter((n) => n.fingerings[0].slides.includes(s.valve)) })).filter((x) => x.notes.length);
+  const slides = (i.options.slides ?? []).map((s) => ({ s, notes: notes.filter((n) => n.fingerings[0]?.slides.includes(s.valve)) })).filter((x) => x.notes.length);
   return h("section", { className: "tune", id: "tuning", attrs: { "aria-labelledby": "tuning-title" } },
     h("h2", { id: "tuning-title" }, `How to tune it: ${t.part}`),
     h("div", { className: "tune-ways" },
@@ -92,7 +96,10 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   const notes = i.registers.flatMap((r) => r.notes.map((n) => ({ n, fit: stepsFor(r.notes.map((x) => x.pitch)) })));
 
   // The instrument and its diagram, side by side; and the note fingered on them, if one is picked.
-  const drawing = h("figure", { className: "real" }, h("figcaption", { className: "caption" }, "The instrument"), i.drawing());
+  const drawing = i.id === "euphonium-compensating"
+    ? h("figure", { className: "real caption-beside" }, i.drawing(), h("figcaption", {},
+      h("span", { role: "img", ariaLabel: "Warning" }, "⚠️"), " Noncompensating euphonium shown."))
+    : h("figure", { className: "real" }, h("figcaption", { className: "caption" }, "The instrument"), i.drawing());
   const diagram = h("figure", { className: "simple" });
   const shown = h("div", { className: "shown", ariaLive: "polite" }); // (the note picked, said)
   const select = h("select", { ariaLabel: "Note", onchange: () => show(Number(select.value)) });
@@ -119,7 +126,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
     const picked = select.value || "-1";
     let at = 0;
     select.replaceChildren(h("option", { value: "-1" }, "No note: every key named"),
-      ...i.registers.map((r) => h("optgroup", { label: r.name }, ...r.notes.map((n) => h("option", { value: String(at++) },
+      ...i.registers.map((r) => h("optgroup", { label: r.technique ? r.name + " · extended" : r.name }, ...r.notes.map((n) => h("option", { value: String(at++) },
         choices.names === "letters" ? nameText(n.pitch, "letters") : `${nameText(n.pitch, "solfege")} (${nameText(n.pitch, "letters")})`)))));
     select.value = picked;
   }
@@ -130,14 +137,15 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
     back.disabled = index < 0;
     on.disabled = index === notes.length - 1;
     if ((focused === back && back.disabled) || (focused === on && on.disabled)) select.focus(); // (a button that's just gone dead can't keep the keyboard)
-    const note = notes[index], f = note ? note.n.fingerings[0] : i.blank, svg = f.diagram("key");
-    diagram.replaceChildren(h("figcaption", { className: "caption" }, "Its diagram, as on every card"), svg);
-    press(drawing, pressed(svg));
-    const more = note ? note.n.fingerings.length - 1 : 0;
+    const note = notes[index], f = note ? note.n.fingerings[0] : i.blank, svg = f?.diagram("key");
+    diagram.replaceChildren();
+    if (svg) diagram.append(h("figcaption", { className: "caption" }, "Its diagram, as on every card"), svg);
+    press(drawing, svg ? pressed(svg) : new Map());
+    const more = note ? Math.max(0, note.n.fingerings.length - 1) : 0;
     const said = note ? h("div", {},
       noteHead(note.n, i, note.fit),
-      inWords(f),
-      f.note && h("p", { className: "comment" }, f.note),
+      f ? inWords(f) : h("p", { className: "comment" }, note.n.missingFingering),
+      f?.note && h("p", { className: "comment" }, f.note),
       h("button", { type: "button", className: "link", onclick: () => onOpen(note.n) }, more ? `Its card, with ${more === 1 ? "1 alternative" : `${more} alternatives`}` : "Its card"))
       : h("div", {}, h("p", { className: "comment" }, "Point at a key, or tap it, to find it on both. Pick a note to see its standard fingering on the instrument."));
     shown.replaceChildren(...said.childNodes);
@@ -146,7 +154,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   fill();
   show(-1);
 
-  const model = i.id === "flute" ? concertFluteModel : i.id === "piccolo" ? piccoloModel : brassModel(i.options.drawing, i.transposition.semitones, i.options.slides);
+  const model = i.id === "flute" ? concertFluteModel : i.id === "piccolo" ? piccoloModel : brassModel(i.options.drawing, i.transposition.semitones, i.options.slides, i.system);
   const root = h("div", { className: "view guide" },
     h("header", { className: "view-head" },
       h("div", { className: "view-title" },

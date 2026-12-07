@@ -16,7 +16,7 @@ const field = (name: string, id: string, control: HTMLElement, labelled: HTMLEle
 };
 
 // A segmented switch for one of a few choices: the one chosen pressed.
-function switchFor(key: "names" | "alternatives" | "by" | "axis", list: Choice[]) {
+function switchFor(key: "coverage" | "names" | "alternatives" | "by" | "axis", list: Choice[]) {
   const buttons = list.map((c) => h("button", { type: "button", title: c.title, dataset: { [key]: c.value }, onclick: () => set(key, c.value as never) }, c.text));
   watch([key], () => { for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset[key] === choices[key])); });
   return h("div", { className: "switch", role: "group" }, ...buttons);
@@ -31,6 +31,11 @@ export const namesSwitch = field("Note names", "pick-names", switchFor("names", 
 export const alternativesSwitch = field("Alternatives", "field-alternatives", switchFor("alternatives", [
   { value: "folded", text: "Folded", title: "The alternatives folded under each note, opened one by one" },
   { value: "open", text: "Shown", title: "Every alternative shown" },
+]));
+
+export const coverageSwitch = field("Range", "field-range", switchFor("coverage", [
+  { value: "standard", text: "Standard", title: "Show standard notes" },
+  { value: "extended", text: "Include extended", title: "Show standard and documented extended notes in pitch order" },
 ]));
 
 // The home page's: its instruments as cards, by family, or as their ranges on a pitch scale, by register.

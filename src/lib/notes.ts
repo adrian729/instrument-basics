@@ -36,7 +36,8 @@ export const nameParts = (p: Pitch, names: Names) => parts(spellings(p), names);
 export const nameText = (p: Pitch, names: Names) => nameParts(p, names).map((n) => n.name + n.octave).join(" / ");
 // A range of notes, as a register's head shows it: "B3 – C♯5", each in the usual chromatic spelling (C♯, E♭,
 // F♯, G♯, B♭), so the saxophone's lowest note is its low B♭ and the trumpet's its low F♯.
-export const rangeText = (low: Pitch, high: Pitch) => [low, high].map((p) => { const ns = nameParts(p, "letters"), n = ns[p.letter === "A" || p.letter === "D" ? 1 : 0] ?? ns[0]; return n.name + n.octave; }).join(" – ");
+const rangeEnds = (low: Pitch, high: Pitch) => midi(low) === midi(high) ? [low] : [low, high];
+export const rangeText = (low: Pitch, high: Pitch) => rangeEnds(low, high).map((p) => { const ns = nameParts(p, "letters"), n = ns[p.letter === "A" || p.letter === "D" ? 1 : 0] ?? ns[0]; return n.name + n.octave; }).join(" – ");
 
 // What's heard of each written spelling: moved by the transposition's letters and semitones (a written C♯ on
 // a B♭ trumpet sounds B, a written D♭ C♭); those that would need a double accidental or are E♯, B♯, C♭ or F♭
@@ -55,7 +56,7 @@ export function sounding(p: Pitch, t: Transposition): Spelling[] {
 }
 
 // The same range as it's heard on a transposing instrument, each end in the usual spelling too.
-export const soundingRange = (low: Pitch, high: Pitch, t: Transposition) => [low, high].map((p) => {
+export const soundingRange = (low: Pitch, high: Pitch, t: Transposition) => rangeEnds(low, high).map((p) => {
   const heard = sounding(p, t), s = heard.find((x) => !x.accidental || ["C♯", "E♭", "F♯", "G♯", "B♭"].includes(x.letter + x.accidental)) ?? heard[0];
   return `${s.letter}${s.accidental}${s.octave}`;
 }).join(" – ");

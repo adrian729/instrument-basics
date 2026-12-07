@@ -14,6 +14,7 @@ import { chart } from "./views/chart";
 import { guide, type Guide } from "./views/guide";
 import { home, type Home } from "./views/home";
 import { inPage, parts, tabs, viewName } from "./views/nav";
+import { techniqueNote } from "./views/technique";
 import { stepsFor } from "./views/staff";
 
 const $ = <E extends HTMLElement>(selector: string) => document.querySelector<E>(selector)!;
@@ -36,6 +37,8 @@ function openNote(n: Note<Shown>) {
   dialog.replaceChildren(
     h("form", { method: "dialog" }, h("button", { className: "close", ariaLabel: "Close", title: "Close" }, "×")),
     fullCard(n, instrument(choices.instrument), stepsFor([n.pitch]), true, "h2"));
+  const detail = techniqueNote(instrument(choices.instrument).registers.find(r => r.notes.includes(n)));
+  if (detail) dialog.querySelector("article")?.append(detail);
   dialog.showModal();
 }
 
@@ -76,14 +79,15 @@ const SYMBOLS: Source = ["Music symbols", `<a href="https://github.com/steinberg
 const EVERY: Source[] = [
   ["Fingerings", "From published charts, the comments adapted: The Woodwind Fingering Guide, Yamaha's fingering charts and Micah Everett's euphonium chart. Each instrument's page lists its own."],
   ["Drawings", `Traced by hand from the makers' photos on Wikimedia Commons, and shared like them under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Each instrument's page names its photo.`],
-  ["Registers", `The registers' ranges are the voices' they're named for: Wikipedia's <a href="https://en.wikipedia.org/wiki/Vocal_range">Vocal range</a> and <a href="https://en.wikipedia.org/wiki/Sopranino_voice">Sopranino voice</a>. Each instrument's main register, the tag highlighted, is its family's name for it (the saxophones' own; Wikipedia's <a href="https://en.wikipedia.org/wiki/Sopranino">Sopranino</a>, <a href="https://en.wikipedia.org/wiki/E-flat_clarinet">E-flat clarinet</a>, <a href="https://en.wikipedia.org/wiki/Soprano_clarinet">Soprano clarinet</a> and <a href="https://en.wikipedia.org/wiki/Piccolo_trumpet">Piccolo trumpet</a>), its voice among the brass (Yamaha's <a href="https://hub.yamaha.com/winds/brass/the-brass-family-explained/">The brass family explained</a>, Wikipedia's <a href="https://en.wikipedia.org/wiki/Euphonium">Euphonium</a>), or, for the flutes, which aren't named by voice, where its range sits (Wikipedia's <a href="https://en.wikipedia.org/wiki/Western_concert_flute_family">Western concert flute family</a>). Its other tags are the registers it covers, among the notes charted here: a whole dot where it sounds every note of the register, half a dot where it sounds three quarters of it or more. Frequencies are in equal temperament, A4 at 440 Hz.`],
+  ["Registers", `The registers' ranges are the voices' they're named for: Wikipedia's <a href="https://en.wikipedia.org/wiki/Vocal_range">Vocal range</a> and <a href="https://en.wikipedia.org/wiki/Sopranino_voice">Sopranino voice</a>. Each instrument's main register, the tag highlighted, is its family's name for it (the saxophones' own; Wikipedia's <a href="https://en.wikipedia.org/wiki/Sopranino">Sopranino</a>, <a href="https://en.wikipedia.org/wiki/E-flat_clarinet">E-flat clarinet</a>, <a href="https://en.wikipedia.org/wiki/Soprano_clarinet">Soprano clarinet</a> and <a href="https://en.wikipedia.org/wiki/Piccolo_trumpet">Piccolo trumpet</a>), its voice among the brass (Yamaha's <a href="https://hub.yamaha.com/winds/brass/the-brass-family-explained/">The brass family explained</a>, Wikipedia's <a href="https://en.wikipedia.org/wiki/Euphonium">Euphonium</a>), or, for the flutes, which aren't named by voice, where its range sits (Wikipedia's <a href="https://en.wikipedia.org/wiki/Western_concert_flute_family">Western concert flute family</a>). Its other tags are the registers it covers, within its standard sounding range: a whole dot where it sounds every note of the register, half a dot where it sounds three quarters of it or more. Frequencies are in equal temperament, A4 at 440 Hz.`],
 ];
 const sources = (name: string, rows: Source[]) => $("footer").replaceChildren(
   h("h2", { id: "sources-title" }, name),
   h("dl", { className: "sources" }, ...[...rows, SYMBOLS].map(([what, from]) => h("div", {}, h("dt", {}, what), h("dd", { html: from })))));
 
 let made = false, shown: Guide | undefined, front: Home | undefined;
-watch(["home", "instrument", "view"], () => {
+watch(["home", "instrument", "view", "coverage"], () => {
+  const focused = document.activeElement as HTMLElement | null;
   const i = instrument(choices.instrument), view = choices.view;
   if (dialog.open) dialog.close();
   if (choices.home) {
@@ -107,7 +111,7 @@ watch(["home", "instrument", "view"], () => {
   links.show(view === "instrument"
     ? GUIDE_PARTS.map((id, n) => ({ id, text: ["Keys", "What to know", "Tuning", "Registers", "3D model"][n] }))
         .filter(part => document.getElementById(part.id))
-    : i.registers.map((r) => ({ id: r.id, text: r.nav })));
+    : i.registers.filter(r => choices.coverage === "extended" || !r.technique).map((r) => ({ id: r.id, text: r.nav })));
   sources(`Sources: ${group(i.group).name.toLowerCase()}`, group(i.group).sources);
 
   // An address naming what this page hasn't (another instrument's register, another view's part, a malformed
@@ -116,6 +120,7 @@ watch(["home", "instrument", "view"], () => {
   const hash = hashId(), chosen = made && !traversal.now;
   if (location.hash && (!hash || !document.getElementById(hash) || (chosen && i.registers.some((r) => r.id === hash))))
     history.replaceState(history.state, "", location.pathname + location.search);
+  if (focused?.dataset.coverage && focused.isConnected) focused.focus({preventScroll:true});
   if (chosen) announce();
   made = true;
 });

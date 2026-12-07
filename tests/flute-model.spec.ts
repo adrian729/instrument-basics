@@ -93,7 +93,7 @@ test("every chart fingering seats the expected pads in the exported mechanism", 
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/reviews/flute-model.html");
+  await page.goto("/reviews/flute-model.html?range=extended");
   await expect(page.locator("#chart button").first()).toBeEnabled();
 
   // Independent Boehm fingering oracle. Compare the chart's finger inputs
@@ -193,7 +193,7 @@ test("lifting the B-natural thumb blade to play C5 leaves the other fingers in p
 
 test("one little finger spans both rollers for low B and uses the separate gizmo for high C", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/reviews/flute-model.html?view=foot-controls");
+  await page.goto("/reviews/flute-model.html?view=foot-controls&range=extended");
   const foot = ["Foot C♯", "Foot C", "Foot B"];
   const closedFoot = async () => (await page.locator("#closed").textContent())!.split(", ").filter(p => foot.includes(p));
   const b = page.locator('[data-touch="b"]');
@@ -405,7 +405,7 @@ test("a note is fingered while its button is held, and stays with the keys latch
   await expect(page.locator("#fingering .keys .key.down")).toHaveCount(5);
   await page.mouse.up();
   await expect(fingered(page)).toHaveCount(0);
-  await expect(page.locator("#fingering .keys")).toBeVisible(); // (its diagram stays, to be read)
+  await expect(page.locator("#fingering .keys")).toHaveCount(0);
   await page.getByLabel("Latch keys").check();
   await g.hover();
   await page.mouse.down();
@@ -514,7 +514,7 @@ test("the YPC-82 seats its fifteen pads for every piccolo fingering", async ({ p
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?instrument=piccolo&view=instrument#model");
   await expect(page.locator("#model iframe")).toHaveAttribute("src", /piccolo-model\.html$/);
-  await page.goto("/reviews/piccolo-model.html");
+  await page.goto("/reviews/piccolo-model.html?range=extended");
   await expect(page.locator("#chart button").first()).toBeEnabled();
   await expect(page.locator("[data-touch]")).toHaveCount(13);
   const observed = await page.locator("#chart").evaluate((chart) => {
@@ -665,3 +665,27 @@ test("the two thumb pads and front B-flat respond independently of the A finger 
   await page.keyboard.up("u");
   await expect(page.locator("#moving")).toHaveText("None");
 });
+
+for (const model of ["flute", "piccolo"]) {
+  test(model + " shares the playing range across Notes and Keys", async ({page}) => {
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.goto("/reviews/" + model + "-model.html");
+    const extended = page.getByRole("radio", {name:"Include extended"});
+    const fourth = page.getByRole("radio", {name:"Fourth octave"});
+    await expect(fourth).toBeHidden();
+    await extended.check();
+    await fourth.check();
+    await expect(page.locator("#notes .register-technique, #notes a")).toHaveCount(0);
+    await page.getByLabel("Latch keys").check();
+    await page.locator('[data-fingering="D7-0"]').click();
+    await expect(page.locator("#sounding")).toHaveText("Written D7 · sounds D" + (model === "piccolo" ? "8" : "7"));
+    await tab(page, "Keys");
+    await expect(fourth).toBeChecked();
+    await page.getByRole("radio", {name:"Standard",exact:true}).check();
+    await expect(fourth).toBeHidden();
+    await expect(page.getByRole("radio", {name:"First octave"})).toBeChecked();
+    await expect(page.locator("#sounding")).not.toContainText("Written D7");
+    await tab(page, "Notes");
+    await expect(page.locator('[data-fingering="D7-0"]')).toBeHidden();
+  });
+}

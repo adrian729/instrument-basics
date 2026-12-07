@@ -18,21 +18,23 @@ export const FLUGELHORN: Group = {
   instruments: [
     define({
       id: "flugelhorn", group: "flugelhorn", name: "flugelhorn", kind: "B♭", clef: "treble", transposition: { steps: -1, semitones: -2 }, options: { ...THREE, bell: "flugelhorn", slides: SLIDES, drawing: "flugelhorn" },
+      chartName: "three-valve B♭ flugelhorn",
       facts: [
         AT_WRITTEN_PITCH,
         `${ALIKE(" and the cornet, at the same pitch")} Its bore is a bugle's, wide and conical, for a darker sound; its top notes are harder to keep clear and in tune.`,
-        "<b>Three valves.</b> Some flugelhorns have a 4th, lowering a fourth, for a few lower notes: the chart is the three-valve one.",
+        "<b>This chart covers the usual three-valve B♭ flugelhorn.</b> Some B♭ flugelhorns have a fourth valve that extends the low register.",
       ],
       tip: TIP, tuning: MOUTHPIPE_TUNING(PLAYING.third),
-    }, VALVES_NOTATION, threeValves(SLIDES)),
+    }, VALVES_NOTATION, threeValves(SLIDES, "flugelhorn")),
     define({
       id: "eb-flugelhorn", group: "flugelhorn", name: "E♭ flugelhorn", kind: "E♭", clef: "treble", transposition: { steps: 2, semitones: 3 }, options: { ...THREE, bell: "flugelhorn", drawing: "flugelhorn", drawnAs: "a B♭ flugelhorn (the E♭ flugelhorn is smaller, its valves laid out the same)" },
+      chartName: "three-valve E♭ flugelhorn",
       facts: [
         "<b>Rare.</b> Dutch and Belgian fanfare orchestras occasionally add an E♭ solo part, often played on a soprano cornet. The chart names written notes, and each card says what you'll hear.",
-        "<b>Fingered like the B♭ flugelhorn</b> and the trumpet: the same written note takes the same valves.",
+        "<b>This chart covers the three-valve E♭ flugelhorn.</b> Its valve combinations match the three-valve B♭ flugelhorn at written pitch.",
         "<b>Its bore is a bugle's</b>, wide and conical, for a darker sound.",
       ],
       tip: TIP, tuning: MOUTHPIPE_TUNING(PLAYING.none),
-    }, VALVES_NOTATION, threeValves()),
+    }, VALVES_NOTATION, threeValves([], "flugelhorn", 3)),
   ],
 };

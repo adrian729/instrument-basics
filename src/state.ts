@@ -13,8 +13,9 @@ export type ChartView = Exclude<View, "instrument">;
 export type Alternatives = "folded" | "open"; // under each note: folded away, or shown
 export type By = "family" | "register"; // the home page's instruments: cards by family, or their ranges by register
 export type Axis = "up" | "across"; // the register chart's pitch: up the page, the instruments side by side; or across it, a row each
-export type Choices = { home: boolean; instrument: InstrumentId; view: View; names: Names; alternatives: Alternatives; by: By; axis: Axis; sizeFingerings: number; sizeOverview: number };
-type Kept = Exclude<keyof Choices, "home">; // (what's remembered: where the page is isn't, the address says)
+export type Coverage = "standard" | "extended";
+export type Choices = { coverage: Coverage; home: boolean; instrument: InstrumentId; view: View; names: Names; alternatives: Alternatives; by: By; axis: Axis; sizeFingerings: number; sizeOverview: number };
+type Kept = Exclude<keyof Choices, "home" | "coverage">; // (what's remembered: where the page is isn't, the address says)
 
 // Each switch's choices, the first its default.
 export const VALUES = {
@@ -85,7 +86,11 @@ const opening = valid("instrument", linked) ? linked : read("instrument");
 // A link from before there was a home page, to a part of the page alone ("#legend", "#high"): the instrument
 // remembered, at that part, as it was then.
 const oldLink = !valid("instrument", linked) && (GUIDE_PARTS.includes(hashId()) || instrument(opening).registers.some((r) => r.id === hashId()));
+function linkedCoverage(id: InstrumentId): Coverage {
+  return new URLSearchParams(location.search).get("range") === "extended" || instrument(id).registers.some(r => r.technique && r.id === hashId()) ? "extended" : "standard";
+}
 export const choices: Choices = {
+  coverage: linkedCoverage(opening),
   home: !valid("instrument", linked) && !oldLink,
   instrument: opening, view: valid("view", linkedView) ? linkedView : openingView(opening),
   names: read("names"), alternatives: read("alternatives"), by: read("by"), axis: read("axis"), sizeFingerings: readSize("sizeFingerings"), sizeOverview: readSize("sizeOverview"),
@@ -122,7 +127,13 @@ export const traversal = { now: false };
 export function set<K extends keyof Choices>(key: K, value: Choices[K]) {
   if (choices[key] === value) return;
   choices[key] = value;
-  if (key !== "home") store(KEY[key as Kept], String(value));
+  if (key === "coverage" && !traversal.now) {
+    const url = new URL(location.href);
+    if (value === "extended") url.searchParams.set("range", "extended");
+    else url.searchParams.delete("range");
+    history.replaceState(history.state, "", url);
+  }
+  if (key !== "home" && key !== "coverage") store(KEY[key as Kept], String(value));
   if (key === "instrument") saveKind(instrument(choices.instrument).group, choices.instrument);
   if (key === "instrument" && !traversal.now) {
     const url = new URL(location.href);
@@ -149,6 +160,7 @@ export function traverse() {
   try {
     if (valid("instrument", id)) set("instrument", id);
     if (valid("view", view)) set("view", view);
+    set("coverage", linkedCoverage(choices.instrument));
     set("home", !valid("instrument", id));
     const keys = [...together];
     together = null;
@@ -160,7 +172,7 @@ export function traverse() {
 }
 
 // The address for a view of an instrument (the one shown: the tabs' links), at one of its parts.
-export const viewHref = (view: View, hash = "", id = choices.instrument) => `?instrument=${id}&view=${view}${hash ? `#${hash}` : ""}`;
+export const viewHref = (view: View, hash = "", id = choices.instrument) => `?instrument=${id}&view=${view}${view !== "instrument" && (choices.coverage === "extended" || instrument(id).registers.some(r => r.technique && r.id === hash)) ? "&range=extended" : ""}${hash ? `#${hash}` : ""}`;
 // The entry being left names what it shows (the page's first may not), so that back comes back to it.
 const named = () => { if (!choices.home) history.replaceState(history.state, "", viewHref(choices.view) + location.hash); };
 

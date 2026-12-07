@@ -23,7 +23,7 @@ export function tabs(root: HTMLElement, go: (view: View) => void) {
     go(view);
   } }, TABS[view][0]));
   root.replaceChildren(...links);
-  watch(["instrument", "view"], () => {
+  watch(["instrument", "view", "coverage"], () => {
     for (const a of links) {
       a.href = viewHref(a.dataset.view as View);
       if (a.dataset.view === choices.view) a.setAttribute("aria-current", "page");

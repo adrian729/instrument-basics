@@ -37,13 +37,14 @@
           <button type="button" class="quiet" id="release" disabled>Release all</button>
         </div>
       </div>
+      <div class="range-selector"></div>
+      <div class="row playing-octave">
+        <span class="field-name" id="octave-label">Octave</span>
+        <div class="segmented" id="octaves" role="radiogroup" aria-labelledby="octave-label"></div>
+      </div>
       <div class="pane" role="tabpanel" id="notes" aria-labelledby="notes-tab">
         <fieldset id="chart" disabled>
           <legend class="visually-hidden">Fingering chart</legend>
-          <div class="row">
-            <span class="field-name" id="octave-label">Octave</span>
-            <div class="segmented" id="octaves" role="radiogroup" aria-labelledby="octave-label"></div>
-          </div>
           <div id="note-list"></div>
         </fieldset>
         <div id="fingering" aria-live="polite"></div>

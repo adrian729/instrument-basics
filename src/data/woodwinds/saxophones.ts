@@ -8,7 +8,7 @@ import { SAX } from "./sax";
 import { SAX_TUNING, TUNING_SOURCES } from "../tuning";
 
 const WFG = "https://www.wfg.woodwind.org/sax/";
-const ALIKE = "<b>Fingered alike on every size.</b> The same written note takes the same keys, sopranino to baritone: learn one, play them all.";
+const ALIKE = "<b>Standard fingerings transfer between sizes.</b> Altissimo fingerings depend on the instrument.";
 const OCTAVE = "<b>The octave key</b>, under the left thumb, takes the low register's fingers an octave up; the palm and side keys go on to F and F♯.";
 const WRITTEN = "The chart names written notes, and each card says what you'll hear.";
 const TIP = "Most alternatives are for an easier passage (the B♭s and the side C, chosen by the notes around them), or for tuning and tone. Try them with a tuner, and keep what works on yours.";
@@ -24,7 +24,7 @@ export const SAXOPHONES: Group = {
   section: "Woodwinds",
   default: "alto-sax",
   sources: [
-    ["Fingerings", `<a href="${WFG}">The Woodwind Fingering Guide</a>, its comments adapted. Basic: <a href="${WFG}sax_bas_1.html">first octave</a>, <a href="${WFG}sax_bas_2.html">second</a>; alternate: <a href="${WFG}sax_alt_1.html">first octave</a>, <a href="${WFG}sax_alt_2.html">second</a>, <a href="${WFG}sax_alt_4.html">lower altissimo</a>. Its altissimo fingerings above F♯ are left out: they differ from one saxophone to another.`],
+    ["Fingerings", `<a href="${WFG}">The Woodwind Fingering Guide</a>, its comments adapted. Basic: <a href="${WFG}sax_bas_1.html">first octave</a>, <a href="${WFG}sax_bas_2.html">second</a>; alternate: <a href="${WFG}sax_alt_1.html">first octave</a>, <a href="${WFG}sax_alt_2.html">second</a>, <a href="${WFG}sax_alt_4.html">lower altissimo</a>. Altissimo fingerings are selected by instrument.`],
     ["Ranges", `The sopranino's, the C soprano's, the mezzo-soprano's and the C melody's: Wikipedia's <a href="https://en.wikipedia.org/wiki/Sopranino_saxophone">Sopranino saxophone</a>, <a href="https://en.wikipedia.org/wiki/Soprano_saxophone">Soprano saxophone</a>, <a href="https://en.wikipedia.org/wiki/Mezzo-soprano_saxophone">Mezzo-soprano saxophone</a> and <a href="https://en.wikipedia.org/wiki/C_melody_saxophone">C melody saxophone</a>; a sopranino with a high F♯ key, <a href="https://www.selmer.fr/cdn/shop/files/SELMER_TF_SAX_Sopranino_SA80SII.pdf">Selmer's</a>; C melodies without a front F key, <a href="https://bassic-sax.info/blog/?p=51061">Buescher's</a> (Bassic Sax).`],
     TUNING_SOURCES.saxophones,
     DRAWINGS(["Yamaha Corporation", "YSS-875EX soprano", "Yamaha Saxophone YSS-875 EX.jpg"], ["Yamaha Corporation", "YAS-62 alto", "Yamaha Saxophone YAS-62.png"], ["Yamaha Corporation", "YTS-62 tenor", "Yamaha Saxophone YTS-62 (recrop).png"], ["Amati Kraslice", "Amati baritone saxophone", "Baritone Saxophone Amati.png"]),
@@ -34,7 +34,7 @@ export const SAXOPHONES: Group = {
       ...about("sopranino-sax", "sopranino saxophone", "Sopranino", 2, 3), options: { drawing: "soprano-sax", drawnAs: "a soprano saxophone (the sopranino is smaller, its keys laid out the same)" },
       facts: [
         `<b>An octave above the alto.</b> ${WRITTEN}`,
-        "<b>Up to high F.</b> Its written range is low B♭ to high F, where the chart stops; some, as Selmer's, have a high F♯ key too.",
+        "<b>Up to high F.</b> The keyed range shown is low B♭ to high F; some, as Selmer's, have a high F♯ key too.",
         ALIKE,
       ],
     }, SAX_NOTATION, SAX),
@@ -42,7 +42,7 @@ export const SAXOPHONES: Group = {
       ...about("c-soprano-sax", "C soprano saxophone", "C soprano", 0, 0), options: { drawing: "soprano-sax", drawnAs: "a B♭ soprano saxophone (the C soprano is a little smaller, its keys laid out much the same)" },
       facts: [
         "<b>A tone above the B♭ soprano</b>, and uncommon: most were made in America in the 1920s, as the C melody was. Strauss wrote for it in his <i>Sinfonia Domestica</i>.",
-        "<b>Up to high F.</b> Its written range is low B♭ to high F, where the chart stops.",
+        '<b>Keyed range.</b> The <a href="https://www.aquilasax.com/C_soprano.html">Aquilasax Eclipse</a> has a high F♯ key. The top key varies on older C sopranos.',
         ALIKE,
       ],
     }, SAX_NOTATION, SAX),
@@ -54,7 +54,7 @@ export const SAXOPHONES: Group = {
       ...about("mezzo-soprano-sax", "mezzo-soprano saxophone", "Mezzo-soprano", -4, -7), options: { drawing: "alto-sax", drawnAs: "an alto saxophone (the mezzo-soprano is a little smaller, its keys laid out much the same)" },
       facts: [
         `<b>Also called the F alto</b>, a tone above the alto. Very few exist: Conn made them in 1928 and 1929 only. ${WRITTEN}`,
-        "<b>Up to high F.</b> Its written range is low B♭ to high F, where the chart stops.",
+        "<b>Up to high F.</b> The keyed range shown is low B♭ to high F.",
         ALIKE,
       ],
     }, SAX_NOTATION, SAX),
@@ -66,7 +66,7 @@ export const SAXOPHONES: Group = {
       ...about("c-melody-sax", "C melody saxophone", "C melody", -7, -12), options: { drawing: "tenor-sax", drawnAs: "a tenor saxophone (the C melody is a little smaller, its keys laid out much the same)" },
       facts: [
         `<b>A tone above the tenor</b>, it reads piano and song music as written, an octave down: a favourite at home in the 1920s, and hardly made since 1930. ${WRITTEN}`,
-        "<b>Up to high F.</b> Its written range is low B♭ to high F, where the chart stops. Some have no front F key: play E and F with the palm keys there.",
+        "<b>Up to high F.</b> The keyed range shown is low B♭ to high F. Some have no front F key: play E and F with the palm keys there.",
         ALIKE,
       ],
     }, SAX_NOTATION, SAX),

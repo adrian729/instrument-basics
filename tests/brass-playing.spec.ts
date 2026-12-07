@@ -126,7 +126,7 @@ test("open harmonics, slide corrections and valves are independently playable", 
   const harmonics = page.getByRole("group", {name: "Harmonic", exact: true});
   const preview = page.getByRole("status", {name: "Pitch on blow"});
   await expect(preview).toHaveText("Written C4 · sounds B♭3");
-  await expect(harmonics.getByRole("button")).toHaveCount(12);
+  await expect(harmonics.getByRole("button")).toHaveText(["2", "3", "4", "5", "6", "7", "8", "9", "10"]);
   await expect(harmonics.getByRole("button", {pressed: true})).toHaveText("2");
   await harmonics.getByRole("button", {name: "3", exact: true}).click();
   await expect(preview).toHaveText("Written G4 · sounds F4");
@@ -144,19 +144,22 @@ test("open harmonics, slide corrections and valves are independently playable", 
   await page.keyboard.up("Space");
   await expect(page.locator("#sounding")).toBeEmpty();
   await expect(preview).toHaveText("Written G4 · sounds F4");
-  // On the seventh harmonic the active third slide takes the pitch past the nearest semitone.
+  // Open B-flat is a published seventh-harmonic alternate. Valve 3 alone
+  // has no charted position here, with or without the third slide.
   await harmonics.getByRole("button", {name: "7", exact: true}).click();
   await page.keyboard.down("ArrowRight");
   await expect(preview).toHaveText("Written B♭5 · sounds A♭5");
   await page.keyboard.down("3");
-  await expect(preview).toHaveText("Written F♯5 · sounds E5");
+  await expect(preview).toHaveText("No documented fingering with these valves");
   await page.keyboard.up("ArrowRight");
-  await expect(preview).toHaveText("Written G5 · sounds F5");
+  await expect(preview).toHaveText("No documented fingering with these valves");
   await page.keyboard.down("Space");
-  await expect(page.locator("#sounding")).toHaveText(await preview.innerText());
-  await page.keyboard.up("Space");
+  await expect(page.locator("#sounding")).toBeEmpty();
   await page.keyboard.up("3");
-  for (const [limit, arrow] of [["1", "ArrowDown"], ["12", "ArrowUp"]]) {
+  await expect(page.locator("#sounding")).toHaveText("Written B♭5 · sounds A♭5");
+  await page.keyboard.up("Space");
+  await page.getByRole("radio", {name:"Include extended"}).check();
+  for (const [limit, arrow] of [["1", "ArrowDown"], ["16", "ArrowUp"]]) {
     await harmonics.getByRole("button", {name: limit, exact: true}).click();
     await page.keyboard.press(arrow);
     await expect(harmonics.getByRole("button", {pressed: true})).toHaveText(limit);
@@ -276,4 +279,70 @@ test("a latched note on a phone releases without leaving a sounding note @phone"
   await note.tap();
   await expect(page.locator("#sounding")).toBeEmpty();
   await expect(page.locator("#fingering svg")).toHaveCount(0);
+});
+
+test("the selected playing range governs presets, manual pedals, lip bends and held sound", async ({page}) => {
+  await page.goto("/reviews/trumpet-model.html");
+  await page.getByRole("tab", {name: "Notes"}).click();
+  const standard = page.getByRole("radio", {name: "Standard", exact: true});
+  const extended = page.getByRole("radio", {name: "Include extended"});
+  const pedals = page.getByRole("radio", {name: "Pedals", exact: true});
+  await expect(standard).toBeChecked();
+  await expect(pedals).toBeHidden();
+  await extended.check();
+  await pedals.check();
+  await expect(page.locator("#notes a, #notes .register-technique")).toHaveCount(0);
+  await page.getByLabel("Latch", {exact:true}).check();
+  await page.locator('[data-fingering="G2-0"]').click();
+  const sounding = page.locator("#sounding");
+  await expect(sounding).toHaveText("Written G2 · sounds F2");
+  await standard.check();
+  await expect(sounding).toBeEmpty();
+  await expect(pedals).toBeHidden();
+  await page.getByRole("tab", {name: "Valves"}).click();
+  const firstPartial = page.locator("#harmonic").getByRole("button", {name:"1",exact:true});
+  await expect(firstPartial).toBeHidden();
+  await extended.check();
+  await firstPartial.click();
+  const valve = (v:number) => page.getByRole("button", {name:"Valve " + v,exact:true});
+  await valve(1).click();
+  await valve(3).click();
+  await page.getByRole("button", {name:"Blow",exact:true}).click();
+  await expect(sounding).toHaveText("Written G2 · sounds F2");
+  await page.getByRole("checkbox", {name:"False tone"}).check();
+  await expect(sounding).toHaveText("Written D3 · sounds C3");
+  await standard.check();
+  await expect(sounding).toBeEmpty();
+  await expect(firstPartial).toBeHidden();
+  await expect(page.locator("#blow-pitch")).toHaveText("Written C4 · sounds B♭3");
+});
+
+test("manual play respects instrument-specific pedal gaps", async ({page}) => {
+  await page.goto("/reviews/trumpet-model.html?instrument=mellophone");
+  await page.getByRole("tab", {name: "Valves"}).click();
+  await page.getByRole("radio", {name: "Include extended"}).check();
+  await expect(page.getByRole("checkbox", {name: "False tone"})).toBeHidden();
+  await page.locator("#harmonic").getByRole("button", {name: "1", exact: true}).click();
+  await expect(page.locator("#blow-pitch")).toHaveText("Written C3 · sounds F2");
+  await page.goto("/reviews/trumpet-model.html?instrument=flugelhorn&transpose=3&slides=");
+  await page.getByRole("tab", {name: "Valves"}).click();
+  await page.getByRole("radio", {name: "Include extended"}).check();
+  await expect(page.getByRole("checkbox", {name: "False tone"})).toBeHidden();
+  await page.locator("#harmonic").getByRole("button", {name: "1", exact: true}).click();
+  await expect(page.locator("#blow-pitch")).toHaveText("Written C3 · sounds E♭3");
+  await page.getByRole("checkbox", {name: "Latch", exact: true}).check();
+  await page.getByRole("button", {name: "Valve 1", exact: true}).click();
+  await expect(page.locator("#blow-pitch")).toContainText("Outside the documented range");
+});
+
+
+test("the eighth partial with all three valves centers the published alternate for F-sharp", async ({page}) => {
+  await page.goto("/reviews/trumpet-model.html");
+  await page.getByRole("tab", {name: "Valves"}).click();
+  await page.locator("#harmonic").getByRole("button", {name: "8", exact: true}).click();
+  await page.getByLabel("Latch", {exact: true}).check();
+  for (const v of [1, 2, 3]) await page.getByRole("button", {name: "Valve " + v, exact: true}).click();
+  await page.getByRole("button", {name: "Blow", exact: true}).click();
+  await expect(page.locator("#blow-pitch")).toHaveText("Written F♯5 · sounds E5");
+  await expect(page.locator("#sounding")).toHaveText("Written F♯5 · sounds E5");
 });

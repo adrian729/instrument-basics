@@ -1,32 +1,43 @@
-// Every note of the four-valve euphonium in B♭ treble clef, written C♯3 to G6 (sounding B1 to F5): from the
-// lowest note its 4th valve reaches to the top of the chart below (past Wikipedia's "at least" D5, from
-// Herbert, Myers and Wallace); below it, the pedal notes, left out.
-// From Micah Everett's chromatic fingering chart (treble clef), its fingerings in its order of preference,
-// the first the standard one: a compensating euphonium's (its other fingerings for a non-compensating one are
-// said in the instrument's facts). The 4th valve lowers a fourth; the lips choose the harmonic. (The
-// notation: notations/valves.)
 import { parseValves, type ValveFingering } from "../../notations/valves/notation";
-import { rows, type Register } from "../types";
+import { everett, upperLowBrass, euphoniumPedals } from "./extensions";
+import { rows, type Register, type Row } from "../types";
 
-export const EVERETT = "https://olemiss.edu/lowbrass/lowbrassmethods/charts/euphoniumtcfingering.pdf";
+export const EVERETT = everett.url;
 
-const LOW = "The 4th valve with others: on a compensating euphonium, in tune.";
+const LOW = "Use the noncompensating fourth-valve combination and adjust the pitch with the lips.";
 const FOURTH = "The 4th valve, in place of 1 and 3: better in tune.";
 const FOURTH2 = "The 4th valve with the 2nd, in place of 1, 2 and 3: better in tune.";
 const SHARP = "Without the 4th valve: sharp.";
 const THIRD = "The 3rd valve alone is as long as 1 and 2 together: a choice for tuning.";
 const OTHER = "The same note on another harmonic: for tuning, or an easier passage.";
 
-export const EUPHONIUM_CHART: Register<ValveFingering>[] = [
-  {
+// Everett prints these two octaves separately, with the same positions for
+// each system. Written C♯3 is a regular second partial only with compensation.
+function lowPositions(octave: 2 | 3, compensating: boolean): Row[] {
+  if (compensating) return [
+    ["C#" + octave, "1234"], ["D" + octave, "134"], ["D#" + octave, "234"], ["E" + octave, "124"], ["F" + octave, "14"],
+  ];
+  const fingering = (valves: string): string | [string, string] => octave === 3 ? [valves, LOW] : valves;
+  return [
+    ["D" + octave, fingering("1234")], ["D#" + octave, fingering("134")], ["E" + octave, fingering("234")], ["F" + octave, fingering("124"), fingering("14")],
+  ];
+}
+
+const falseTone: Register<ValveFingering> = {
+  id: "false-tone", name: "Low false tone", nav: "False tone",
+  about: "On a four-valve noncompensating euphonium, all four valves give written D3.",
+  technique: "Keep all four valves down and lip D3 down another semitone to center C♯3.",
+  reference: everett, notes: rows(parseValves, [["C#3", "1234"]]),
+};
+
+function lowRegister(compensating: boolean): Register<ValveFingering> {
+  return {
     id: "low", name: "Low register", nav: "Low",
-    about: "Below the staff: the 2nd harmonic, lowered by every valve combination; under written F♯3 only with the 4th valve.",
+    about: compensating
+      ? "Below written F♯3, the fourth valve routes air back through the valve block. Each depressed upper valve adds its compensating loop."
+      : "Below written F♯3, combine the fourth valve with the upper valves and adjust the pitch with the lips.",
     notes: rows(parseValves, [
-      ["C#3", ["1234", `The lowest note before the pedal notes: every valve. ${LOW}`]],
-      ["D3", ["134", LOW]],
-      ["D#3", ["234", LOW]],
-      ["E3", ["124", LOW]],
-      ["F3", ["14", LOW]],
+      ...lowPositions(3, compensating),
       ["F#3", ["24", FOURTH2], ["123", SHARP]],
       ["G3", ["4", FOURTH], ["13", SHARP]],
       ["G#3", "23"],
@@ -35,7 +46,10 @@ export const EUPHONIUM_CHART: Register<ValveFingering>[] = [
       ["B3", "2"],
       ["C4", "0", ["14", OTHER]],
     ]),
-  },
+  };
+}
+
+const sharedRegisters: Register<ValveFingering>[] = [
   {
     id: "middle", name: "Middle register", nav: "Middle",
     about: "The staff: the 3rd and 4th harmonics, the 4th valve again for 1–3 and 1–2–3.",
@@ -56,7 +70,7 @@ export const EUPHONIUM_CHART: Register<ValveFingering>[] = [
   },
   {
     id: "high", name: "High register", nav: "High",
-    about: "From the top of the staff up, to written G6 (sounding F5): the harmonics closer together, so that several notes share a fingering and many have two or more.",
+    about: "Above the staff, the harmonics draw closer together and many notes have alternate fingerings.",
     notes: rows(parseValves, [
       ["C#5", "12", ["24", OTHER], ["123", OTHER]],
       ["D5", "1", ["4", OTHER], ["13", OTHER]],
@@ -70,13 +84,16 @@ export const EUPHONIUM_CHART: Register<ValveFingering>[] = [
       ["A#5", "1"],
       ["B5", "2"],
       ["C6", "0", ["1", OTHER]],
-      ["C#6", "2", ["12", OTHER], ["123", OTHER], ["24", OTHER]],
-      ["D6", "0", ["1", OTHER], ["13", OTHER]],
-      ["D#6", "2", ["23", OTHER]],
-      ["E6", "0", ["12", OTHER]],
-      ["F6", "1"],
-      ["F#6", "2"],
-      ["G6", ["0", "The top of the chart."]],
     ]),
   },
+  upperLowBrass(true),
 ];
+
+export function euphoniumChart(compensating: boolean): Register<ValveFingering>[] {
+  return [
+    euphoniumPedals(lowPositions(2, compensating)),
+    ...(compensating ? [] : [falseTone]),
+    lowRegister(compensating),
+    ...sharedRegisters,
+  ];
+}

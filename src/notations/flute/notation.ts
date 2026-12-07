@@ -83,5 +83,4 @@ export const FLUTE_NOTATION: Notation<FluteFingering> = {
     "The dashed <b>D</b> and <b>D♯</b> are the trill keys' touches, between your right-hand fingers, pressed with whichever finger is free. The <b>side</b> B♭ lever, by right 1, is pressed with the side of that finger. Only a few notes use these.",
     `Open-hole and closed-hole ${name}s are fingered alike.`,
   ],
-  miniNote: "The diagram stands up, turned a quarter clockwise: the embouchure hole at the top, what the cards draw above the body on its right, what they draw below it on its left.",
 };
