@@ -1,0 +1,29 @@
+/* Neutral palette shared by the guide, the swatch page and the 3D viewers. */
+:root {
+  --glacuous-blue: 0.0341 217.91; /* Glacuous Blue */
+  --lightness-95: 0.99;
+  --lightness-90: 0.95;
+  --lightness-80: 0.85;
+  --lightness-65: 0.70;
+  --lightness-50: 0.53;
+  --lightness-35: 0.39;
+  --lightness-20: 0.24;
+  --grey-95: oklch(var(--lightness-95) 0 0);
+  --grey-90: oklch(var(--lightness-90) 0 0);
+  --grey-80: oklch(var(--lightness-80) 0 0);
+  --grey-65: oklch(var(--lightness-65) 0 0);
+  --grey-50: oklch(var(--lightness-50) 0 0);
+  --grey-35: oklch(var(--lightness-35) 0 0);
+  --grey-20: oklch(var(--lightness-20) 0 0);
+}
+@supports not (color: oklch(0 0 0)) {
+  :root {
+    --grey-95: #fcfcfc;
+    --grey-90: #eeeeee;
+    --grey-80: #cecece;
+    --grey-65: #9e9e9e;
+    --grey-50: #6c6c6c;
+    --grey-35: #454545;
+    --grey-20: #1f1f1f;
+  }
+}

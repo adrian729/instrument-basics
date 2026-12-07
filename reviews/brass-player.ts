@@ -33,7 +33,8 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
   const noteList = element("note-list"), chart = element<HTMLFieldSetElement>("chart");
   const fingeringPanel = element("fingering");
   const idlePrompt = fingeringPanel.textContent;
-  const sound = brassTone(element("sound"));
+  const soundEnabled = element<HTMLInputElement>("sound");
+  const sound = brassTone(soundEnabled);
   const buttons = new Map<string, HTMLButtonElement>();
   const presets = new Map<string, {note: string; pitch: Pitch; fingering: ValveFingering}>();
   const shortcuts = new Map<string, string>();
@@ -139,7 +140,8 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
     settle();
   }
   function press(source: string | number, id: string, toggle = latch.checked) {
-    if (!action || !buttons.has(id)) return;
+    const button = buttons.get(id);
+    if (!action || !button || button.disabled) return;
     const fingering = presets.get(id);
     if (fingering && !extended && extendedByPitch.get(midi(fingering.pitch))) return;
     const wasLatched = latched.has(id);
@@ -204,6 +206,7 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
     bindButton(button, id);
     element(parent).hidden = false;
     element(parent).append(button);
+    return button;
   }
   viewer.addEventListener("load", () => {
     action = new BrassAction(scene.model);
@@ -215,7 +218,16 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
       const label = valve === 1 ? "First slide" : model === "flugelhorn" ? "Third-slide trigger" : "Third slide";
       control("s"+valve, label, valve === 1 ? "ArrowLeft" : "ArrowRight", "slides");
     }
-    control("blow", "Blow", " ", "breath");
+    const blow = control("blow", "Blow", " ", "breath");
+    blow.disabled = !soundEnabled.checked;
+    soundEnabled.addEventListener("change", () => {
+      blow.disabled = !soundEnabled.checked;
+      if (blow.disabled) {
+        latched.delete("blow");
+        for (const [source, id] of held) if (id === "blow") held.delete(source);
+        settle();
+      }
+    });
     const ranges = playingChart(model, enabledSlides, transpose, compensating).toSorted((a,b) => midi(a.notes[0].pitch) - midi(b.notes[0].pitch));
     const limits = {standard: 2, extended: 2};
     for (const range of ranges) for (const note of range.notes) {

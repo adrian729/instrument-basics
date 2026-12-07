@@ -128,6 +128,8 @@ test("open harmonics, slide corrections and valves are independently playable", 
   await expect(preview).toHaveText("Written C4 · sounds B♭3");
   await expect(harmonics.getByRole("button")).toHaveText(["2", "3", "4", "5", "6", "7", "8", "9", "10"]);
   await expect(harmonics.getByRole("button", {pressed: true})).toHaveText("2");
+  await expect(page.getByRole("button", {name: "Blow", exact: true})).toBeDisabled();
+  await page.getByLabel("Sound", {exact: true}).check();
   await harmonics.getByRole("button", {name: "3", exact: true}).click();
   await expect(preview).toHaveText("Written G4 · sounds F4");
   await expect(page.locator("#sounding")).toBeEmpty();
@@ -180,10 +182,14 @@ test("harmonic buttons retune a latched tone by touch @phone", async ({page}) =>
   await page.getByRole("button", {name: "Valve 1", exact: true}).tap();
   await expect(preview).toHaveText("Written B♭3 · sounds A♭3");
   await expect(page.locator("#sounding")).toBeEmpty();
+  await page.getByLabel("Sound", {exact: true}).check();
   await page.getByRole("button", {name: "Blow", exact: true}).tap();
   await page.getByRole("group", {name: "Harmonic", exact: true}).getByRole("button", {name: "4", exact: true}).tap();
   await expect(preview).toHaveText("Written B♭4 · sounds A♭4");
   await expect(page.locator("#sounding")).toHaveText(await preview.innerText());
+  await page.getByLabel("Sound", {exact: true}).uncheck();
+  await expect(page.locator("#sounding")).toBeEmpty();
+  await expect(page.getByRole("button", {name: "Valve 1", exact: true})).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the actual pearl can be played from above", async ({page}) => {
@@ -307,6 +313,7 @@ test("the selected playing range governs presets, manual pedals, lip bends and h
   const valve = (v:number) => page.getByRole("button", {name:"Valve " + v,exact:true});
   await valve(1).click();
   await valve(3).click();
+  await page.getByLabel("Sound", {exact: true}).check();
   await page.getByRole("button", {name:"Blow",exact:true}).click();
   await expect(sounding).toHaveText("Written G2 · sounds F2");
   await page.getByRole("checkbox", {name:"False tone"}).check();
@@ -342,6 +349,7 @@ test("the eighth partial with all three valves centers the published alternate f
   await page.locator("#harmonic").getByRole("button", {name: "8", exact: true}).click();
   await page.getByLabel("Latch", {exact: true}).check();
   for (const v of [1, 2, 3]) await page.getByRole("button", {name: "Valve " + v, exact: true}).click();
+  await page.getByLabel("Sound", {exact: true}).check();
   await page.getByRole("button", {name: "Blow", exact: true}).click();
   await expect(page.locator("#blow-pitch")).toHaveText("Written F♯5 · sounds E5");
   await expect(page.locator("#sounding")).toHaveText("Written F♯5 · sounds E5");

@@ -1104,7 +1104,7 @@ test.describe("the page", () => {
       const fill = (sel: string) => getComputedStyle(fig.querySelector(sel)!).fill;
       return { down: fill(".key.down :is(circle, rect)"), up: fill(".key:not(.down) :is(circle, rect)"), card: getComputedStyle(fig.closest(".note")!).backgroundColor };
     });
-    expect(looks.down).toBe("oklch(0.5 0.0339 199.91)"); // (Nile Blue, at the shade of what's pressed)
+    expect(looks.down).toBe("oklch(0.53 0.0341 217.91)"); // (Glacuous Blue, at the shade of what's pressed)
     expect(looks.up).toBe(looks.card);
   });
 

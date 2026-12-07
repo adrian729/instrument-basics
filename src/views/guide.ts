@@ -37,7 +37,7 @@ function ladder(i: Instrument) {
   const notes = i.registers.flatMap((r) => r.notes), low = midi(notes[0].pitch), span = midi(notes.at(-1)!.pitch) - low + 1;
   const stretch = (r: Instrument["registers"][number], n: number) => h("span", {
     className: r.technique ? "rung-bar extended" : "rung-bar",
-    style: `--from: ${midi(r.notes[0].pitch) - low}; --to: ${midi(r.notes.at(-1)!.pitch) - low + 1}; --tone: var(--grey-${[80, 65, 50, 35, 20][i.registers.length > 1 ? Math.round(n / (i.registers.length - 1) * 4) : 4]})`,
+    style: `--from: ${midi(r.notes[0].pitch) - low}; --to: ${midi(r.notes.at(-1)!.pitch) - low + 1}; --tone: var(--accent-${[80, 65, 50, 35, 20][i.registers.length > 1 ? Math.round(n / (i.registers.length - 1) * 4) : 4]})`,
   });
   const row = (name: HTMLElement, from: Note<Shown>, to: Note<Shown>, ...bars: HTMLElement[]) => h("li", { className: "rung" },
     name, h("span", { className: "range" }, rangeText(from.pitch, to.pitch)), h("span", { className: "rung-lane" }, ...bars));

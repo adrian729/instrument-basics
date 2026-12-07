@@ -1,6 +1,6 @@
 // The palette's review page (palette.html, at /palette, linked from nowhere): the palette as the stylesheet has
 // it (src/styles.css): its shades (--shades, a list of lightnesses) in the grey, in a warm grey, and in each of its
-// colours (Wada's combination 176, which the site doesn't use for now, and Nile Blue, which it does), and on each
+// colours (Wada's combination 176, which the site doesn't use for now, and Glacuous Blue, which it does), and on each
 // what's written on it (--text-on: for each shade, the shade its text is in).
 import "./styles.css";
 
@@ -22,16 +22,19 @@ function ramp(name: string, chroma: string, hue: string) {
   const row = element("section", "", "ramp");
   const squares = row.appendChild(document.createElement("ol"));
   shades.forEach((l, i) => {
+    const text = textOn[i];
     const square = squares.appendChild(document.createElement("li"));
-    square.append(element("b", String(l)), element("span", `text ${textOn[i]}`));
+    square.append(element("b", String(l)), element("span", `text ${text}`));
     square.style.background = `oklch(${l} ${chroma} ${hue})`;
-    square.style.color = `oklch(${textOn[i]} ${chroma} ${hue})`;
+    square.style.color = `oklch(${text} ${chroma} ${hue})`;
   });
-  row.append(element("h2", name));
+  const heading = element("h2", name);
+  heading.append(" ", element("code", `oklch(L ${chroma} ${hue})`));
+  row.append(heading);
   return row;
 }
 
-document.querySelector(".palette")!.append(ramp("Grays", "0", "0"), ramp("Warm gray", "0.012", "54.26"), ...["blue", "pink", "shell", "nile"].map(name => {
+document.querySelector(".palette")!.append(ramp("Grays", "0", "0"), ramp("Warm gray", "0.012", "54.26"), ...["blue", "pink", "shell", "glacuous-blue"].map(name => {
   const [chroma, hue] = style.getPropertyValue(`--${name}`).trim().split(/\s+/);
-  return ramp(name === "nile" ? "Nile Blue" : name[0].toUpperCase() + name.slice(1), chroma, hue);
+  return ramp(name === "glacuous-blue" ? "Glacuous Blue" : name[0].toUpperCase() + name.slice(1), chroma, hue);
 }));

@@ -54,7 +54,8 @@
   touch-action: none; user-select: none;
 }
 #touches button.wide { grid-column: span 2; }
-#touches button:hover { border-color: var(--fg); }
+#touches button:enabled:hover { border-color: var(--fg); }
+#touches button:disabled { opacity: .5; cursor: default; }
 #touches button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 #touches kbd { font: inherit; font-size: .65rem; color: var(--muted); }
 #touches button[aria-pressed="true"] kbd { color: inherit; opacity: .7; }

@@ -1,5 +1,7 @@
+@import "./greys.css";
+
 /* The page's styles. One theme: neutral greys, at the lightness each thing needs, so that the page reads by
-   lightness alone, and one colour, Nile Blue, for what's pressed: a control, and a key in a fingering. DM Mono
+   lightness alone, and one colour, Glacuous Blue, for what's pressed: a control, and a key in a fingering. DM Mono
    throughout. In order: the colours and type; the header and the bar under it; the controls; a view's head; the
    home page; the Instrument view; the chart's two views and a note's card; the diagrams; the footer; forced
    colours and print; what's pointed at. */
@@ -7,49 +9,39 @@
 /* ---- Colours and type ---- */
 
 /* The palette: seven shades (lightnesses), each with the shade of what's written on it, in the grey and in a
-   colour (a chroma and a hue). The page is in the grey and in Nile Blue; the three colours of Wada's
+   colour (a chroma and a hue). The page is in the grey and in Glacuous Blue; the three colours of Wada's
    combination 176 aren't used for now: they're kept for the palette's page (/palette), which shows every row.
    What's what:
    - the page, a card and a field to fill: 95, the lightest (a card is told from the page by its outline);
-   - whatever is set apart on them without being a card (a view's head and the tab that's shown, every other
-     part of a view, a home card, what's behind a 3D model, the instrument's body in a diagram): 90;
-   - the frame (the header and the bar, the footer): 80. The darkest surface: it stays while the page moves
-     under it, so it's unlike all it covers;
+   - whatever is set apart on them without being a card (a home card, what's behind a 3D model, the instrument's body in a diagram): 90;
+   - the frame (the header, tab bar and footer): 90;
    - a line that divides: 80 (65 on the frame);
    - text: the shade the palette gives for the surface it's on (50 on the page and a card, 35 on a 90 and on
      the frame). A field's edge too;
    - the ink (a heading and what stands out in text, a key's outline): 20;
-   - a control (a switch, a list, a slider, a note's button, the link of the part that's shown), in Nile Blue:
+   - a control (a switch, a list, a slider, a note's button, the link of the part that's shown), in Glacuous Blue:
      95, its edge and what's written on it 35, what's chosen in it 65 and written in the 95;
-   - a key that's pressed in a fingering, in Nile Blue: 50, written in the 95. The finger marks on the 3D
+   - a key that's pressed in a fingering, in Glacuous Blue: 50, written in the 95. The finger marks on the 3D
      models are in it too (reviews/flute-action.ts).
    The registers' colours (below) say something of their own: not greyed. */
 :root {
   color-scheme: light;
-  --shades: 0.95 0.9 0.8 0.65 0.5 0.35 0.2;
-  --text-on: 0.5 0.35 0.35 0.95 0.95 0.9 0.8; /* what's written on each shade: the shade it's in, of the same colour */
-  --nile: 0.0339 199.91; /* Nile Blue */
+  --shades: var(--lightness-95) var(--lightness-90) var(--lightness-80) var(--lightness-65) var(--lightness-50) var(--lightness-35) var(--lightness-20);
+  --text-on: var(--lightness-50) var(--lightness-35) var(--lightness-35) var(--lightness-95) var(--lightness-95) var(--lightness-90) var(--lightness-80); /* what's written on each shade: the shade it's in, of the same colour */
   --blue: 0.0734 202.9;  /* Calamine Blue: with the next two, Wada's combination 176 (the palette's page alone) */
   --pink: 0.0558 1.03;   /* Hermosa Pink */
   --shell: 0.0474 54.26; /* Seashell Pink */
-  --grey-95: oklch(0.95 0 0);
-  --grey-90: oklch(0.9 0 0);
-  --grey-80: oklch(0.8 0 0);
-  --grey-65: oklch(0.65 0 0);
-  --grey-50: oklch(0.5 0 0);
-  --grey-35: oklch(0.35 0 0);
-  --grey-20: oklch(0.2 0 0);
-  --accent-95: oklch(0.95 var(--nile)); /* a control, and what's written on what's chosen or pressed */
-  --accent-65: oklch(0.65 var(--nile)); /* what's chosen in a control */
-  --accent-50: oklch(0.5 var(--nile));  /* a key that's pressed */
-  --accent-35: oklch(0.35 var(--nile)); /* a control's edge, and what's written on it */
-  --accent-20: oklch(0.2 var(--nile));  /* what stands out in a control */
+  --accent-95: oklch(var(--lightness-95) var(--glacuous-blue)); /* a control, and what's written on what's chosen or pressed */
+  --accent-80: oklch(var(--lightness-80) var(--glacuous-blue));
+  --accent-65: oklch(var(--lightness-65) var(--glacuous-blue)); /* what's chosen in a control */
+  --accent-50: oklch(var(--lightness-50) var(--glacuous-blue));  /* a key that's pressed */
+  --accent-35: oklch(var(--lightness-35) var(--glacuous-blue)); /* a control's edge, and what's written on it */
+  --accent-20: oklch(var(--lightness-20) var(--glacuous-blue));  /* what stands out in a control */
   --card: var(--grey-95);
   --bg: var(--grey-95);     /* the page; on another surface, that surface (a drawing hides what's behind a part with it) */
-  --alt: var(--grey-90);    /* every other part of a view */
-  --head: var(--grey-90);   /* a view's head, and the tab that's shown */
+  --head: var(--grey-95);   /* a view's head, and the tab that's shown */
   --body: var(--grey-90);   /* the instrument's body in the diagrams */
-  --frame: var(--grey-80);  /* the header and the bar, the footer */
+  --frame: var(--grey-90);  /* the header and the bar, the footer */
   --chosen: var(--grey-65); /* behind what's chosen: a switch's button, a part's link */
   --line: var(--grey-80);   /* a line that divides */
   --muted: var(--grey-50);  /* text, and a field's edge: on the page and on a card */
@@ -74,17 +66,16 @@
 }
 /* A browser without OKLCH colours (before 2023): the same in sRGB. */
 @supports not (color: oklch(0 0 0)) {
-  :root { --grey-95: #eeeeee; --grey-90: #dedede; --grey-80: #bebebe; --grey-65: #8f8f8f; --grey-50: #636363; --grey-35: #3a3a3a; --grey-20: #161616; --accent-95: #d5f6f7; --accent-65: #789697; --accent-50: #4c696b; --accent-35: #244041; --accent-20: #001b1c; }
+  :root { --accent-95: #e3ffff; --accent-80: #b6d4dd; --accent-65: #87a4ad; --accent-50: #567179; --accent-35: #304a51; --accent-20: #09232a; }
 }
 /* On a surface that isn't the page's: what's drawn there is on paper of its shade, and what's written there in
    the shade the palette gives for it. A card on one is a card again. */
 body > header, .viewbar, footer { --bg: var(--frame); --muted: var(--grey-35); --fg: var(--grey-20); --line: var(--grey-65); color: var(--muted); }
-:is(.view, .home-body) > section:nth-of-type(even) { --muted: var(--grey-35); color: var(--muted); }
 .view-head, .options-bar { --bg: var(--head); --muted: var(--grey-35); --fg: var(--grey-20); --line: var(--grey-80); color: var(--muted); }
 .tile-picture { --bg: var(--grey-95); }
 .tile, .tune-way, .note, .chip, #note { --bg: var(--card); --body: var(--grey-90); --muted: var(--grey-50); --fg: var(--grey-20); --line: var(--grey-80); color: var(--muted); }
 .tile { --card: var(--grey-90); --bg: var(--grey-90); --muted: var(--grey-35); }
-/* A control is in Nile Blue, whatever it's on: a switch, a list, a step button, a slider, a note's button, what
+/* A control is in Glacuous Blue, whatever it's on: a switch, a list, a step button, a slider, a note's button, what
    opens a note's alternatives, and the link of the part that's shown. */
 .switch, .select, .slider, .finger-note, .alternatives summary, .parts a[aria-current], .parts-pill {
   --card: var(--accent-95); --bg: var(--accent-95); --chosen: var(--accent-65); --muted: var(--accent-35); --fg: var(--accent-20); color: var(--muted);
@@ -246,15 +237,8 @@ body > header {
 /* ---- A view ---- */
 
 main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0; }
-/* A view's parts follow one another without a gap, each with room above and below: the page's lightness, then a
-   step under it, in turn, across the window (the box's shadow, cut off above and below it), to tell one from
-   the next. What's drawn on the darker one is on paper of its lightness. */
 .view { display: flex; flex-direction: column; }
 :is(.view, .home-body) > section { padding-block: 2.5rem; }
-:is(.view, .home-body) > section:nth-of-type(even) {
-  --bg: var(--alt);
-  background: var(--alt); box-shadow: 0 0 0 100vmax var(--alt); clip-path: inset(0 -100vmax);
-}
 /* A view's head: its title and a few lines (a paragraph alone as wide as the page: only what's set side by
    side is in columns). A chart's has the instrument's drawing beside them, where there's room: the home
    page's, alone, as tall as the words. */
@@ -474,7 +458,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .tune-way { display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .tune-way p { display: flex; flex-direction: column; gap: 0.15rem; color: var(--muted); }
 .tune-way b { color: var(--fg); }
-.tune-arrow { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--fg); color: var(--card); font-size: 1.15rem; line-height: 1; }
+.tune-arrow { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--accent-35); color: var(--accent-95); font-size: 1.15rem; line-height: 1; }
 .tune-steps { display: flex; flex-direction: column; gap: 0.45rem; padding-left: 2rem; list-style: decimal; color: var(--muted); }
 .tune-steps li::marker { color: var(--fg); }
 .tune-steps b, .tune-playing b, .tune-note { color: var(--fg); }
@@ -567,7 +551,7 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
   left: calc(var(--from) / var(--span) * 100% + 1px); width: calc((var(--to) - var(--from)) / var(--span) * 100% - 2px);
   background: var(--tone); /* (one of the palette's five darkest shades, src/views/guide.ts) */
 }
-.rung:has(a):hover .rung-bar { background: var(--fg); }
+.rung:has(a):hover .rung-bar { background-color: var(--accent-20); }
 /* Each octave's C, a line down every row, named at the top. */
 .ladder-axis { position: absolute; top: 0; bottom: 0; right: 0; left: calc(var(--name) + var(--notes) + 2 * var(--gap)); pointer-events: none; }
 .ladder-octave { position: absolute; top: 0; bottom: 0; left: calc(var(--at) / var(--span) * 100%); padding-left: 0.35rem; border-left: 1px dashed var(--line); font-size: 0.65rem; line-height: 1.4rem; color: var(--muted); }
@@ -755,7 +739,7 @@ footer h2 { margin-bottom: 1rem; font-size: 0.65rem; font-weight: 400; letter-sp
 /* Forced colours (Windows' high contrast): what's chosen and what's being read, shown without tints; the
    page's colours the system's (the diagrams' and the staff's aren't forced, so they follow them). */
 @media (forced-colors: active) {
-  :root, body > header, .viewbar, footer, .view-head, .tile-picture, :is(.view, .home-body) > section { --bg: Canvas; --card: Canvas; --body: Canvas; --alt: Canvas; --head: Canvas; --frame: Canvas; --fg: CanvasText; --muted: GrayText; --line: GrayText; --hole: CanvasText; }
+  :root, body > header, .viewbar, footer, .view-head, .tile-picture, :is(.view, .home-body) > section { --bg: Canvas; --card: Canvas; --body: Canvas; --head: Canvas; --frame: Canvas; --fg: CanvasText; --muted: GrayText; --line: GrayText; --hole: CanvasText; }
   body > header, .view-head { border-bottom: 1px solid var(--line); }
   footer { border-top: 1px solid var(--line); }
   .switch button[aria-pressed="true"], .parts a[aria-current] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
@@ -765,9 +749,9 @@ footer h2 { margin-bottom: 1rem; font-size: 0.65rem; font-weight: 400; letter-sp
 @media print {
   /* No colour: every surface white, what's written and drawn black and greys. */
   :root {
-    --bg: #fff; --fg: #000; --muted: #555; --line: #bbb; --body: #e8e8e8; --card: #fff; --hole: #000; --chosen: #ddd; --alt: #fff; --head: #fff; --frame: #fff;
+    --bg: #fff; --fg: #000; --muted: #555; --line: #bbb; --body: #e8e8e8; --card: #fff; --hole: #000; --chosen: #ddd; --head: #fff; --frame: #fff;
     --grey-95: #fff; --grey-90: #e8e8e8; --grey-80: #bbb; --grey-65: #999; --grey-50: #555; --grey-35: #333; --grey-20: #000;
-    --accent-95: #fff; --accent-65: #999; --accent-50: #000; --accent-35: #333; --accent-20: #000;
+    --accent-95: #fff; --accent-80: #bbb; --accent-65: #999; --accent-50: #000; --accent-35: #333; --accent-20: #000;
     --pressed: #000; --on-pressed: #fff;
   }
   body { background: #fff; }

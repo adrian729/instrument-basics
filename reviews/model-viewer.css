@@ -1,30 +1,32 @@
+@import "../src/greys.css";
+
 /* A model's page, the same frame for every instrument: the instrument on its stage, and beside it (under it, on
    a narrow screen) its panel: the model's name and the background, the tabs, the open tab's contents, and under
    them the options that hold whatever the tab. Each instrument fills it with what it has. The page itself never
    scrolls, so the stage stays in view: only a tab's contents do.
 
    It's shown inside the guide, so it's drawn as the guide is (src/styles.css): its greys (one neutral grey, at
-   the lightness each thing needs), its Nile Blue for the controls and what's pressed, and DM Mono, its underlined tabs, its pills (what's chosen darker), its small
+   the lightness each thing needs), its Glacuous Blue for the controls and what's pressed, and DM Mono, its underlined tabs, its pills (what's chosen darker), its small
    names over things. The panel is one of the page's cards. */
 :root {
   color-scheme: light;
-  --accent-95: oklch(0.95 0.0339 199.91); /* Nile Blue: a control, and what's written on what's chosen or pressed */
-  --accent-65: oklch(0.65 0.0339 199.91); /* what's chosen in a control */
-  --accent-50: oklch(0.5 0.0339 199.91);  /* a key that's pressed, in a fingering's diagram */
-  --accent-35: oklch(0.35 0.0339 199.91); /* a control's edge, and what's written on it */
-  --accent-20: oklch(0.2 0.0339 199.91);  /* what stands out in a control */
-  --card: oklch(0.95 0 0);
-  --bg: oklch(0.95 0 0);
-  --stage: oklch(0.9 0 0); /* behind the model, unless a background is chosen */
-  --chosen: oklch(0.65 0 0);
-  --body: oklch(0.9 0 0);
-  --line: oklch(0.8 0 0);  /* a line that divides */
-  --muted: oklch(0.5 0 0); /* text, a field's edge */
-  --fg: oklch(0.2 0 0);    /* the ink */
+  --accent-95: oklch(var(--lightness-95) var(--glacuous-blue)); /* Glacuous Blue: a control, and what's written on what's chosen or pressed */
+  --accent-65: oklch(var(--lightness-65) var(--glacuous-blue)); /* what's chosen in a control */
+  --accent-50: oklch(var(--lightness-50) var(--glacuous-blue));  /* a key that's pressed, in a fingering's diagram */
+  --accent-35: oklch(var(--lightness-35) var(--glacuous-blue)); /* a control's edge, and what's written on it */
+  --accent-20: oklch(var(--lightness-20) var(--glacuous-blue));  /* what stands out in a control */
+  --card: var(--grey-95);
+  --bg: var(--grey-95);
+  --stage: var(--accent-20); /* behind the model, unless a background is chosen */
+  --chosen: var(--grey-65);
+  --body: var(--grey-90);
+  --line: var(--grey-80);  /* a line that divides */
+  --muted: var(--grey-50); /* text, a field's edge */
+  --fg: var(--grey-20);    /* the ink */
   --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @supports not (color: oklch(0 0 0)) {
-  :root { --card: #eeeeee; --bg: #eeeeee; --stage: #dedede; --chosen: #8f8f8f; --body: #dedede; --line: #bebebe; --muted: #636363; --fg: #161616; --accent-95: #d5f6f7; --accent-65: #789697; --accent-50: #4c696b; --accent-35: #244041; --accent-20: #001b1c; }
+  :root { --accent-95: #e3ffff; --accent-65: #87a4ad; --accent-50: #567179; --accent-35: #304a51; --accent-20: #09232a; }
 }
 @font-face { font-family: "DM Mono"; src: url("/fonts/DMMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "DM Mono"; src: url("/fonts/DMMono-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
@@ -58,7 +60,7 @@ model-viewer { display: block; width: 100%; height: 100%; background-color: var(
 .hint { position: absolute; left: .75rem; right: 3rem; bottom: .6rem; margin: 0; font-size: .65rem; color: var(--muted); pointer-events: none; }
 #sounding { position: absolute; left: .75rem; top: .6rem; padding: .2rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-weight: 500; pointer-events: none; }
 #sounding:empty { display: none; }
-.failure { position: absolute; inset: 0; margin: 0; padding: 1rem; display: grid; place-content: center; text-align: center; background: var(--stage); }
+.failure { position: absolute; inset: 0; margin: 0; padding: 1rem; display: grid; place-content: center; text-align: center; color: var(--grey-95); background: var(--stage); }
 /* A button that's only its icon: the panel put away and brought back (in the stage's corner by it), a background undone. */
 .icon-button { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--muted); }
 .icon-button:is(:hover, :focus-visible) { color: var(--fg); background: var(--chosen); }
@@ -140,7 +142,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
    Only where there's a pointer that hovers. ---- */
 .tabs button, .quiet, .chips button, .segmented label, .icon-button, .note button, #touches button { transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
 @media (hover: hover) {
-  .chips button:not([aria-pressed="true"]):hover, .quiet:hover, #touches button:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--chosen) 30%, var(--card)); color: var(--fg); border-color: var(--fg); }
+  .chips button:not([aria-pressed="true"]):hover, .quiet:hover, #touches button:enabled:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--chosen) 30%, var(--card)); color: var(--fg); border-color: var(--fg); }
   .note button:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--chosen) 30%, var(--card)); color: var(--fg); }
   .segmented label:not(:has(:checked)):hover { background: color-mix(in oklab, var(--chosen) 30%, transparent); }
 }

@@ -120,7 +120,7 @@ export class FluteAction {
     }
     sole.computeVertexNormals();
     const material = new MeshStandardMaterial({
-      color: 0x4c696b, roughness: .76, transparent: true, opacity: .63, depthWrite: false,
+      color: 0x567179, roughness: .76, transparent: true, opacity: .63, depthWrite: false,
     });
     for (const [id, { mesh }] of this.touches) {
       const key = this.bearing(mesh)!;
