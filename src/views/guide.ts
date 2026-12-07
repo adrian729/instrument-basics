@@ -105,15 +105,26 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   // The note picker: the register chosen, and a button for each of its notes (pressed again, it lets go).
   const starts = i.registers.map((_, n) => i.registers.slice(0, n).reduce((sum, r) => sum + r.notes.length, 0));
   let picked = -1, register = i.registers.findIndex(r => !r.technique);
-  const registerButtons = i.registers.map((r, n) => h("button", {
-    type: "button", className: r.technique ? "extended" : "",
-    ariaLabel: r.technique ? r.nav + " · extended" : r.nav,
-    onclick: () => { register = n; fill(); },
-  }, r.nav));
+  const switchBar = h("div", { className: "switch", role: "group", ariaLabel: "Register" });
+  let extendedRun: HTMLDivElement | undefined;
+  const registerButtons = i.registers.map((r, n) => {
+    const button = h("button", {
+      type: "button", ariaLabel: r.technique ? r.nav + " · extended range" : r.nav,
+      onclick: () => { register = n; fill(); },
+    }, r.nav);
+    if (r.technique) {
+      extendedRun ??= switchBar.appendChild(h("div", { className: "extended-run" }));
+      extendedRun.append(button);
+    } else {
+      extendedRun = undefined;
+      switchBar.append(button);
+    }
+    return button;
+  });
   const registerSwitch = h("div", { className: "register-picker", hidden: i.registers.length < 2 },
-    h("div", { className: "switch", role: "group", ariaLabel: "Register" }, ...registerButtons),
+    switchBar,
     i.registers.some(r => r.technique) && h("span", { className: "register-key" },
-      h("span", { className: "register-key-swatch", ariaHidden: "true" }), "Extended"));
+      h("span", { className: "register-key-swatch", ariaHidden: "true" }), "Extended range"));
   const noteRow = h("div", { className: "finger-notes", role: "group", ariaLabel: "Note" });
   const mapping = h("div", { className: `mapping${drawing.querySelector(".wide") ? " wide" : ""}` }, drawing, h("div", { className: "mapping-panel" }, diagram, shown));
 
