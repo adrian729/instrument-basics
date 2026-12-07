@@ -56,7 +56,7 @@ export function fullCard(n: Note<Shown>, i: Instrument, fit: { low: number; high
   const details = rest.length > 0 && h("details", { className: "alternatives", open, ontoggle: () => { if (details && details.open && !list.hasChildNodes()) list.append(...rest.map((f) => fingering(f))); } },
     h("summary", {}, rest.length === 1 ? "1 alternative" : `${rest.length} alternatives`), list);
   if (open) list.append(...rest.map((f) => fingering(f)));
-  return h("article", { className: "note", dataset: { note: n.id, fingerings: String(n.fingerings.length) } }, noteHead(n, i, fit, heading), h("div", { className: "note-fingerings" }, fingering(first, true), details));
+  return h("article", { className: "note", dataset: { note: n.id, fingerings: String(n.fingerings.length) } }, noteHead(n, i, fit, heading), h("div", { className: "note-fingerings" }, first ? fingering(first, true) : h("p", { className: "comment" }, n.missingFingering), details));
 }
 
 // The overview's alternatives of a note: each a small card, numbered (a letter after a note would be read as its flat).
@@ -69,6 +69,6 @@ export function miniCard(n: Note<Shown>, onOpen: (n: Note<Shown>) => void) {
   const more = n.fingerings.length - 1;
   return h("button", { type: "button", className: "note mini", title: "Open this note's card", dataset: { note: n.id }, attrs: { "aria-haspopup": "dialog" }, onclick: () => onOpen(n) },
     h("span", { className: "note-name" }, ...shortName(n.pitch)),
-    n.fingerings[0].diagram("mini"),
+    n.fingerings[0]?.diagram("mini") ?? h("span", { className: "missing-fingering" }, "Fingering missing"),
     more > 0 && h("span", { className: "more" }, h("span", { ariaHidden: "true" }, `+${more}`), h("span", { className: "visually-hidden" }, more === 1 ? ", 1 alternative" : `, ${more} alternatives`)));
 }

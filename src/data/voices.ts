@@ -39,7 +39,7 @@ export const VOICE_OF: Record<InstrumentId, Voice[]> = {
   "piccolo-trumpet": ["sopranino"], "a-piccolo-trumpet": ["sopranino"], "g-piccolo-trumpet": ["sopranino"], "f-piccolo-trumpet": ["sopranino"], "c-piccolo-trumpet": ["sopranino"], "eb-trumpet": ["soprano"], "d-trumpet": ["soprano"], "c-trumpet": ["soprano"], "bb-trumpet": ["soprano"],
   "soprano-cornet": ["soprano"], "c-cornet": ["soprano"], "cornet": ["soprano"], "a-cornet": ["soprano"], "eb-flugelhorn": ["soprano"], "flugelhorn": ["soprano"],
   "mellophone": ["alto"], "tenor-horn": ["alto"],
-  "baritone-horn": ["tenor", "baritone"], "euphonium": ["tenor", "baritone"],
+  "baritone-horn": ["tenor", "baritone"], euphonium: ["tenor", "baritone"], "euphonium-compensating": ["tenor", "baritone"],
 };
 // An instrument's tags, from the notes it sounds (its lowest and highest, as numbers): its main registers, and
 // each other it sounds three quarters of the notes of, or more.

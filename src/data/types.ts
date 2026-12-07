@@ -8,9 +8,10 @@ export type Pitch = { letter: Letter; sharp: boolean; octave: number };
 // Every notation's fingering has these: its comment, the notation it was written in, and, for a fingering only
 // some models play (the baritone saxophone's low A), the instruments it's for.
 export type Fingered = { note: string; source: string; only?: InstrumentId[] };
-export type Note<F> = { id: string; pitch: Pitch; fingerings: F[] };
+export type Note<F> = { id: string; pitch: Pitch; fingerings: F[]; missingFingering?: string };
 // nav: the register's link in the header; about: what to know. (Its range is its notes'.)
-export type Register<F> = { id: string; nav: string; name: string; about: string; notes: Note<F>[] };
+type Reference = { title: string; url: string };
+export type Register<F> = { id: string; nav: string; name: string; about: string; technique?: string; reference?: Reference; fingeringReference?: Reference; notes: Note<F>[] };
 
 export function parsePitch(id: string): Pitch {
   const m = /^([A-G])(#?)(\d)$/.exec(id);

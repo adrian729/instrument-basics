@@ -504,7 +504,11 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .finger-note[aria-pressed="true"] { border-color: var(--fg); background: var(--fg); color: var(--card); }
 .finger-note .other-name { color: inherit; font-weight: 400; }
 .stepper .field-name { margin-right: 0.3rem; white-space: nowrap; }
-@media (max-width: 600px) { .stepper .field-name { display: none; } } /* (the group is named for a screen reader) */
+@media (max-width: 600px) {
+  .stepper .field-name { display: none; } /* (the group is named for a screen reader) */
+  .stepper .switch { max-width: 100%; flex-wrap: wrap; border-radius: 1rem; }
+  .stepper .switch button { white-space: nowrap; }
+}
 
 /* The instrument, and beside it its diagram (and the note fingered); a long instrument lying down (a flute, on
    a big screen) above them. On a narrow screen, one under the other. */
@@ -512,6 +516,8 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .mapping.wide { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 800px) { .mapping { grid-template-columns: minmax(0, 1fr); } }
 .mapping figure { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.mapping .caption-beside { flex-flow: row wrap; align-items: flex-end; }
+.caption-beside figcaption { display: flex; align-items: baseline; gap: .4em; max-width: 20ch; font-size: .75rem; color: var(--fg); }
 .real { overflow-x: auto; }
 .mapping-panel { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
 /* (beside a tall drawing, the diagram stays in sight as the drawing's read) */
@@ -661,6 +667,7 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 .mini .note-name { font-size: 0.85rem; white-space: nowrap; }
 .mini .other-name { color: var(--muted); font-weight: 400; }
 .mini .keys { width: 100%; }
+.mini .missing-fingering { font-size: 0.7rem; color: var(--muted); overflow-wrap: anywhere; }
 .mini .more { position: absolute; top: 0.2rem; right: 0.3rem; font-size: 0.55rem; line-height: 1; color: var(--muted); } /* (in the corner, over the name's line) */
 /* The overview's alternatives (shown or not: the switch): each a small card too, after its note's. A note that
    has any is a group, on the notes' own columns (chart.ts: as many as it has cards): shown, a dashed outline is
@@ -812,3 +819,17 @@ footer h2 { margin-bottom: 1rem; font-size: 0.65rem; font-weight: 400; letter-sp
   .tile, .note.mini { transition: none; }
   .tile:hover, .note.mini:hover { transform: none; }
 }
+
+.extended-fill, .range-key-sample::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, currentColor 32%, transparent) 3px 4px);
+  mask-image: var(--coverage);
+  pointer-events: none;
+}
+.range-key { display: flex; align-items: center; gap: .75rem; font-size: .85rem; margin: 0 0 1rem; color: var(--muted); }
+.range-key-sample { position: relative; flex: 0 0 3.5rem; height: .85rem; border: 1px solid currentColor; border-radius: 1rem; background: var(--card); }
+.range-key-sample::after { content: ""; --coverage: linear-gradient(to right, transparent 20%, black 70%); }
+.register-technique { font-size: .9em; line-height: 1.5; }
+.rung-bar.extended { background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--card) 3px 4px); }

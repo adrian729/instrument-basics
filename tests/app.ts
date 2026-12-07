@@ -75,7 +75,7 @@ export async function choose(page: Page, key: "names" | "alternatives", value: s
 // A chart: its registers, and its notes' cards (full, or the overview's small ones).
 export const register = (page: Page, id: string) => page.locator(`section.register#${id}`);
 export const registers = (page: Page) => page.locator("section.register");
-export const cards = (page: Page) => page.locator("main .note");
+export const cards = (page: Page) => page.locator("main .note:not(.alternative)");
 export const card = (page: Page, note: string) => page.locator(`main .note[data-note="${note}"]:not(.alternative)`);
 // The overview's alternatives: each a small card of its own, beside its note's.
 export const miniAlternatives = (page: Page) => page.locator("main .note.mini.alternative");

@@ -144,3 +144,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   .note button:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--chosen) 30%, var(--card)); color: var(--fg); }
   .segmented label:not(:has(:checked)):hover { background: color-mix(in oklab, var(--chosen) 30%, transparent); }
 }
+.range-selector, .playing-octave { padding: .6rem 1rem 0; }
+.range-selector { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.panel:has(#views:not([hidden])) :is(.range-selector, .playing-octave) { display: none; }
+#registers, #octaves { flex-wrap: wrap; border-radius: .9rem; }

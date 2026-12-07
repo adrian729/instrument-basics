@@ -48,12 +48,11 @@ const say = (f: OehlerFingering) => sayHands(f, NAMES, ORDER, "Nothing pressed, 
 
 export const OEHLER_NOTATION: Notation<OehlerFingering> = {
   parse: parseOehler,
-  diagram: (f, options, label) => oehlerDiagram(f, label, options.bass ?? false),
+  diagram: (f, _options, label) => oehlerDiagram(f, label),
   words: (f) => say(f).words,
   label: (f) => say(f).label,
   blank: "--- | ---",
-  keyLabel: (options) => `The keys: the thumb ${options.bass ? "plate" : "hole"} and register key under the left thumb; the A and side G-sharp keys by left 1; left 1, the F sliver key, left 2, the E-flat sliver key and left 3; the left pinky's C-sharp, E and F-sharp keys and its G-sharp and B-flat levers; the side keys 1 to 4 by right 1; right 1, 2, the B-flat sliver key and right 3; the right pinky's G-sharp and F keys`
-    + (options.bass ? "; the bass clarinet's low E-flat, D, C-sharp and C keys, under the right thumb" : ""),
+  keyLabel: (options) => `The keys: the thumb ${options.bass ? "plate" : "hole"} and register key under the left thumb; the A and side G-sharp keys by left 1; left 1, the F sliver key, left 2, the E-flat sliver key and left 3; the left pinky's C-sharp, E and F-sharp keys and its G-sharp and B-flat levers; the side keys 1 to 4 by right 1; right 1, 2, the B-flat sliver key and right 3; the right pinky's G-sharp and F keys`,
   reading: ({ name, options }) => [
     `The drawing is ${options.drawnAs ?? `the ${name}`} as it is, every key named where it is. The diagram draws the same keys the same way up, simplified, as the usual charts do: the clarinet standing, facing you, the mouthpiece at the top, the left hand's keys and then the right's, each key on its side of the instrument.`,
     options.bass ? "<b>Filled is pressed, outlined is up.</b> The numbers match your fingers. Put 1 (index), 2 (middle) and 3 (ring) on the three main plates of each hand." :
@@ -64,8 +63,7 @@ export const OEHLER_NOTATION: Notation<OehlerFingering> = {
     "The little fingers' keys are each on one side only: on the right under left 3, the left pinky's <b>C♯</b>, <b>E</b> and <b>F♯</b>; on the left at the bottom, the right pinky's <b>G♯</b> and <b>F</b>, the pinkies sliding between them on rollers. Under the left pinky's keys, its two small levers, dashed, give <b>B♭</b> and <b>G♯</b> to the left hand too.",
     "On the left between the hands, the four side keys (<b>1</b> to <b>4</b>, 4 the lowest), pressed with the side of right 1.",
     ...(options.bass ? [
-      "<b>Find the right-thumb keys.</b> Hold the bass upright with the thumb rest facing you. Find its curved shelf, then the four moving paddles below it. The back view shows the Uebel 740 keywork with a traditional note layout. Select a note from low C to E♭ to see its paddle light up.",
-      "<b>Check the layout on your bass.</b> Finger low E with both pinkies down and the register key up. Keep that fingering and press one paddle at a time with your right thumb. Match a concert-pitch tuner to the sounding note on the card. Paddle positions can vary.",
+      "The back view shows four paddles below the right thumb rest. Their arrangement can vary between instruments.",
       "From altissimo C♯ up, left 1 is usually half-holed (<b>half filled</b>). Press the plate while leaving its small vent hole open.",
     ] : []),
     "Models differ in their extra keys: the double F/C key and the levers are not on every German clarinet.",

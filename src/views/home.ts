@@ -19,9 +19,45 @@ import { registerTags } from "./tags";
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 // What an instrument sounds: its lowest and highest notes as numbers (a semitone a step), and in words.
 function reach(i: Instrument) {
-  const notes = i.registers.flatMap((r) => r.notes), low = notes[0].pitch, high = notes.at(-1)!.pitch, t = i.transposition;
-  const [from, to] = soundingRange(low, high, t).split(" – ");
+  const low = i.bands[0].low, high = i.bands.at(-1)!.high, t = i.transposition;
+  const [from, to = from] = soundingRange(low, high, t).split(" – ");
   return { low: midi(low) + t.semitones, high: midi(high) + t.semitones, from, to, hz: [hertz(low, t.semitones), hertz(high, t.semitones)].map(Math.round) };
+}
+// Each uninterrupted run has one outline. Fade the hatching between the last
+// standard semitone and the first extended one in either axis orientation.
+function instrumentBar(i: Instrument, name: string, across: boolean) {
+  const offset = i.transposition.semitones;
+  const runs: Instrument["bands"][] = [];
+  for (const band of i.bands) {
+    const run = runs.at(-1);
+    if (run && midi(run.at(-1)!.high) + 1 === midi(band.low)) run.push(band);
+    else runs.push([band]);
+  }
+  return runs.map((run, index) => {
+    const first = run[0], last = run.at(-1)!;
+    const low = midi(first.low), high = midi(last.high), count = high - low + 1;
+    const stops = run.flatMap(band => {
+      const color = band.extended ? "black" : "transparent";
+      const from = (midi(band.low) - low + .5) / count * 100;
+      const to = (midi(band.high) - low + .5) / count * 100;
+      return [color + " " + from + "%", color + " " + to + "%"];
+    });
+    const [from, to = from] = soundingRange(first.low, last.high, i.transposition).split(" – ");
+    const style = `--from:${low + offset}; --to:${high + offset}; --coverage:linear-gradient(to ${across ? "left" : "top"}, ${stops.join(",")})`;
+    const end = across ? "row-end" : "reach-end";
+    return h("span", { className: across ? "row-reach" : "reach", style },
+      run.some(b => b.extended) && h("span", { className: "extended-fill" }),
+      index === 0 && h("span", {className: end + (across ? " low" : " bottom")}, from),
+      index === runs.length - 1 && h("span", {className: end + (across ? " high" : " top")}, to),
+      !across && run.some(b => !b.extended) && h("span", {className: "reach-name"}, name));
+  });
+}
+function rangeDescription(i: Instrument) {
+  const ranges = [false, true].flatMap(extended => {
+    const bands = i.bands.filter(b => b.extended === extended);
+    return bands.length ? [(extended ? "Extended" : "Standard") + " " + bands.map(b => soundingRange(b.low, b.high, i.transposition)).join(", ")] : [];
+  }).join(". ");
+  return i.rangeNote ? ranges + ". " + i.rangeNote : ranges;
 }
 // From high to low: as it's pitched (the piccolo over the flute, the C trumpet over the B♭), then by its lowest note.
 const downward = (a: Instrument, b: Instrument) => b.transposition.semitones - a.transposition.semitones || reach(b).low - reach(a).low;
@@ -90,19 +126,20 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
     // without the system, opening the first.
     type Entry = (typeof all)[number];
     const column = (xs: Entry[]) => {
-      const [x] = xs, name = cap(xs.length > 1 && x.i.system ? x.i.name.replace(`${x.i.system}-system `, "") : x.i.name), said = `${name}: it sounds ${x.from} – ${x.to}, ${x.hz[0]}–${x.hz[1]} Hz`;
-      if (xs.length === 1) return h("li", {}, link(x.i, "range-of", said, h("span", { className: "range-picture" }, x.i.sketch(true)), bar(x.low, x.high, name, [x.from, x.to])));
+      const [x] = xs, name = cap(xs.length > 1 && x.i.system ? x.i.name.replace(`${x.i.system}-system `, "") : x.i.name), said = `${name}: sounding pitch. ${rangeDescription(x.i)}. ${x.hz[0]}–${x.hz[1]} Hz`;
+      if (xs.length === 1) return h("li", {}, link(x.i, "range-of", said, h("span", { className: "range-picture" }, x.i.sketch(true)), h("span", {className:"range-plot", ariaHidden:"true"}, ...instrumentBar(x.i, name, false))));
       return h("li", {},
         h("span", { className: "range-picture stacked" }, ...xs.map((y) => link(y.i, "range-pick", cap(y.i.name), h("span", {}, y.i.sketch(true))))),
-        link(x.i, "range-of", said, bar(x.low, x.high, name, [x.from, x.to])));
+        link(x.i, "range-of", said, h("span", {className:"range-plot", ariaHidden:"true"}, ...instrumentBar(x.i, name, false))));
     };
     const merged = (xs: Entry[]) => xs.reduce<Entry[][]>((cols, x) => {
-      const same = cols.find(([y]) => y.i.group === x.i.group && y.i.kind === x.i.kind && y.low === x.low && y.high === x.high);
+      const same = cols.find(([y]) => y.i.group === x.i.group && y.i.kind === x.i.kind && rangeDescription(y.i) === rangeDescription(x.i));
       if (same) same.push(x); else cols.push([x]);
       return cols;
     }, []);
     const byVoice = VOICES.map((v) => ({ v, of: merged(all.filter((x) => x.i.voice === v.id).sort((a, b) => downward(a.i, b.i))) })).filter((g) => g.of.length);
-    const about = h("p", { className: "about" }, "Each instrument's bar runs from the lowest note it sounds to the highest: what's heard, not what's written. The registers are the voices instruments are named for, each over that voice's usual two octaves (the sopranino is the range over the soprano). An instrument is under its main register, its place in its family; its notes reach well past that voice's, and where its bar spans three quarters of a register's or more, it covers that register too.");
+    const legend = h("p", {className:"range-key"}, h("span", {className:"range-key-sample", ariaHidden:"true"}), "Solid fill shows the standard range. Hatching fades in for documented extended notes. All pitches on this chart are sounding pitches.");
+    const about = h("p", { className: "about" }, "The registers are the voices instruments are named for, each over that voice's usual two octaves (the sopranino is the range over the soprano). An instrument is under its main register, its place in its family; its notes reach well past that voice's, and where its standard range spans three quarters of a register's or more, it covers that register too.");
 
     // Pitch across: a row an instrument, its bar from its highest note at the left to its lowest at the right,
     // under the scale, kept in sight as the rows go by; the registers' rows first.
@@ -119,14 +156,14 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
           h("span", { className: "row-name" }, v.name, h("span", { className: "visually-hidden" }, spoken(whole))), track(midi(v.low), midi(v.high), [said(v.low), said(v.high)], "of-voice"));
       })));
       const row = (xs: Entry[]) => {
-        const [x] = xs, name = cap(xs.length > 1 && x.i.system ? x.i.name.replace(`${x.i.system}-system `, "") : x.i.name), words = `${name}: it sounds ${x.from} – ${x.to}, ${x.hz[0]}–${x.hz[1]} Hz`;
-        const rest = [h("span", { className: "row-name" }, name), track(x.low, x.high, [x.from, x.to])];
+        const [x] = xs, name = cap(xs.length > 1 && x.i.system ? x.i.name.replace(`${x.i.system}-system `, "") : x.i.name), words = `${name}: sounding pitch. ${rangeDescription(x.i)}. ${x.hz[0]}–${x.hz[1]} Hz`;
+        const rest = [h("span", { className: "row-name" }, name), h("span", {className:"row-plot", ariaHidden:"true"}, ...octaves.map(o => h("span", {className:"row-line", style:`--at:${o.at}`})), ...instrumentBar(x.i, name, true))];
         if (xs.length === 1) return h("li", { className: "row" }, link(x.i, "range-of", words, h("span", { className: "row-picture" }, x.i.sketch(true)), ...rest));
         return h("li", { className: "row" }, h("span", { className: "row-picture stacked" }, ...xs.map((y) => link(y.i, "range-pick", cap(y.i.name), h("span", {}, y.i.sketch(true))))),
           link(x.i, "range-of", words, ...rest));
       };
       return [h("section", { className: "ranges across", style: `--low: ${low}; --span: ${top - low + 1}`, attrs: { "aria-labelledby": "ranges-title" } },
-        h("h2", { id: "ranges-title", className: "visually-hidden" }, "Every instrument's range, by register"),
+        h("h2", { id: "ranges-title", className: "visually-hidden" }, "Every instrument's range, by register"), legend,
         h("div", { className: "rows" }, scaleRow, voiceRows,
           h("ol", { className: "rows-groups" }, ...byVoice.map((g) => h("li", { className: "rows-part", dataset: { voice: g.v.id } }, h("h3", { className: "rows-label" }, h("span", { className: "rows-name" }, g.v.name),
             h("span", { className: "visually-hidden" }, spoken(`: ${said(g.v.low)} – ${said(g.v.high)}`)), track(midi(g.v.low), midi(g.v.high), [said(g.v.low), said(g.v.high)], "of-voice")),
@@ -146,7 +183,7 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
     pane.addEventListener("scroll", edges, { passive: true });
     new ResizeObserver(edges).observe(pane);
     return [h("section", { className: "ranges", style: `--low: ${low}; --span: ${top - low + 1}`, attrs: { "aria-labelledby": "ranges-title" } },
-      h("h2", { id: "ranges-title", className: "visually-hidden" }, "Every instrument's range, by register"),
+      h("h2", { id: "ranges-title", className: "visually-hidden" }, "Every instrument's range, by register"), legend,
       h("div", { className: "ranges-grid" }, lines, voicesPart, scale, pane),
       about)];
   };

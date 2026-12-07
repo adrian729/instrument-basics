@@ -10,7 +10,7 @@ import { MOUTHPIPE_TUNING, PLAYING, RING, SLIDE_TUNING, THUMB, TUNING_SOURCES } 
 // The 1st valve slide's hook and the 3rd's ring, moved as it's played (an E♭ soprano's 1st, a trigger); the E♭
 // soprano tuned at its mouthpipe, the others at the main tuning slide.
 const SLIDES = [THUMB, RING], SOPRANO = [{ valve: 1 as const, by: "the left thumb, on its trigger" }, RING];
-const CHART = threeValves(SLIDES), TUNED = SLIDE_TUNING(PLAYING.both);
+const TUNED = SLIDE_TUNING(PLAYING.both);
 
 export const CORNET: Group = {
   id: "cornet",
@@ -27,7 +27,7 @@ export const CORNET: Group = {
         HARMONICS,
       ],
       tip: TIP, tuning: MOUTHPIPE_TUNING(PLAYING.both),
-    }, VALVES_NOTATION, CHART),
+    }, VALVES_NOTATION, threeValves(SOPRANO, "cornet", 3)),
     define({
       id: "a-cornet", group: "cornet", name: "A cornet", kind: "A", clef: "treble", transposition: { steps: -2, semitones: -3 }, options: { ...THREE, bell: "cornet", slides: SLIDES, drawing: "cornet", drawnAs: "a B♭ cornet (the A cornet is a little longer, its valves and slides laid out the same)" },
       facts: [
@@ -36,7 +36,7 @@ export const CORNET: Group = {
         HARMONICS,
       ],
       tip: TIP, tuning: TUNED,
-    }, VALVES_NOTATION, CHART),
+    }, VALVES_NOTATION, threeValves(SLIDES, "cornet", -3)),
     define({
       id: "c-cornet", group: "cornet", name: "C cornet", kind: "C", clef: "treble", transposition: { steps: 0, semitones: 0 }, options: { ...THREE, bell: "cornet", slides: SLIDES, drawing: "cornet", drawnAs: "a B♭ cornet (the C cornet is a little shorter, its valves and slides laid out the same)" },
       facts: [
@@ -45,7 +45,7 @@ export const CORNET: Group = {
         HARMONICS,
       ],
       tip: TIP, tuning: TUNED,
-    }, VALVES_NOTATION, CHART),
+    }, VALVES_NOTATION, threeValves(SLIDES, "cornet", 0)),
     define({
       id: "cornet", group: "cornet", name: "cornet", kind: "B♭", title: "The usual one", clef: "treble", transposition: { steps: -1, semitones: -2 }, options: { ...THREE, bell: "cornet", slides: SLIDES, drawing: "cornet" },
       facts: [
@@ -54,6 +54,6 @@ export const CORNET: Group = {
         HARMONICS,
       ],
       tip: TIP, tuning: TUNED,
-    }, VALVES_NOTATION, CHART),
+    }, VALVES_NOTATION, threeValves(SLIDES, "cornet", -2)),
   ],
 };

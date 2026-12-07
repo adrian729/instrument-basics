@@ -1,4 +1,27 @@
 import type { ModelViewerElement } from "@google/model-viewer";
+import type { Pitch } from "../src/data/types";
+import { nameParts, type Names } from "../src/lib/notes";
+
+export function modelNoteNames(): Names {
+  try { return localStorage.getItem("instrument-basics-names") === "solfege" ? "solfege" : "letters"; }
+  catch { return "letters"; }
+}
+
+// Each note and its alternatives share a cell. Every button keeps the full accessible name.
+export function noteButton(pitch: Pitch, names: Names, index: number, count: number) {
+  const {name, octave} = nameParts(pitch, names)[0];
+  const letter = count > 1 ? String.fromCharCode(97 + index) : "";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.setAttribute("aria-label", name + octave + (letter && " · " + letter));
+  button.setAttribute("aria-pressed", "false");
+  if (index === 0) {
+    button.append(name);
+    if (octave) button.append(Object.assign(document.createElement("sub"), {textContent: octave}));
+  }
+  if (letter) button.append(Object.assign(document.createElement("span"), {className: "letter", textContent: letter}));
+  return button;
+}
 
 // A review's extras (the close-ups and readouts added to check a model against its photographs) are shown for
 // ?review, for a ?view (a review's link to a close-up) and inside a page of the reviews: not in the guide.

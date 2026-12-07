@@ -9,21 +9,25 @@ import type { Note, Pitch } from "../data/types";
 import { h } from "../lib/dom";
 import { intervalWords, keyOf, midi, nameText, rangeText, soundingRange } from "../lib/notes";
 import { press, pressed } from "../notations/art";
-import { choices, viewHref } from "../state";
+import { viewHref } from "../state";
 import { inWords, noteHead, shortName } from "./card";
 import { stepsFor } from "./staff";
 import { registerTags } from "./tags";
 
 // The instrument in a few lines: its pitch, its written and sounding ranges, what's charted.
 function glance(i: Instrument) {
-  const notes = i.registers.flatMap((r) => r.notes), low = notes[0].pitch, high = notes.at(-1)!.pitch, t = i.transposition;
+  const notes = i.registers.flatMap((r) => r.notes), t = i.transposition;
+  const ranges = (extended: boolean, sounding = false) => i.bands.filter(b => b.extended === extended).map(b => sounding ? soundingRange(b.low, b.high, t) : rangeText(b.low, b.high)).join(", ");
   const rows: [string, string][] = [
     ["Pitch", `In ${keyOf(t)}: it sounds ${t.semitones ? `${intervalWords(t)} than written` : "as written"}`],
-    ["Written range", rangeText(low, high)],
-    ...(t.semitones ? [["Sounding range", soundingRange(low, high, t)] as [string, string]] : []),
+    [i.rangeNote ? "Charted standard written range" : "Standard written range", ranges(false)],
+    ...(t.semitones ? [[i.rangeNote ? "Charted standard sounding range" : "Standard sounding range", ranges(false, true)] as [string, string]] : []),
+    ...(ranges(true) ? [["Extended · written", ranges(true)] as [string, string]] : []),
+    ...(ranges(true) && t.semitones ? [["Extended · sounding", ranges(true, true)] as [string, string]] : []),
     ["Charted", `${notes.length} notes, ${notes.reduce((sum, n) => sum + n.fingerings.length, 0)} fingerings`],
   ];
-  return h("dl", { className: "glance" }, ...rows.map(([name, value]) => h("div", {}, h("dt", {}, name), h("dd", {}, value))));
+  const table = h("dl", { className: "glance" }, ...rows.map(([name, value]) => h("div", {}, h("dt", {}, name), h("dd", {}, value))));
+  return i.rangeNote ? h("div", {}, table, h("p", {className:"about"}, i.rangeNote)) : table;
 }
 
 // Its registers on a line: the written range from the lowest note to the highest, a semitone a step, each
@@ -32,7 +36,7 @@ function glance(i: Instrument) {
 function ladder(i: Instrument) {
   const notes = i.registers.flatMap((r) => r.notes), low = midi(notes[0].pitch), span = midi(notes.at(-1)!.pitch) - low + 1;
   const stretch = (r: Instrument["registers"][number], n: number) => h("span", {
-    className: "rung-bar",
+    className: r.technique ? "rung-bar extended" : "rung-bar",
     style: `--from: ${midi(r.notes[0].pitch) - low}; --to: ${midi(r.notes.at(-1)!.pitch) - low + 1}; --tone: var(--grey-${[80, 65, 50, 35, 20][i.registers.length > 1 ? Math.round(n / (i.registers.length - 1) * 4) : 4]})`,
   });
   const row = (name: HTMLElement, from: Note<Shown>, to: Note<Shown>, ...bars: HTMLElement[]) => h("li", { className: "rung" },
@@ -71,7 +75,7 @@ function tuning(i: Instrument, onOpen: (n: Note<Shown>) => void) {
     return li;
   };
   const notes = i.registers.flatMap((r) => r.notes);
-  const slides = (i.options.slides ?? []).map((s) => ({ s, notes: notes.filter((n) => n.fingerings[0].slides.includes(s.valve)) })).filter((x) => x.notes.length);
+  const slides = (i.options.slides ?? []).map((s) => ({ s, notes: notes.filter((n) => n.fingerings[0]?.slides.includes(s.valve)) })).filter((x) => x.notes.length);
   return h("section", { className: "tune", id: "tuning", attrs: { "aria-labelledby": "tuning-title" } },
     h("h2", { id: "tuning-title" }, `How to tune it: ${t.part}`),
     h("div", { className: "tune-ways" },
@@ -92,12 +96,15 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   const notes = i.registers.flatMap((r) => r.notes.map((n) => ({ n, fit: stepsFor(r.notes.map((x) => x.pitch)) })));
 
   // The instrument and its diagram, side by side; and the note fingered on them, if one is picked.
-  const drawing = h("figure", { className: "real" }, h("figcaption", { className: "caption" }, "The instrument"), i.drawing());
+  const drawing = i.id === "euphonium-compensating"
+    ? h("figure", { className: "real caption-beside" }, i.drawing(), h("figcaption", {},
+      h("span", { role: "img", ariaLabel: "Warning" }, "⚠️"), " Noncompensating euphonium shown."))
+    : h("figure", { className: "real" }, h("figcaption", { className: "caption" }, "The instrument"), i.drawing());
   const diagram = h("figure", { className: "simple" });
   const shown = h("div", { className: "shown", ariaLive: "polite" }); // (the note picked, said)
   // The note picker: the register chosen, and a button for each of its notes (pressed again, it lets go).
   const starts = i.registers.map((_, n) => i.registers.slice(0, n).reduce((sum, r) => sum + r.notes.length, 0));
-  let picked = -1, register = 0;
+  let picked = -1, register = i.registers.findIndex(r => !r.technique);
   const registerSwitch = h("div", { className: "switch", role: "group", ariaLabel: "Register" });
   const noteRow = h("div", { className: "finger-notes", role: "group", ariaLabel: "Note" });
   const mapping = h("div", { className: `mapping${drawing.querySelector(".wide") ? " wide" : ""}` }, drawing, h("div", { className: "mapping-panel" }, diagram, shown));
@@ -119,7 +126,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   // The register's notes, in the naming chosen.
   function fill() {
     registerSwitch.hidden = i.registers.length < 2;
-    registerSwitch.replaceChildren(...i.registers.map((r, n) => h("button", { type: "button", attrs: { "aria-pressed": String(n === register) }, onclick: () => { register = n; fill(); } }, r.nav)));
+    registerSwitch.replaceChildren(...i.registers.map((r, n) => h("button", { type: "button", attrs: { "aria-pressed": String(n === register) }, onclick: () => { register = n; fill(); } }, r.technique ? r.nav + " · extended" : r.nav)));
     noteRow.replaceChildren(...i.registers[register].notes.map((n, at) => {
       const index = starts[register] + at;
       return h("button", { type: "button", className: "finger-note", dataset: { index: String(index) }, attrs: { "aria-pressed": String(index === picked) }, onclick: () => show(index === picked ? -1 : index) }, ...shortName(n.pitch));
@@ -129,14 +136,15 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   function show(index: number) {
     picked = index;
     for (const b of noteRow.querySelectorAll<HTMLElement>(".finger-note")) b.setAttribute("aria-pressed", String(Number(b.dataset.index) === index));
-    const note = notes[index], f = note ? note.n.fingerings[0] : i.blank, svg = f.diagram("key");
-    diagram.replaceChildren(h("figcaption", { className: "caption" }, "Its diagram, as on every card"), svg);
-    press(drawing, pressed(svg));
-    const more = note ? note.n.fingerings.length - 1 : 0;
+    const note = notes[index], f = note ? note.n.fingerings[0] : i.blank, svg = f?.diagram("key");
+    diagram.replaceChildren();
+    if (svg) diagram.append(h("figcaption", { className: "caption" }, "Its diagram, as on every card"), svg);
+    press(drawing, svg ? pressed(svg) : new Map());
+    const more = note ? Math.max(0, note.n.fingerings.length - 1) : 0;
     const said = note ? h("div", {},
       noteHead(note.n, i, note.fit),
-      inWords(f),
-      f.note && h("p", { className: "comment" }, f.note),
+      f ? inWords(f) : h("p", { className: "comment" }, note.n.missingFingering),
+      f?.note && h("p", { className: "comment" }, f.note),
       h("button", { type: "button", className: "link", onclick: () => onOpen(note.n) }, more ? `Its card, with ${more === 1 ? "1 alternative" : `${more} alternatives`}` : "Its card"))
       : h("div", {}, h("p", { className: "comment" }, "Point at a key, or tap it, to find it on both. Press a note to see its standard fingering on the instrument; press it again to let go."));
     shown.replaceChildren(...said.childNodes);
@@ -146,7 +154,8 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   show(-1);
 
   // (a model is shared as a drawing is: the alto flute has the concert flute's, the D♭ piccolo the C piccolo's, as the brass share theirs)
-  const model = i.options.drawing === "flute" ? concertFluteModel : i.options.drawing === "piccolo" ? piccoloModel : brassModel(i.options.drawing);
+  const model = i.options.drawing === "flute" ? concertFluteModel : i.options.drawing === "piccolo" ? piccoloModel : brassModel(i.options.drawing, i.transposition.semitones, i.options.slides, i.system);
+  const modelUrl = model && (i.id === "alto-flute" || i.id === "db-piccolo" ? model.url + "?instrument=" + i.id : model.url);
   const root = h("div", { className: "view guide" },
     h("header", { className: "view-head" },
       h("div", { className: "view-title" },
@@ -173,8 +182,8 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
     model && h("section", { id: "model", attrs: { "aria-labelledby": "model-title" } },
       h("h2", { id: "model-title" }, `The ${model.name} in 3D`),
       h("p", { className: "about" }, `${model.make}. ${model.description}`),
-      h("iframe", { src: model.url, title: `Rotatable Yamaha ${model.name}`, loading: "lazy",
+      h("iframe", { src: modelUrl, title: `Rotatable Yamaha ${model.name}`, loading: "lazy",
         style: "display:block; width:100%; height:clamp(28rem,80svh,44rem); border:1px solid var(--line); border-radius:10px; margin:1rem 0" }),
-      h("a", { href: model.url }, "Open large view")));
+      h("a", { href: modelUrl }, "Open large view")));
   return { root, renamed: fill };
 }

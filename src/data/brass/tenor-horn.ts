@@ -19,6 +19,6 @@ export const TENOR_HORN: Group = {
         HARMONICS,
       ],
       tip: TIP, tuning: SLIDE_TUNING(PLAYING.none),
-    }, VALVES_NOTATION, threeValves()),
+    }, VALVES_NOTATION, threeValves([], "tenor-horn")),
   ],
 };

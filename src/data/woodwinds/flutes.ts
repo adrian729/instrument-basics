@@ -2,7 +2,7 @@
 // Boehm-system and fingered alike for the first two octaves. The alto flute is drawn as the flute, the D♭ piccolo
 // as the piccolo.
 import { FLUTE_NOTATION } from "../../notations/flute/notation";
-import { FLUTE } from "./flute";
+import { FLUTE, fluteTransposition } from "./flute";
 import { AT_WRITTEN_PITCH, define, type Group } from "../instrument";
 import { DRAWINGS } from "../drawn";
 import { PICCOLO } from "./piccolo";
@@ -34,7 +34,7 @@ export const FLUTES: Group = {
   ],
   instruments: [
     define({
-      id: "flute", group: "flutes", name: "flute", kind: "Flute", title: "The concert flute", clef: "treble", transposition: { steps: 0, semitones: 0 }, tuning: FLUTE_TUNING, options: { foot: true, drawing: "flute" },
+      id: "flute", group: "flutes", name: "flute", kind: "Flute", title: "The concert flute", clef: "treble", transposition: fluteTransposition["flute"], tuning: FLUTE_TUNING, options: { foot: true, drawing: "flute" },
       facts: [
         "<b>The foot joint</b> gives the lowest notes. Press the plate for low C♯ or the adjacent roller for low C. On this B foot, lay the right pinky across both rollers for low B. The small gizmo closes the B pad alone for high C.",
         PINKY("lifted or moved, as for low D, middle D, the foot joint's notes and the top notes from high B♭ up"),
@@ -42,16 +42,18 @@ export const FLUTES: Group = {
       tip: "Most alternatives are for tuning, or for soft and loud playing, or to make a note speak, or for a fast slur. Try them with a tuner, and keep what works on yours.",
     }, FLUTE_NOTATION, FLUTE),
     define({
-      id: "alto-flute", group: "flutes", name: "alto flute", kind: "Alto flute", clef: "treble", transposition: { steps: -3, semitones: -5 }, tuning: ALTO_FLUTE_TUNING, options: { foot: true, drawing: "flute", drawnAs: "a flute (the alto flute is longer and wider, its keys laid out the same; some have a curved head joint)" },
+      id: "alto-flute", group: "flutes", name: "alto flute", kind: "Alto flute", clef: "treble", transposition: fluteTransposition["alto-flute"], tuning: ALTO_FLUTE_TUNING, options: { foot: true, drawing: "flute", drawnAs: "a flute (the alto flute is longer and wider, its keys laid out the same; some have a curved head joint)" },
       facts: [
         AT_WRITTEN_PITCH,
         "<b>Fingered like the flute</b>, from low C, on its C foot, to top C, the top of its usual range (an altissimo goes on above). Its wider tube takes more air, but slower.",
         PINKY("lifted or moved, as for low D, middle D, the foot joint's notes and the top notes from high B♭ up"),
       ],
       tip: "Most alternatives are for tuning, or for soft and loud playing, or to make a note speak, or for a fast slur. Try them with a tuner, and keep what works on yours.",
-    }, FLUTE_NOTATION, FLUTE),
+    }, FLUTE_NOTATION, FLUTE.map(r => r.id === "extreme" ? {
+      ...r, fingeringReference: {title: "Michio Aramaki · alto flute fingerings, columns 40–41", url: "https://www.asahi-net.or.jp/~td7m-armk/Fingering/AFl_FingeringT.pdf#page=2"},
+    } : r)),
     define({
-      id: "piccolo", group: "flutes", name: "piccolo", kind: "Piccolo", clef: "treble", transposition: { steps: 7, semitones: 12 }, options: { drawing: "piccolo" },
+      id: "piccolo", group: "flutes", name: "piccolo", kind: "Piccolo", clef: "treble", transposition: fluteTransposition["piccolo"], options: { drawing: "piccolo" },
       facts: [
         "<b>There's no foot joint.</b> The usual piccolo has none (a few rare ones reach down to low C), so it lacks the flute's low C♯, C and B keys: its lowest note is D, all six fingers down.",
         "<b>Written an octave below what's heard.</b> The chart names the notes as written, and each card says what you'll hear.",
@@ -60,7 +62,7 @@ export const FLUTES: Group = {
       tip: "Most alternatives are for tuning, or for soft and loud playing, or to make a note speak. Try them with a tuner, and keep what works on yours.", tuning: FLUTE_TUNING,
     }, FLUTE_NOTATION, PICCOLO),
     define({
-      id: "db-piccolo", group: "flutes", name: "D♭ piccolo", kind: "D♭ piccolo", clef: "treble", transposition: { steps: 8, semitones: 13 }, options: { drawing: "piccolo", drawnAs: "a C piccolo (the D♭ piccolo is a little shorter, its keys laid out the same)" },
+      id: "db-piccolo", group: "flutes", name: "D♭ piccolo", kind: "D♭ piccolo", clef: "treble", transposition: fluteTransposition["db-piccolo"], options: { drawing: "piccolo", drawnAs: "a C piccolo (the D♭ piccolo is a little shorter, its keys laid out the same)" },
       facts: [
         AT_WRITTEN_PITCH,
         "<b>For old band music.</b> Band parts from about 1880 to the 1920s, Sousa's <i>The Stars and Stripes Forever</i> among them, were often for D♭ piccolo: in the band's flat keys, it reads in easier ones (concert E♭ in D, A♭ in G). Most of them are played on the C piccolo today, transposed.",

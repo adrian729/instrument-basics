@@ -1,15 +1,18 @@
 import { bindModelControls } from "./model-controls";
+import { bindBrassPlayer } from "./brass-player";
 import "@google/model-viewer";
 import { brassModel } from "../src/data/brass/models";
 import type { ModelViewerElement } from "@google/model-viewer";
 
 const trumpet = document.querySelector<ModelViewerElement>("model-viewer")!;
-const model = brassModel(new URLSearchParams(location.search).get("instrument")) ?? brassModel("trumpet")!;
+const params = new URLSearchParams(location.search);
+const model = brassModel(params.get("instrument"), undefined, undefined, params.get("system")) ?? brassModel("trumpet")!;
 const asset = "./instruments/assets/" + model.id + ".glb";
 document.title = model.make + " · " + model.name + " in 3D";
 document.querySelector("main")!.setAttribute("aria-label", "Rotatable " + model.name);
 document.querySelector(".controls")!.setAttribute("aria-label", model.name + " model controls");
 document.querySelector(".bar-title")!.textContent = model.make;
+document.querySelector<HTMLElement>(".brass-stage figcaption")!.hidden = !model.compensating;
 if (model.id === "piccolo-trumpet") {
   trumpet.alt = "Yamaha YTR-9835 in B-flat with four piston valves and a water key on the long fourth slide.";
   document.querySelector<HTMLButtonElement>("#valve-view")!.dataset.target = "-.044m -.028m 0m";
@@ -126,6 +129,9 @@ trumpet.src = asset;
 
 bindModelControls(trumpet, aspect => upright ? 1.055 : Math.max(model.id === "mellophone" ? .70 : .39, Math.min(1.03, 1.07 / aspect)),
   model.id === "mellophone" ? "auto -.027m auto" : "auto auto auto");
+bindBrassPlayer(trumpet, model.id, model.compensating);
+const closeup = document.getElementById(new URLSearchParams(location.search).get("view") + "-view");
+if (closeup instanceof HTMLButtonElement && closeup.dataset.orbit && !closeup.hidden) closeup.click();
 
 const corks = document.querySelector<HTMLInputElement>("#lift-corks")!;
 // The finishes the model has, each a radio button: the first is the one it's made in.

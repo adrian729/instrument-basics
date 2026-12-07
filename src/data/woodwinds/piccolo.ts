@@ -62,7 +62,9 @@ export const PICCOLO: Register<FluteFingering>[] = [
     ]),
   },
   {
-    id: "extreme", name: "Extreme top", nav: "Top",
+    id: "extreme", name: "Fourth octave", nav: "4th",
+    technique: "Narrow the air jet and direct it higher across the embouchure hole. Use the cross-fingering shown to stabilize the upper partial and check its pitch against a reference.",
+    reference: {title: "The Woodwind Fingering Guide · fourth octave", url: "https://www.wfg.woodwind.org/flute/picc_alt_3.html"},
     about: "Beyond the usual written range: rarely asked for, and needing strong, very fast air. Loud, and hard to tune.",
     notes: rows(parseFlute, [
       ["C#7", "- -23 G# | 1--", ["- -2- G# | 1--", "Sharper."], ["- -23 G# | 1-3 Eb trD#", "Flat, and speaks easily."]],

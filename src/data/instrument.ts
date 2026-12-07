@@ -4,7 +4,7 @@
 // (woodwinds/flutes.ts...), or one alone (brass/cornet.ts), in a section (woodwinds, brass); instruments.ts
 // lists them all.
 import type { DiagramMode, Notation } from "../notations/types";
-import type { Fingered, Register } from "./types";
+import type { Fingered, Pitch, Register } from "./types";
 import { ART, type ArtId } from "../notations/art/index";
 import { drawArt, drawSketch } from "../notations/art";
 import { midi, writtenC } from "../lib/notes";
@@ -16,7 +16,7 @@ export type InstrumentId =
   | "bb-clarinet-german" | "a-clarinet-german" | "eb-clarinet-german" | "d-clarinet-german" | "c-clarinet-german" | "bass-clarinet-german"
   | "soprano-sax" | "alto-sax" | "tenor-sax" | "baritone-sax" | "sopranino-sax" | "c-soprano-sax" | "mezzo-soprano-sax" | "c-melody-sax"
   | "bb-trumpet" | "c-trumpet" | "eb-trumpet" | "d-trumpet" | "piccolo-trumpet" | "a-piccolo-trumpet" | "g-piccolo-trumpet" | "f-piccolo-trumpet" | "c-piccolo-trumpet"
-  | "cornet" | "soprano-cornet" | "c-cornet" | "a-cornet" | "flugelhorn" | "eb-flugelhorn" | "mellophone" | "tenor-horn" | "baritone-horn" | "euphonium";
+  | "cornet" | "soprano-cornet" | "c-cornet" | "a-cornet" | "flugelhorn" | "eb-flugelhorn" | "mellophone" | "tenor-horn" | "baritone-horn" | "euphonium" | "euphonium-compensating";
 // A group is one instrument in its sizes or keys (the flutes, the B♭ and A clarinets...), or one alone.
 export type GroupId = "flutes" | "clarinets" | "saxophones" | "trumpets" | "cornet" | "flugelhorn" | "mellophone" | "tenor-horn" | "baritone-horn" | "euphonium";
 export type Section = "Woodwinds" | "Brass";
@@ -53,7 +53,8 @@ type About = {
   group: GroupId;
   name: string; // as in a sentence: "the flute"
   kind: string; // its name in the picker, beside its group's others: "Flute", "Alto"
-  system?: string; // its key system, where its group has more than one (the clarinets' "Boehm" and "German"): a kind's in each
+  chartName?: string; // use the full playing configuration when the instrument name covers several valve systems
+  system?: string; // the key or valve system selected within this instrument group
   title?: string; // what its name doesn't say, if anything ("The usual trumpet"): with what a written C sounds, its title
   clef: Clef;
   transposition: Transposition;
@@ -61,13 +62,14 @@ type About = {
   facts: string[]; // what to know first, the Instrument view's list (HTML)
   tip: string; // advice on the alternatives, over the Fingerings view (HTML)
   tuning: Tuning; // how to tune it: the Instrument view's
+  rangeNote?: string; // qualifications about the range or its fingering coverage
 };
 export type Instrument = About & {
   title: string; // what it is, in a line: the picker's tooltip, and the Instrument view's first words ("The usual trumpet. A written C sounds the B♭ a tone below")
   registers: Register<Shown>[];
+  bands: PitchBand[];
   blank: Shown; // nothing pressed: beside the instrument's drawing, every key named
   reading: string[]; // how to read the diagrams (HTML)
-  miniNote?: string; // what's different about the overview's diagrams, if anything (HTML)
   voice: Voice; // its main register, as its family names it (voices.ts): where the home page puts it
   mains: Voice[]; // that one, and another where it's described both ways (the euphonium: tenor and baritone)
   voices: Voice[]; // its tags, from high to low: its main ones, and every register it sounds three quarters of or more
@@ -82,9 +84,23 @@ export type Source = [what: string, from: string];
 export type Group = { id: GroupId; name: string; section: Section; sources: Source[]; instruments: Instrument[]; default?: InstrumentId };
 export const defaultOf = (g: Group) => g.default ?? g.instruments[0].id;
 
+// Contiguous pitches of the same coverage form a band on the sounding-range chart.
+export type PitchBand = { low: Pitch; high: Pitch; extended: boolean };
+export function pitchBands<F>(registers: Register<F>[]): PitchBand[] {
+  const notes = registers.flatMap(r => r.notes.map(n => ({ pitch: n.pitch, extended: !!r.technique })))
+    .sort((a, b) => midi(a.pitch) - midi(b.pitch));
+  const bands: PitchBand[] = [];
+  for (const { pitch, extended } of notes) {
+    const last = bands.at(-1);
+    if (last && last.extended === extended && midi(last.high) + 1 === midi(pitch)) last.high = pitch;
+    else bands.push({ low: pitch, high: pitch, extended });
+  }
+  return bands;
+}
+
 // An instrument from its data, read through its notation (typed together here, so that nothing else needs to
 // know which notation a fingering is in). A fingering for other models only is left out, and a note left
-// with none.
+// with none unless its pitch is documented and its missing fingering explicitly identified.
 export function define<F extends Fingered>(about: About, notation: Notation<F>, registers: Register<F>[]): Instrument {
   const show = (f: F, label = notation.label(f, about.options)): Shown => ({
     note: f.note, source: f.source, words: notation.words(f, about.options), label, slides: notation.slides?.(f, about.options) ?? [],
@@ -99,21 +115,24 @@ export function define<F extends Fingered>(about: About, notation: Notation<F>, 
       ...r,
       notes: r.notes
         .map((n) => ({ ...n, fingerings: n.fingerings.filter((f) => !f.only || f.only.includes(about.id)).map((f) => show(f)) }))
-        .filter((n) => n.fingerings.length),
+        .filter((n) => n.fingerings.length || n.missingFingering),
     }))
-    .filter((r) => r.notes.length);
-  const notes = charted.flatMap((r) => r.notes), heard = (n: (typeof notes)[number]) => midi(n.pitch) + about.transposition.semitones;
+    .filter((r) => r.notes.length)
+    .sort((a, b) => midi(a.notes[0].pitch) - midi(b.notes[0].pitch));
+  const bands = pitchBands(charted);
+  const standard = bands.filter(b => !b.extended);
+  const low = midi(standard[0].low) + about.transposition.semitones;
+  const high = midi(standard.at(-1)!.high) + about.transposition.semitones;
   return {
     ...about,
     title: [about.title, writtenC(about.transposition)].filter(Boolean).join(". "),
-    registers: charted,
+    registers: charted, bands,
     blank: show(notation.parse(notation.blank), notation.keyLabel(about.options)),
     reading: notation.reading(about),
-    miniNote: notation.miniNote,
     voice: VOICE_OF[about.id][0],
     mains: VOICE_OF[about.id],
-    voices: tagged(VOICE_OF[about.id], heard(notes[0]), heard(notes.at(-1)!)),
-    whole: whole(heard(notes[0]), heard(notes.at(-1)!)),
+    voices: tagged(VOICE_OF[about.id], low, high),
+    whole: whole(low, high),
     drawing: () => drawArt(ART[about.options.drawing], `A drawing of ${about.options.drawnAs ?? `the ${about.name}`}, its keys named`),
     sketch: (tiny) => drawSketch(ART[about.options.drawing], tiny),
   };

@@ -1,5 +1,7 @@
 // Recognize reference pitches from the seats measured on the moving model.
-import type { Register } from "../src/data/types";
+import { parsePitch, type Register } from "../src/data/types";
+import type { Transposition } from "../src/data/instrument";
+import { hertz, soundingRange } from "../src/lib/notes";
 import type { FluteFingering } from "../src/notations/flute/notation";
 
 // These are reference ventings for recognizing a written fingering. Only the
@@ -25,14 +27,13 @@ function referencePads(f: FluteFingering): string[] {
   return Object.keys(pads).filter(key => pads[key]);
 }
 
-export function piccoloSound(
+export function fluteSound(
   registers: Register<FluteFingering>[],
   // The octave the note picker shows: the one a set of closed pads is heard in.
   register: () => string,
+  transposition: Transposition,
   // The pads a fingering seats: the piccolo's reference ventings, or (the flute) what its own model measures.
   pads: (f: FluteFingering) => string[] = referencePads,
-  // How many octaves above the written note it's heard: one on the piccolo, none on the flute.
-  octaves = 1,
 ) {
   const enabled = document.querySelector<HTMLInputElement>("#sound")!;
   const output = document.querySelector<HTMLOutputElement>("#sounding")!;
@@ -64,16 +65,14 @@ export function piccoloSound(
     const note = chosen?.register === register() && chosen.venting === seats
       ? chosen.note : bySeats.get(register() + "/" + seats);
     const label = note?.replace("#", "♯");
-    const sounding = label && label.slice(0, -1) + (Number(label.slice(-1)) + octaves);
-    output.value = !note ? "" : octaves ? "Written " + label + " · sounds " + sounding : "Sounds " + label;
+    const pitch = note && parsePitch(note);
+    output.value = !pitch ? "" : transposition.semitones
+      ? "Written " + label + " · sounds " + soundingRange(pitch, pitch, transposition) : "Sounds " + label;
     if (!context || !gain || !tone) return;
     const time = context.currentTime;
     gain.gain.cancelScheduledValues(time);
     gain.gain.setTargetAtTime(enabled.checked && note && !document.hidden ? .075 : 0, time, .018);
-    if (!note) return;
-    const semitones: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-    const midi = 12 * (Number(note.slice(-1)) + 1 + octaves) + semitones[note[0]] + Number(note.includes("#"));
-    tone.frequency.setTargetAtTime(440 * 2 ** ((midi - 69) / 12), time, .008);
+    if (pitch) tone.frequency.setTargetAtTime(hertz(pitch, transposition.semitones), time, .008);
   }
   enabled.addEventListener("change", () => {
     if (enabled.checked && !context) {

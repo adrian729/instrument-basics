@@ -43,11 +43,11 @@ export const VALVES_NOTATION: Notation<ValveFingering> = {
   keyLabel: (options) => `The valves, from the mouthpiece out: 1, 2 and 3${(options.valves?.length ?? 3) > 3 ? (options.sideValve ? ", and the 4th on the side, for the left hand" : ", and the 4th after them, in the same row") : ""}`,
   reading: ({ name, options }) => [
     options.valvesOnly
-      ? `The drawing is the ${name} as it stands, seen from the side (your left): the valves on top, 1 nearest the mouthpiece and you, so 3 2 1 from the left. The diagram is its valves alone, as you look down on them: 1 2 3 from the left${(options.valves?.length ?? 3) > 3 && options.sideValve ? ", the 4th lower and apart" : ""}.`
+      ? `The drawing is ${options.drawnAs ?? `the ${name}`} as it stands, seen from the side (your left): the valves on top, 1 nearest the mouthpiece and you, so 3 2 1 from the left. The diagram is its valves alone, as you look down on them: 1 2 3 from the left${(options.valves?.length ?? 3) > 3 && options.sideValve ? ", the 4th lower and apart" : ""}.`
       : `The drawing is ${options.drawnAs ?? `the ${name}`} from the side, its valves numbered, 1 nearest the mouthpiece. The diagram draws it simplified, seen from above as you play it: the mouthpiece on the left, the valves, the bell on the right.`,
     "<b>Filled is pressed, outlined is up.</b> The right hand plays the valves: 1 the index, 2 the middle, 3 the ring finger.",
     ...((options.valves?.length ?? 3) > 3 ? [options.sideValve
-      ? `The <b>4th valve</b>, on the side, lowers a fourth, like 1 and 3 together but better in tune. The left index finger presses it (the right pinky, on a model with all four valves on top). This chart's lowest notes are a compensating ${name}'s fingerings; many aren't compensating, the one drawn here among them: then see <b>Not compensating?</b>.`
+      ? "The <b>4th valve</b> lowers the pitch a fourth. Press it with the left index finger."
       : "The <b>4th valve</b>, after the 3rd (set apart in the diagram), lowers a fourth, like 1 and 3 together but better in tune. It's pressed by the right pinky or the left hand, depending on the instrument."] : []),
     "<b>One fingering, several notes.</b> Each plays a series of notes, its harmonics, and your lips choose which: the staff tells you which note you're on.",
     ...(options.slides?.length ? [`<b>A slide drawn by a valve</b>, with an arrow: push that valve slide out as you play the note, the way the arrow goes (the 1st toward you, the 3rd toward the bell). ${options.slides.map((s) => `The ${ORDINAL[s.valve]} with ${s.by}`).join("; ")}.`] : []),

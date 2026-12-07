@@ -54,7 +54,7 @@ test("the concert flute guide and its comparison open the YFL-482H with flute-sp
   await page.goto("/reviews/instruments/flute.html");
   await expect(page.locator("iframe.model-view")).toHaveAttribute(
     "src",
-    /\/reviews\/flute-model\.html$/,
+    /\/reviews\/flute-model\.html\?instrument=alto-flute$/,
   );
   await expect(page.locator("#foot-controls figcaption")).toHaveText([
     "Previous model",
@@ -86,7 +86,7 @@ test("the concert flute guide and its comparison open the YFL-482H with flute-sp
     )
     .toBeCloseTo(-0.28, 3);
   // A model is shared as a drawing is: the alto flute has the concert flute's, both piccolos the piccolo's.
-  for (const [id, model] of [["alto-flute", /flute-model\.html$/], ["piccolo", /piccolo-model\.html$/], ["db-piccolo", /piccolo-model\.html$/]] as const) {
+  for (const [id, model] of [["alto-flute", /flute-model\.html\?instrument=alto-flute$/], ["piccolo", /piccolo-model\.html$/], ["db-piccolo", /piccolo-model\.html\?instrument=db-piccolo$/]] as const) {
     await page.goto("/?instrument=" + id + "&view=instrument");
     await expect(page.locator("#model iframe")).toHaveAttribute("src", model);
   }
@@ -96,7 +96,7 @@ test("every chart fingering seats the expected pads in the exported mechanism", 
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/reviews/flute-model.html");
+  await page.goto("/reviews/flute-model.html?range=extended");
   await expect(page.locator("#chart button").first()).toBeEnabled();
 
   // Independent Boehm fingering oracle. Compare the chart's finger inputs
@@ -196,7 +196,7 @@ test("lifting the B-natural thumb blade to play C5 leaves the other fingers in p
 
 test("one little finger spans both rollers for low B and uses the separate gizmo for high C", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/reviews/flute-model.html?view=foot-controls");
+  await page.goto("/reviews/flute-model.html?view=foot-controls&range=extended");
   const foot = ["Foot C♯", "Foot C", "Foot B"];
   const closedFoot = async () => (await page.locator("#closed").textContent())!.split(", ").filter(p => foot.includes(p));
   const b = page.locator('[data-touch="b"]');
@@ -528,7 +528,7 @@ test("the YPC-82 seats its fifteen pads for every piccolo fingering", async ({ p
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?instrument=piccolo&view=instrument#model");
   await expect(page.locator("#model iframe")).toHaveAttribute("src", /piccolo-model\.html$/);
-  await page.goto("/reviews/piccolo-model.html");
+  await page.goto("/reviews/piccolo-model.html?range=extended");
   await expect(page.locator("#chart button").first()).toBeEnabled();
   await expect(page.locator("[data-touch]")).toHaveCount(13);
   const observed = await page.locator("#chart").evaluate((chart) => {
@@ -680,3 +680,27 @@ test("the two thumb pads and front B-flat respond independently of the A finger 
   await page.keyboard.up("u");
   await expect(page.locator("#moving")).toHaveText("None");
 });
+
+for (const model of ["flute", "piccolo"]) {
+  test(model + " shares the playing range across Notes and Keys", async ({page}) => {
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.goto("/reviews/" + model + "-model.html");
+    const extended = page.getByRole("radio", {name:"Include extended"});
+    const fourth = page.getByRole("radio", {name:"Fourth octave"});
+    await expect(fourth).toBeHidden();
+    await extended.check();
+    await fourth.check();
+    await expect(page.locator("#notes .register-technique, #notes a")).toHaveCount(0);
+    await page.getByLabel("Latch keys").check();
+    await page.locator('[data-fingering="D7-0"]').click();
+    await expect(page.locator("#sounding")).toHaveText(model === "piccolo" ? "Written D7 · sounds D8" : "Sounds D7");
+    await tab(page, "Keys");
+    await expect(fourth).toBeChecked();
+    await page.getByRole("radio", {name:"Standard",exact:true}).check();
+    await expect(fourth).toBeHidden();
+    await expect(page.getByRole("radio", {name:"First octave"})).toBeChecked();
+    await expect(page.locator("#sounding")).not.toContainText("D7");
+    await tab(page, "Notes");
+    await expect(page.locator('[data-fingering="D7-0"]')).toBeHidden();
+  });
+}

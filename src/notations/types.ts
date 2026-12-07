@@ -29,6 +29,4 @@ export interface Notation<F extends Fingered> {
   keyLabel(options: Options): string;
   // Reading the diagrams, for this instrument: the guide's bullets (HTML).
   reading(about: { name: string; options: Options }): string[];
-  // The overview's diagrams, when they aren't the cards' made smaller: what's different (HTML).
-  miniNote?: string;
 }

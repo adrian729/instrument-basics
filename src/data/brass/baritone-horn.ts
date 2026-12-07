@@ -17,9 +17,9 @@ export const BARITONE_HORN: Group = {
       facts: [
         NINTH("baritone horn"),
         `${ALIKE(", an octave and a tone lower")} Narrower than the euphonium, with a brighter sound.`,
-        "<b>Three valves</b>, on most: down to written F♯3. One with a 4th valve plays the euphonium's chart.",
+        "<b>Three valves</b> take the standard register down to written F♯3. Everett’s chart gives pedal fingerings from written F♯2 through C3 on the three-valve baritone.",
       ],
       tip: TIP, tuning: SLIDE_TUNING(PLAYING.none),
-    }, VALVES_NOTATION, threeValves()),
+    }, VALVES_NOTATION, threeValves([], "baritone-horn")),
   ],
 };

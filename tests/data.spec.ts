@@ -10,6 +10,8 @@ import { parseClarinet } from "../src/notations/clarinet/notation";
 import { parseOehler } from "../src/notations/oehler/notation";
 import { parseSax } from "../src/notations/sax/notation";
 import { parseValves } from "../src/notations/valves/notation";
+import { brassModel } from "../src/data/brass/models";
+import { playingChart } from "../reviews/brass-music";
 import { parsePitch } from "../src/data/types";
 import { hertz, intervalWords, keyOf, midi, soundingRange, soundingText, staffStep } from "../src/lib/notes";
 
@@ -23,15 +25,18 @@ test.describe("the data", () => {
   // Where a range is cut by an instrument's own fingerings: the B foot's low B, the alto flute's top, the E♭ clarinet's, the baritone's low A, the sopranino's and C melody's top.
   test("the ends of the ranges that only some instruments have", () => {
     const ends = (id: string) => { const notes = instrument(id as "flute").registers.flatMap((r) => r.notes); return `${notes[0].id}–${notes.at(-1)!.id}`; };
-    expect(["flute", "alto-flute", "eb-clarinet", "bb-clarinet", "baritone-sax", "alto-sax", "sopranino-sax", "c-melody-sax"].map(ends)).toEqual(["B3–F7", "C4–C7", "E3–A6", "E3–C7", "A3–F#6", "A#3–F#6", "A#3–F6", "A#3–F6"]);
+    expect(["flute", "alto-flute", "eb-clarinet", "bb-clarinet", "baritone-sax", "alto-sax", "sopranino-sax", "c-melody-sax"].map(ends)).toEqual(["B3–G#7", "C4–E7", "E3–C7", "E3–A7", "A3–D8", "A#3–D8", "A#3–D7", "A#3–F6"]);
   });
 
-  test("every note has a standard fingering, and no fingering twice", () => {
+  test("every note has a standard fingering or identifies the missing information, and no fingering twice", () => {
     for (const n of INSTRUMENTS.flatMap((i) => i.registers.flatMap((r) => r.notes))) {
-      expect(n.fingerings.length, n.id).toBeGreaterThan(0);
+      expect(Boolean(n.missingFingering), n.id).toBe(n.fingerings.length === 0);
       const sources = n.fingerings.map((f) => f.source.replace(/\s+/g, " "));
       expect(new Set(sources).size, n.id).toBe(sources.length);
     }
+    const missing = INSTRUMENTS.flatMap(i => i.registers.flatMap(r =>
+      r.notes.filter(n => n.missingFingering).map(n => [i.id, n.id])));
+    expect(missing).toEqual(["C3", "C#3", "D3", "D#3"].map(id => ["bass-clarinet-german", id]));
   });
 
   test("the notation is read as written, and a typo is refused", () => {
@@ -52,11 +57,21 @@ test.describe("the data", () => {
   });
 
   test("every valve fingering is a harmonic of the open horn, lowered by its valves", () => {
-    const PARTIALS = [12, 19, 24, 28, 31, 36, 38, 40, 43]; // above the lowest: the 2nd to the 10th harmonics, but the 7th (flat), and the 12th
+    const PARTIALS = Array.from({length: 48}, (_, n) => Math.round(12 * Math.log2(n + 1)));
     const valved = INSTRUMENTS.filter((i) => i.options.valves);
     for (const i of valved) {
       const open = semitone(i.options.openHorn!);
-      for (const n of i.registers.flatMap((r) => r.notes)) for (const f of n.fingerings) {
+      for (const register of i.registers) for (const n of register.notes) for (const f of n.fingerings) {
+        if (register.id.startsWith("false-")) {
+          const bent: Record<string, string> = {C3: "0", "C#3": i.id === "euphonium" ? "1234" : "123", D3:"13", "D#3":"23", E3:"12", F3:"1"};
+          expect(f.source, n.id).toBe(bent[n.id]);
+          continue;
+        }
+        if (i.id === "euphonium" && /^[DEF]#?[23]$/.test(n.id) && midi(n.pitch) % 12 < 6) {
+          const combinations: Record<string, string[]> = {D:["1234"], "D#":["134"], E:["234"], F:["124","14"]};
+          expect(combinations[n.id.slice(0,-1)], n.id).toContain(f.source);
+          continue;
+        }
         const lowered = parseValves(f.source).valves.reduce((sum, down, v) => sum + (down ? i.options.valves![v] : 0), 0);
         expect(PARTIALS, `${i.id} ${n.id}: ${f.source}`).toContain(semitone(n.id) + lowered - open);
       }
@@ -65,11 +80,15 @@ test.describe("the data", () => {
 
   test("the trumpets' fingerings everyone knows", () => {
     const valves = (id: string, note: string) => instrument(id as "bb-trumpet").registers.flatMap((r) => r.notes).find((n) => n.id === note)!.fingerings[0].source;
+    for (const id of ["d-trumpet", "eb-trumpet"]) {
+      const upper = instrument(id as "d-trumpet").registers.find(r => r.id === "upper")!;
+      expect(upper.notes.map(n => [n.id, n.fingerings[0].source])).toEqual([["C#6", "12"], ["D6", "1"]]);
+    }
     for (const id of ["bb-trumpet", "c-trumpet"]) expect(["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"].map((n) => valves(id, n))).toEqual(["0", "13", "12", "1", "0", "12", "2", "0"]);
     expect(valves("piccolo-trumpet", "D4")).toBe("4");
     expect(valves("piccolo-trumpet", "C#3")).toBe("1234");
     for (const id of ["cornet", "flugelhorn", "mellophone", "tenor-horn", "baritone-horn"]) expect(["C4", "D4", "G4", "C5"].map((n) => valves(id, n))).toEqual(["0", "13", "0", "0"]);
-    expect(["C#3", "F3", "G3", "D4", "G4"].map((n) => valves("euphonium", n))).toEqual(["1234", "14", "4", "4", "0"]); // (the 4th valve standard for 1–3's notes)
+    expect(["C#3", "F3", "G3", "D4", "G4"].map((n) => valves("euphonium", n))).toEqual(["1234", "124", "4", "4", "0"]); // (the 4th valve standard for 1–3's notes)
   });
 
   test("the clarinet's notation: read as written, and a typo refused", () => {
@@ -228,10 +247,10 @@ test.describe("what the page says of each instrument", () => {
     for (let n = 1; n < VOICES.length; n++) expect(midi(VOICES[n].low), VOICES[n].id).toBeLessThan(midi(VOICES[n - 1].low));
     // (a few, by hand: the rest by the rule below)
     const tags = (id: string) => { const i = instrument(id as "flute"); return i.voices.map((v) => (i.mains.includes(v) ? v.toUpperCase() : v)).join(" "); };
-    expect(["bb-clarinet", "alto-sax", "bb-trumpet", "euphonium"].map(tags)).toEqual(["sopranino SOPRANO alto tenor baritone", "soprano ALTO tenor baritone", "sopranino SOPRANO alto tenor", "alto TENOR BARITONE bass"]);
+    expect(["bb-clarinet", "alto-sax", "bb-trumpet", "euphonium"].map(tags)).toEqual(["sopranino SOPRANO alto tenor baritone", "soprano ALTO tenor baritone", "sopranino SOPRANO alto tenor", "TENOR BARITONE bass"]);
     // A register that isn't a main one is tagged when the instrument sounds three quarters of its 25 notes or more: 19 or more.
     for (const i of INSTRUMENTS) {
-      const notes = i.registers.flatMap((r) => r.notes), low = midi(notes[0].pitch) + i.transposition.semitones, high = midi(notes.at(-1)!.pitch) + i.transposition.semitones;
+      const notes = i.registers.filter(r => !r.technique).flatMap((r) => r.notes), low = midi(notes[0].pitch) + i.transposition.semitones, high = midi(notes.at(-1)!.pitch) + i.transposition.semitones;
       expect(i.mains[0], i.id).toBe(i.voice);
       for (const v of VOICES) if (!i.mains.includes(v.id)) expect(i.voices.includes(v.id), `${i.id} ${v.id}`).toBe(Math.min(high, midi(v.high)) - Math.max(low, midi(v.low)) + 1 >= 19);
       for (const v of i.mains) expect(i.voices, i.id).toContain(v);
@@ -245,10 +264,43 @@ test.describe("what the page says of each instrument", () => {
     expect(SECTIONS.map((s) => s.by)).toEqual(["family", "register"]);
   });
 
-  test("every note of every instrument is a semitone over the one before: its registers sit end to end on its line", () => {
+  test("standard notes cover every semitone and only documented extensions bridge registers", () => {
     for (const i of INSTRUMENTS) {
+      expect(i.bands.filter(b => !b.extended), i.id + " standard range").toHaveLength(1);
       const notes = i.registers.flatMap((r) => r.notes);
-      for (let n = 1; n < notes.length; n++) expect(midi(notes[n].pitch) - midi(notes[n - 1].pitch), `${i.id} ${notes[n].id}`).toBe(1);
+      for (let n = 1; n < notes.length; n++) {
+        const pedalGap = ["flugelhorn", "eb-flugelhorn", "mellophone", "tenor-horn", "baritone-horn"].includes(i.id) && notes[n-1].id === "C3" && notes[n].id === "F#3";
+        expect(midi(notes[n].pitch) - midi(notes[n-1].pitch), i.id + " " + notes[n].id).toBe(pedalGap ? 6 : 1);
+      }
+      for (const r of i.registers.filter(r => r.technique)) expect(r.reference?.url, i.id).toMatch(/^https:/);
+    }
+  });
+
+  test("the guides, sounding-range bands and brass players agree on every written semitone", () => {
+    for (const i of INSTRUMENTS) {
+      const guide = i.registers.flatMap(r => r.notes.map(n => [midi(n.pitch), !!r.technique]));
+      const chart = i.bands.flatMap(b => Array.from({length: midi(b.high) - midi(b.low) + 1}, (_, n) => [midi(b.low) + n, b.extended]));
+      expect(chart, i.id).toEqual(guide);
+      const model = brassModel(i.options.drawing, i.transposition.semitones, i.options.slides, i.system);
+      if (!model) continue;
+      const player = playingChart(model.id, i.options.slides ?? [], i.transposition.semitones, model.compensating);
+      const positions = (r: {notes: {id: string; fingerings: {source: string}[]}[]; technique?: string}) =>
+        r.notes.map(n => [n.id, !!r.technique, n.fingerings.map(f => f.source)]);
+      expect(player.flatMap(positions).sort(), i.id).toEqual(i.registers.flatMap(positions).sort());
+    }
+    expect(instrument("eb-flugelhorn").registers[0].notes.map(n => n.id)).toEqual(["C3"]);
+    expect(instrument("flugelhorn").registers[0].notes.map(n => [n.id, n.fingerings[0].source])).toEqual([
+      ["F#2", "123"], ["G2", "13"], ["G#2", "23"], ["A2", "12"], ["A#2", "1"], ["B2", "2"], ["C3", "0"],
+    ]);
+    for (const id of ["mellophone", "tenor-horn", "baritone-horn"] as const) {
+      expect(instrument(id).registers.some(r => r.id === "false-tones"), id).toBe(false);
+    }
+    const flugel = instrument("flugelhorn").registers.find(r => r.id === "upper")!;
+    expect(flugel.notes.slice(-2).map(n => [n.id, n.fingerings[0].source])).toEqual([["F#6", "2"], ["G6", "0"]]);
+    for (const id of ["bb-trumpet", "c-trumpet", "cornet"] as const) {
+      expect(instrument(id).registers.find(r => r.id === "false-tones")?.notes.map(n => [n.id, n.fingerings[0].source])).toEqual([
+        ["C#3", "123"], ["D3", "13"], ["D#3", "23"], ["E3", "12"], ["F3", "1"],
+      ]);
     }
   });
 
@@ -284,9 +336,9 @@ test.describe("what the page says of each instrument", () => {
     expect(key("a-clarinet")).toBe("A");
     expect(key("mellophone")).toBe("F");
     const range = (id: string) => { const i = instrument(id as "flute"), notes = i.registers.flatMap((r) => r.notes); return soundingRange(notes[0].pitch, notes.at(-1)!.pitch, i.transposition); };
-    expect(range("bb-clarinet")).toBe("D3 – B♭6");
-    expect(range("alto-sax")).toBe("C♯3 – A5");
-    expect(range("bb-trumpet")).toBe("E3 – B♭5");
+    expect(range("bb-clarinet")).toBe("D3 – G7");
+    expect(range("alto-sax")).toBe("C♯3 – F7");
+    expect(range("bb-trumpet")).toBe("E2 – B♭6");
     expect(range("piccolo")).toBe("D5 – D8");
   });
 });

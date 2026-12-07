@@ -1,16 +1,15 @@
-// Every note of the saxophone below the altissimo, written A3 (the baritone's low A) or B♭3 to F♯6: the
-// same for soprano, alto, tenor and baritone, which are fingered alike, and the sopranino, C soprano, mezzo-soprano
-// and C melody, but for F♯6: their range ends at F6 (Wikipedia's "Sopranino saxophone", "Mezzo-soprano
-// saxophone" and "C melody saxophone"; the C soprano, a 1920s one like the C melody, taken as it). Each note's first fingering is the
-// standard one; the rest are alternatives, for an easier passage, tuning or tone. From The Woodwind Fingering
-// Guide's saxophone pages (wfg.woodwind.org/sax/sax_bas_1.html, _2; sax_alt_1.html, _2, _4), its comments
-// adapted: a choice of its alternatives, one or a few for each purpose. Left out: the altissimo above F♯6,
-// whose fingerings differ from one saxophone to another. (The notation: notations/sax.)
+// The keyed range follows the instrument’s fittings. Altissimo rows name the instruments for which the source lists the fingering.
 import { parseSax, type SaxFingering } from "../../notations/sax/notation";
-import { rows, type Register } from "../types";
+import { rows, type Row, type Register } from "../types";
 import type { InstrumentId } from "../instrument";
 
-const TO_F_SHARP: InstrumentId[] = ["soprano-sax", "alto-sax", "tenor-sax", "baritone-sax"]; // (not the sopranino, C soprano, mezzo-soprano or C melody)
+const modern: InstrumentId[] = ["soprano-sax", "alto-sax", "tenor-sax", "baritone-sax"];
+const keyedFSharp: InstrumentId[] = [...modern, "c-soprano-sax"];
+
+const sopranoBaritone: InstrumentId[] = ["soprano-sax", "baritone-sax"];
+const altoTenor: InstrumentId[] = ["alto-sax", "tenor-sax"];
+const altissimo = "Practice matching the overtone on a lower fingering, then keep that tongue position and air speed while changing to the indicated fingering. The octave key and fingers alone do not select this resonance.";
+const restricted = (id: string, keys: string, sizes: InstrumentId[]): Row => [id, [keys, "", sizes]];
 
 export const SAX: Register<SaxFingering>[] = [
   {
@@ -56,13 +55,63 @@ export const SAX: Register<SaxFingering>[] = [
   },
   {
     id: "high", name: "High register", nav: "High",
-    about: "The palm keys (left hand) and the side keys (right hand) add D to F, then F♯ with the high F♯ key (not on the sopranino, C soprano, mezzo-soprano or C melody: their range ends at F). Above it is the altissimo, left out here: its fingerings differ from one saxophone to another.",
+    about: "Use the left palm and right side keys for the upper keyed notes. Instruments fitted with a dedicated high F♯ key extend the keyed register by one semitone.",
     notes: rows(parseSax, [
       ["D6", ["T pD --- | ---", "The palm D key, with the side of left 1."], ["T pEb -2- | ---", "Next to C."]],
       ["D#6", "T pD pEb --- | ---", ["T pEb --- | ---", "Lower in pitch."]],
       ["E6", ["T pD pEb --- | sE ---", "Two palm keys, and the side E key with the side of right 1."], ["T pEb --- | sE ---", "Lower in pitch."], ["T fF -23 | ---", "The front F key: in fast passages with C and C♯."]],
       ["F6", "T pD pEb pF --- | sE ---", ["T fF -2- | ---", "The front F key: next to C."]],
-      ["F#6", ["T pD pEb pF --- | sE hiF# ---", "The high F♯ key, on most saxophones made today.", TO_F_SHARP], ["T 12- | hiF# ---", "In tune, easy to start, good in fast passages.", TO_F_SHARP], ["T fF -2- G# | sBb ---", "For a saxophone without a high F♯ key. Steady from mp up on tenor and baritone, from mf on alto.", TO_F_SHARP]],
+      ["F#6", ["T pD pEb pF --- | sE hiF# ---", "The high F♯ key, on most saxophones made today.", keyedFSharp], ["T 12- | hiF# ---", "In tune, easy to start, good in fast passages.", keyedFSharp], ["T fF -2- G# | sBb ---", "For a saxophone without a high F♯ key. Steady from mp up on tenor and baritone, from mf on alto.", ["alto-sax", "tenor-sax", "baritone-sax"]]],
+    ]),
+  },
+  {
+    id: "altissimo", name: "Altissimo", nav: "Altissimo",
+    about: "These cross-fingerings select higher overtones. Response and intonation depend on the instrument.",
+    technique: altissimo,
+    reference: {title: "The Woodwind Fingering Guide · saxophone altissimo", url:"https://www.wfg.woodwind.org/sax/"},
+    notes: rows(parseSax, [
+      restricted("G6", "T 1-3 | --3", modern), restricted("G#6", "T 1-3 | ---", modern),
+      restricted("A6", "T -23 | ---", modern), restricted("A#6", "T --3 | sC ---", modern),
+      restricted("B6", "T pD --- | ---", modern), restricted("C7", "T pD pEb --- | ---", modern),
+      restricted("C#7", "T pD pEb --- | sE ---", modern),
+      restricted("D7", "T pEb 1-- | ---", modern), restricted("D#7", "T fF -2- | 1--", modern),
+      restricted("E7", "T -2- | 12-", modern), ["F7", ["T pD pEb -2- | -2-", "", altoTenor], ["T 1-3 | 1-3 Eb", "", sopranoBaritone]],
+      restricted("F#7", "T pD pEb -2- | sE sC 12-", modern),
+      restricted("G7", "T -2- | 1--", altoTenor), restricted("G#7", "T --- | ---", altoTenor),
+      restricted("A7", "T 123 | 123", altoTenor), restricted("A#7", "T --- | sBb ---", altoTenor),
+      restricted("B7", "T pD pEb pF -23 | sE sC -23", altoTenor), restricted("C8", "T pD pEb -23 | -23", altoTenor),
+      ["C#8", ["T pD pEb -23 | -23", "Raise the pitch a semitone from written C8 with the same keys.", altoTenor]],
+      ["D8", ["T pD pEb -23 | -23", "Raise the pitch a whole tone from written C8 with the same keys.", altoTenor]],
+    ]),
+  },
+  {
+    id: "baritone-upper", name: "Upper baritone altissimo", nav: "Upper altissimo",
+    about: "For low-A baritone. Perkoff uses the octave key on these fingerings.",
+    technique: altissimo,
+    reference: {title: "Ben Perkoff’s low-A baritone chart", url: "https://www.kingperkoff.com/Bari%20Sax%20Altissimo%20chart2.pdf"},
+    fingeringReference: {title: "The Woodwind Fingering Guide · upper altissimo", url: "https://www.wfg.woodwind.org/sax/sax_alt_6.html"},
+    notes: rows(parseSax, [
+      restricted("G7", "T 1-- | 12-", ["baritone-sax"]), restricted("G#7", "T -2- | -2-", ["baritone-sax"]),
+      restricted("A7", "T pD -23 | --3", ["baritone-sax"]), restricted("A#7", "T pD pEb -23 | -23", ["baritone-sax"]),
+      restricted("B7", "T pD pEb pF -23 | sE sC -23", ["baritone-sax"]), restricted("C8", "T pD pEb -23 | -23", ["baritone-sax"]),
+      restricted("C#8", "T fF 1-- bis | ---", ["baritone-sax"]), restricted("D8", "T fF 1-- bis | sE sC sBb ---", ["baritone-sax"]),
+    ]),
+  },
+  {
+    id: "sopranino-altissimo", name: "Sopranino altissimo", nav: "Altissimo",
+    about: "Ben Perkoff uses the octave key and usually the low E♭ key to stabilize these pitches on his Selmer Mark VI.",
+    technique: altissimo,
+    reference: {title: "Ben Perkoff’s sopranino fingerings", url: "https://www.kingperkoff.com/Sopranino%20Sax%20Altissimo%20chart.pdf"},
+    notes: rows(parseSax, [
+      restricted("F#6", "T pD pEb 12- bis G# | --- altF# Eb", ["sopranino-sax"]),
+      restricted("G6", "T pD pEb 1-- bis G# | --- altF# Eb", ["sopranino-sax"]),
+      restricted("G#6", "T pD pEb 1-- bis lowBb | sBb 1--", ["sopranino-sax"]),
+      restricted("A6", "T -23 | sBb --- Eb", ["sopranino-sax"]),
+      restricted("A#6", "T 123 bis | sC --- Eb", ["sopranino-sax"]),
+      restricted("B6", "T pD pEb -23 G# | --- Eb", ["sopranino-sax"]),
+      restricted("C7", "T pD pEb -23 G# | sC --- Eb", ["sopranino-sax"]),
+      restricted("C#7", "T 1-- bis | --- Eb", ["sopranino-sax"]),
+      restricted("D7", "T 1-- G# | --- Eb", ["sopranino-sax"]),
     ]),
   },
 ];
