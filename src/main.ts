@@ -9,7 +9,7 @@ import { clearance, h } from "./lib/dom";
 import { nameText, spoken } from "./lib/notes";
 import { choices, follow, GUIDE_PARTS, hashId, isChart, leave, open, shownView, traversal, traverse, watch, type View } from "./state";
 import { fullCard } from "./views/card";
-import { chart } from "./views/chart";
+import { chart, type Chart } from "./views/chart";
 import { guide, type Guide } from "./views/guide";
 import { home, type Home } from "./views/home";
 import { modelView } from "./views/model";
@@ -116,7 +116,11 @@ const sources = (name: string, rows: Source[]) => $("footer").replaceChildren(
 
 // The page shown. The Instrument view is made around the instrument's drawing, which is fetched when it's first
 // wanted: the view before it stays until it's here (followed: the page is following the address, back or forward).
-let made = false, shown: Guide | undefined, front: Home | undefined, awaited: unknown;
+// An instrument's views are kept once made, until another instrument or the home page is shown: a tab comes back
+// to its view as it was left (the note fingered, the alternatives opened), without making it again. Not the 3D
+// model's: taken out of the page, its frame is loaded again anyway.
+let made = false, front: Home | undefined, awaited: unknown;
+const kept = new Map<string, Guide | Chart>();
 const needsDrawing = () => !choices.home && shownView() === "instrument" && instrument(choices.instrument).drawn();
 function show(followed = traversal.now) {
   const focused = document.activeElement as HTMLElement | null;
@@ -128,7 +132,7 @@ function show(followed = traversal.now) {
     delete root.dataset.instrument;
     root.dataset.view = "home";
     document.title = "Instrument Basics | Fingering charts";
-    shown = undefined;
+    kept.clear();
     front = home((id: InstrumentId) => turn(() => open(id)));
     main.replaceChildren(front.root);
     links.show([]);
@@ -137,11 +141,18 @@ function show(followed = traversal.now) {
     return;
   }
   front = undefined;
+  if (root.dataset.instrument !== i.id) kept.clear();
   root.dataset.instrument = i.id;
   root.dataset.view = view;
   document.title = `Instrument Basics | ${cap(i.name)} fingering chart`;
-  shown = view === "instrument" ? guide(i, openNote) : undefined;
-  main.replaceChildren(shown?.root ?? (isChart(view) ? chart(i, view, choices.alternatives === "open", openNote) : modelView(i)));
+  if (view === "model") main.replaceChildren(modelView(i));
+  else {
+    const key = `${view} ${choices.coverage}`, again = kept.get(key); // (a chart is of the range chosen; the Instrument view links to it)
+    if (again && "again" in again) again.again();
+    const shown = again ?? (view === "instrument" ? guide(i, openNote) : chart(i, view, choices.alternatives === "open", openNote));
+    kept.set(key, shown);
+    main.replaceChildren(shown.root);
+  }
   links.show(view === "instrument"
     ? GUIDE_PARTS.map((id, n) => ({ id, text: ["Keys", "What to know", "Tuning", "Registers"][n] }))
         .filter(part => document.getElementById(part.id))
@@ -164,12 +175,13 @@ if (first instanceof Promise) await first; // (the page opened on it: made once,
 watch(["home", "instrument", "view", "coverage"], () => show());
 watch(["names"], () => {
   root.dataset.names = choices.names;
-  shown?.renamed();
+  for (const view of kept.values()) if ("renamed" in view) view.renamed();
 });
 watch(["by", "axis"], () => front?.arrange()); // (the home page's instruments, the other way: its head and its switch stay)
 watch(["alternatives"], () => {
   root.dataset.alternatives = choices.alternatives; // (the overview's alternatives, shown or not: styles.css)
-  for (const d of main.querySelectorAll("details")) d.open = choices.alternatives === "open";
+  // (in the views kept, too: one comes back as the switch has it)
+  for (const view of kept.values()) for (const d of view.root.querySelectorAll("details")) d.open = choices.alternatives === "open";
 });
 
 // A register's link in the Instrument view: the Fingerings view, at that register.

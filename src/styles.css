@@ -281,7 +281,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .view-head.pictured { flex-direction: row; align-items: stretch; gap: 3rem; }
 .view-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; }
 .view-picture { position: relative; flex: none; width: 15rem; min-height: 8.5rem; }
-.view-picture .keys.sketch { inset: 0; width: 100%; height: 100%; }
+.view-picture .keys.sketch { inset: 0; width: 100%; height: 100%; object-position: right center; }
 @media (max-width: 52rem) { .view-picture { display: none; } }
 .lede { color: var(--muted); }
 .options { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; margin-top: 0.5rem; }
@@ -326,7 +326,8 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .tile:hover { border-color: var(--muted); }
 .tile:hover .tile-name { text-decoration: underline; text-underline-offset: 0.25em; }
 .tile-picture { position: relative; aspect-ratio: 4 / 3; margin-bottom: 0.7rem; background: var(--bg); border-radius: 6px; }
-.keys.sketch { position: absolute; inset: 0.75rem; width: calc(100% - 1.5rem); height: calc(100% - 1.5rem); }
+.keys.sketch { position: absolute; inset: 0.75rem; width: calc(100% - 1.5rem); height: calc(100% - 1.5rem); object-fit: contain; }
+.keys.sketch:not([src]) { visibility: hidden; } /* (its picture not made yet: its box alone) */
 .tile > :not(.tile-picture, .tile-tag) { padding-inline: 0.3rem; }
 .tile-name { font-size: 0.95rem; font-weight: 500; }
 .tile-what { margin-top: 0.15rem; font-size: 0.75rem; color: var(--muted); }
@@ -343,7 +344,10 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .view-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .tile-tag { position: absolute; top: 1rem; left: 1rem; padding: 0.1rem 0.5rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 0.65rem; color: var(--muted); }
 @media (max-width: 600px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; } }
-.home-body { display: flex; flex-direction: column; }
+.home-body { position: relative; display: flex; flex-direction: column; }
+/* An arrangement that isn't the one chosen (home.ts): out of the page's flow, taking no room, not drawn and not
+   reached, but laid out as when it's shown: its drawings are made ready, and it's shown at once. */
+.home-body > [inert] { position: absolute; inset: 0 0 auto; height: 0; overflow: hidden; visibility: hidden; }
 
 /* The instruments by register: a pitch scale standing up, a semitone a step (--unit), from --low up; before it
    the registers, after it the instruments, each a bar from its lowest note to its highest, its name up it. A
@@ -402,9 +406,12 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .scale-mark { position: absolute; right: 0; bottom: calc((var(--at) - var(--low)) * var(--unit)); translate: 0 50%; padding-inline: 0.3rem; background: var(--bg); font-size: 0.65rem; line-height: 1; white-space: nowrap; color: var(--muted); }
 .scale-mark b { color: var(--fg); font-weight: 500; }
 .ranges-lines { position: absolute; inset: calc(var(--label) + var(--picture)) 0 auto; height: calc(var(--span) * var(--unit)); pointer-events: none; }
-.ranges-lines span { position: absolute; left: 0; right: 0; bottom: calc((var(--at) - var(--low)) * var(--unit)); border-top: 1px dashed var(--line); }
+/* (the chart's dashed lines, here and with pitch across, are painted as a pattern, not as a dashed border: the
+   browser draws a border's every dash, and there are some thousands of them, a twentieth of a second at each
+   showing of the chart. The same dashes: three times the line's width, two widths apart.) */
+.ranges-lines span { position: absolute; left: 0; right: 0; bottom: calc((var(--at) - var(--low)) * var(--unit)); height: 1px; background: repeating-linear-gradient(to right, var(--line) 0 3px, transparent 3px 5px); print-color-adjust: exact; }
 /* (each register's ends: a line from its bar across the rest of the chart, in its colour) */
-.voices-part .reach::before, .voices-part .reach::after { content: ""; position: absolute; left: 50%; width: 200vw; border-top: 1.5px dashed color-mix(in srgb, var(--voice) 25%, transparent); pointer-events: none; }
+.voices-part .reach::before, .voices-part .reach::after { content: ""; position: absolute; left: 50%; width: 200vw; height: 1.5px; background: repeating-linear-gradient(to right, color-mix(in srgb, var(--voice) 25%, transparent) 0 4.5px, transparent 4.5px 7.5px); print-color-adjust: exact; pointer-events: none; }
 .voices-part .reach::before { top: -1.5px; }
 .voices-part .reach::after { bottom: -1px; }
 @media (max-width: 600px) { .ranges { --picture: 3.25rem; --col: 2.25rem; } .range-plot.scale { width: 1.5rem; } .scale-mark span { display: none; } } /* (the octaves' C alone: room for the instruments) */
@@ -422,7 +429,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .row-picture .keys.sketch { inset: 0.1rem; width: calc(100% - 0.2rem); height: calc(100% - 0.2rem); }
 .row-name { overflow: hidden; font-size: 0.75rem; white-space: nowrap; text-overflow: ellipsis; }
 .row-plot { position: relative; display: block; height: 1.9rem; }
-.row-line { position: absolute; inset-block: 0; right: calc((var(--at) - var(--low)) / var(--span) * 100%); border-right: 1px dashed var(--line); }
+.row-line { position: absolute; inset-block: 0; right: calc((var(--at) - var(--low)) / var(--span) * 100%); width: 1px; background: repeating-linear-gradient(var(--line) 0 3px, transparent 3px 5px); print-color-adjust: exact; }
 .row-reach {
   position: absolute; top: 0.45rem; bottom: 0.45rem; border-radius: 999px;
   right: calc((var(--from) - var(--low)) / var(--span) * 100%); width: calc((var(--to) - var(--from) + 1) / var(--span) * 100%);
@@ -449,7 +456,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 }
 /* (each register's ends: a line from its bar down the rest of the chart, in its colour, cut at the chart's foot) */
 .rows { overflow-y: clip; }
-.voice-rows .row-reach::before, .voice-rows .row-reach::after { content: ""; position: absolute; top: 50%; height: 100000px; border-left: 1.5px dashed color-mix(in srgb, var(--voice) 25%, transparent); pointer-events: none; }
+.voice-rows .row-reach::before, .voice-rows .row-reach::after { content: ""; position: absolute; top: 50%; height: 100000px; width: 1.5px; background: repeating-linear-gradient(color-mix(in srgb, var(--voice) 25%, transparent) 0 4.5px, transparent 4.5px 7.5px); print-color-adjust: exact; pointer-events: none; }
 .voice-rows .row-reach::before { left: -1px; }
 .voice-rows .row-reach::after { right: -1.5px; }
 .rows-name { grid-column: 1 / 3; }

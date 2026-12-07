@@ -77,7 +77,7 @@ export type Instrument = About & {
   whole: Voice[]; // the registers it sounds every note of (the others of its tags: in part)
   drawn(): boolean | Promise<unknown>; // its drawing's here (true), or on its way: the Instrument view waits for it
   drawing(): SVGSVGElement | HTMLElement; // the instrument itself, its keys named (notations/art.ts): once it's here
-  sketch(tiny?: boolean): SVGSVGElement; // the same drawing alone, small (a card's, a view's head's) or tiny (over its bar, in the home page's chart)
+  sketch(tiny?: boolean): HTMLImageElement; // the same drawing alone, a picture of it: small (a card's, a view's head's) or tiny (over its bar, in the home page's chart)
 };
 
 // The drawings (notations/art/, a file each) are a hundred times the size of the rest of the page: each is
@@ -87,27 +87,86 @@ function fetchArt(id: ArtId): Promise<Art> {
   if (!fetching.has(id)) fetching.set(id, import(`../notations/art/${id}.ts`).then((file: { default: Art }) => { arts.set(id, file.default); return file.default; }));
   return fetching.get(id)!;
 }
-// A sketch is in a box of its own (the styles'), so it's there at once, empty. Its drawing is fetched, and it's
-// drawn, when it comes within a window's height of what's seen: the home page has every instrument's, most of
-// them further down; one that's never shown (a chart's head's, on a phone) is never fetched. One at that height
-// but out of a pane scrolled sideways (the home page's chart of ranges) is as near: a flick of the pane away.
-function sketch(id: ArtId, tiny?: boolean): SVGSVGElement {
-  const art = arts.get(id);
-  if (art) return drawSketch(art, tiny);
-  const svg = el("svg", { class: "keys sketch", "aria-hidden": "true" });
-  const near = new IntersectionObserver((entries) => {
-    const within = ({ isIntersecting, boundingClientRect: box, rootBounds: band }: IntersectionObserverEntry) =>
-      isIntersecting || (!!band && box.height > 0 && box.bottom >= band.top && box.top <= band.bottom);
-    if (!entries.some(within)) return;
-    near.disconnect();
-    void fetchArt(id).then((art) => {
-      const made = drawSketch(art, tiny);
-      svg.setAttribute("viewBox", made.getAttribute("viewBox")!);
-      svg.append(...made.childNodes);
+// A sketch is a picture of its drawing, in a box of its own (the styles'), so it's there at once, empty. A drawing
+// is some three hundred paths, slow to paint by the dozen (the home page has every instrument's): each is painted
+// once at each size it's shown at, into an image that every sketch of it at that size shows, at no cost after.
+// Its drawing is fetched, and its picture made, when it comes within a window's height of what's seen: most of the
+// home page's are further down; one that's never shown (a chart's head's, on a phone) is never fetched. One at
+// that height but out of a pane scrolled sideways (the home page's chart of ranges) is as near: a flick of the
+// pane away.
+// (one picture is made at a time, after what's on its way to the screen, so that the page isn't held up by a
+// dozen wanted at once; and painted here, not by the graphics card, which is busy with the page)
+const pictures = new Map<string, Promise<string | undefined>>(), latest = new Map<string, string>(), sketched = new WeakMap<Element, [ArtId, boolean]>();
+let making: Promise<unknown> = Promise.resolve();
+async function paint(svg: SVGSVGElement, room: DOMRect, img: HTMLImageElement): Promise<string | undefined> {
+  await new Promise((shown) => setTimeout(shown));
+  if (!img.isConnected) return; // (gone since it was asked for)
+  // An image has no styles but its own: the page's, read where it's shown, go in it.
+  img.after(svg);
+  const rules = [...new Set(Array.from(svg.querySelectorAll("path[class]"), (path) => path.getAttribute("class")!))].map((classes) => {
+    const { fill, stroke, strokeLinejoin } = getComputedStyle(svg.querySelector(`path[class="${classes}"]`)!);
+    return `.${classes.replaceAll(" ", ".")}{fill:${fill};stroke:${stroke};stroke-linejoin:${strokeLinejoin}}`;
+  });
+  svg.style.color = getComputedStyle(svg).color;
+  svg.remove();
+  el("style", {}, svg).textContent = rules.join("");
+  // As large as it's shown, in the screen's pixels.
+  const [, , w, h] = svg.getAttribute("viewBox")!.split(" ").map(Number), k = Math.min(room.width / w, room.height / h) * devicePixelRatio;
+  const width = Math.round(w * k), height = Math.round(h * k);
+  svg.setAttribute("width", String(width));
+  svg.setAttribute("height", String(height));
+  const drawn = new Image(), vector = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" }));
+  drawn.src = vector;
+  try {
+    await drawn.decode();
+    const canvas = Object.assign(document.createElement("canvas"), { width, height });
+    canvas.getContext("2d", { willReadFrequently: true })!.drawImage(drawn, 0, 0, width, height);
+    const painted = await new Promise<Blob | null>((done) => canvas.toBlob(done));
+    if (!painted) return vector;
+    URL.revokeObjectURL(vector);
+    return URL.createObjectURL(painted);
+  } catch { return vector; } // (a browser that won't paint it: the drawing itself, as an image)
+}
+function show(target: Element) {
+  const img = target as HTMLImageElement, [id, tiny] = sketched.get(img)!, room = img.getBoundingClientRect(), colours = getComputedStyle(img);
+  if (!room.width || !room.height) return; // (not shown at all: a chart's head's, on a phone)
+  // A picture is of a drawing at a size, in its box's colours (a card's paper is its own).
+  const key = [id, tiny, room.width.toFixed(1), room.height.toFixed(1), devicePixelRatio, colours.color, ...["--fg", "--bg", "--hole"].map((v) => colours.getPropertyValue(v))].join(" ");
+  if (!pictures.has(key)) pictures.set(key, fetchArt(id).then((art) => {
+    const made = making.then(() => paint(drawSketch(art, tiny), room, img));
+    making = made.catch(() => {});
+    return made;
+  }));
+  void pictures.get(key)!.then((url) => {
+    if (!url) return void pictures.delete(key);
+    latest.set(`${id} ${tiny}`, url);
+    if (img.src !== url) img.src = url;
+  }, () => void pictures.delete(key)); // (not fetched: asked for again when it's next shown)
+}
+// A sketch is watched for as long as it lasts: one put back in the page, or shown at another size (the window's,
+// or zoomed), has the picture of the size it's at. (Made with the first sketch: the data is read without a page, too.)
+let near: IntersectionObserver | undefined;
+function watch(img: Element) {
+  if (!near) {
+    near = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, boundingClientRect: box, rootBounds: band, target } of entries)
+        if (isIntersecting || (!!band && box.height > 0 && box.bottom >= band.top && box.top <= band.bottom)) show(target);
+    }, { rootMargin: "100% 0px" });
+    let resized = 0;
+    addEventListener("resize", () => {
+      clearTimeout(resized);
+      resized = window.setTimeout(() => { for (const img of document.querySelectorAll("img.sketch[src]")) show(img); }, 200);
     });
-  }, { rootMargin: "100% 0px" });
-  near.observe(svg);
-  return svg;
+  }
+  near.observe(img);
+}
+function sketch(id: ArtId, tiny = false): HTMLImageElement {
+  const img = Object.assign(document.createElement("img"), { className: "keys sketch", alt: "" });
+  const shown = latest.get(`${id} ${tiny}`);
+  if (shown) img.src = shown; // (its picture as last shown, at once; the one of its own size follows if it's another)
+  sketched.set(img, [id, tiny]);
+  watch(img);
+  return img;
 }
 // sources: the footer's credits for the group's data, each a row: what it's for, and where it's from (HTML). Its
 // default is its first instrument, unless another is named (the saxophones are listed by size, the alto the

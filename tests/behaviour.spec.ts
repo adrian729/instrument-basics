@@ -52,8 +52,7 @@ test.describe("the home page", () => {
     await expect(tile(page, "flute")).toHaveText("FluteIn C, sounding as writtenRegisters: SopraninoSoprano (main)Alto");
     await expect(tile(page, "euphonium").locator(".tile-name")).toHaveText("Noncompensating euphonium");
     // The drawing alone: no key named, no inset.
-    await expect(tiles(page).locator("svg.sketch")).toHaveCount(INSTRUMENTS.length);
-    await expect(tiles(page).locator("svg :is(text, .key, .leader, clipPath)")).toHaveCount(0);
+    await expect(tiles(page).locator("img.sketch")).toHaveCount(INSTRUMENTS.length);
     // The site's name alone in the header, and no bar: the rest is an instrument's.
     for (const out of [".picker", ".pick.names", ".viewbar"]) await expect(page.locator(out)).toBeHidden();
     await expect(brand(page)).toHaveText("Instrument Basics");
@@ -118,8 +117,8 @@ test.describe("the home page", () => {
     await by(page, "By register").focus();
     await page.keyboard.press("Enter");
     await expect(by(page, "By register")).toHaveAttribute("aria-pressed", "true");
-    await expect(by(page, "By register")).toBeFocused(); // (the switch stays: only what's under it is made again)
-    await expect(tiles(page)).toHaveCount(0);
+    await expect(by(page, "By register")).toBeFocused(); // (the switch stays: only what's under it changes)
+    await expect(tiles(page).first()).toBeHidden(); // (the cards are kept, put away)
     expect(await stored(page, KEYS.by)).toBe("register");
     // The registers, each over its voice's two octaves; the scale, each octave's C and its frequency.
     await expect(page.locator(".voices-part .reach-name")).toHaveText(["Sopranino", "Soprano", "Alto", "Tenor", "Baritone", "Bass"]);
@@ -131,7 +130,7 @@ test.describe("the home page", () => {
     const bars = await page.locator(".voices-part .reach").evaluateAll((all) => all.map((b) => getComputedStyle(b).backgroundColor));
     expect(new Set(bars).size).toBe(6);
     expect(await page.locator(".ranges-groups .ranges-label").evaluateAll((all) => all.map((l) => getComputedStyle(l).borderTopColor))).toEqual(bars);
-    await expect(page.locator(".ranges-groups svg.sketch")).toHaveCount(INSTRUMENTS.length); // (a drawing each, those of one instrument in two key systems stacked in one column)
+    await expect(page.locator(".ranges-groups img.sketch")).toHaveCount(INSTRUMENTS.length); // (a drawing each, those of one instrument in two key systems stacked in one column)
     const column = (id: string) => page.locator(`.ranges-groups a.range-of[data-instrument="${id}"]`);
     await expect(column("bb-clarinet")).toHaveAttribute("title", "B♭ clarinet: sounding pitch. Standard D3 – F6. Extended F♯6 – G7. 147–3136 Hz");
     await expect(column("bb-clarinet").locator(".reach-end")).toHaveText(["D3", "G7"]);
@@ -148,22 +147,23 @@ test.describe("the home page", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     // Remembered; a bar opens its instrument; and the other way round is a click away.
     await page.reload();
-    await expect(page.locator(".ranges")).toBeVisible();
+    await expect(page.locator(".ranges:not(.across)")).toBeVisible();
     await column("tenor-horn").click();
     await expect(page.locator("h1")).toHaveText("The tenor horn");
     await expect(page.locator(".view-title .voice")).toHaveText(["Alto (main)", "Tenor", "Baritone", "Bass"]);
     await brand(page).click();
     await by(page, "By family").click();
     await expect(tiles(page)).toHaveCount(INSTRUMENTS.length);
-    await expect(page.locator(".ranges")).toHaveCount(0);
+    await expect(tiles(page).first()).toBeVisible();
+    await expect(page.locator(".ranges:not(.across)")).toBeHidden();
   });
 
   test("by register on a phone: the chart scrolls sideways in its place, the page no wider than the screen @phone", async ({ page }) => {
     await openHome(page, { [KEYS.by]: "register" });
-    await expect(page.locator(".ranges")).toBeVisible();
+    await expect(page.locator(".ranges:not(.across)")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(await page.locator(".ranges-scroll").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeGreaterThan(0);
-    await page.locator('.range-of[data-instrument="bass-clarinet"]').tap();
+    await page.locator('.ranges-groups .range-of[data-instrument="bass-clarinet"]').tap();
     await expect(page.locator("h1")).toHaveText("The bass clarinet");
   });
 });

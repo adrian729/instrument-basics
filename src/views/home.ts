@@ -12,9 +12,12 @@ import { INSTRUMENTS, SECTIONS, VOICES, type Instrument, type InstrumentId, type
 import type { Pitch } from "../data/types";
 import { h } from "../lib/dom";
 import { hertz, intervalWords, keyOf, midi, nameText, soundingRange, spoken } from "../lib/notes";
-import { choices, lastOpened, viewHref } from "../state";
+import { choices, lastOpened, viewHref, type Axis } from "../state";
 import { inPage } from "./nav";
 import { registerTags } from "./tags";
+
+// When the page has nothing else to do.
+const idle = (run: () => void) => { if ("requestIdleCallback" in window) requestIdleCallback(run); else setTimeout(run, 1000); };
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 // What an instrument sounds: its lowest and highest notes as numbers (a semitone a step), and in words.
@@ -102,7 +105,7 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
       h("ul", { className: "tiles" }, ...row.instruments.map((i) => card(i, row)))))));
 
   // The chart: the scale from a little under the lowest note anything here sounds to a little over the highest.
-  const registers = () => {
+  const registers = (axis: Axis) => {
     const all = INSTRUMENTS.map((i) => ({ i, ...reach(i) }));
     const low = Math.min(...all.map((x) => x.low), ...VOICES.map((v) => midi(v.low))) - 3, top = Math.max(...all.map((x) => x.high)) + 3;
     const bar = (from: number, to: number, name: string, ends: [string, string], className = "") => h("span", { className: "range-plot", ariaHidden: "true" },
@@ -149,7 +152,7 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
 
     // Pitch across: a row an instrument, its bar from its highest note at the left to its lowest at the right,
     // under the scale, kept in sight as the rows go by; the registers' rows first.
-    if (choices.axis === "across") {
+    if (axis === "across") {
       const track = (from: number, to: number, ends: [string, string], className = "") => h("span", { className: "row-plot", ariaHidden: "true" },
         ...octaves.map((o) => h("span", { className: "row-line", style: `--at: ${o.at}` })),
         h("span", { className: `row-reach ${className}`, style: `--from: ${from}; --to: ${to}` },
@@ -168,8 +171,8 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
         return h("li", { className: "row" }, h("span", { className: "row-picture stacked" }, ...xs.map((y) => link(y.i, "range-pick", cap(y.i.name), h("span", {}, y.i.sketch(true))))),
           link(x.i, "range-of", words, ...rest));
       };
-      return [h("section", { className: "ranges across", style: `--low: ${low}; --span: ${top - low + 1}`, attrs: { "aria-labelledby": "ranges-title" } },
-        h("h2", { id: "ranges-title", className: "visually-hidden" }, "Every instrument's range, by register"), legend,
+      return [h("section", { className: "ranges across", style: `--low: ${low}; --span: ${top - low + 1}`, attrs: { "aria-labelledby": "rows-title" } },
+        h("h2", { id: "rows-title", className: "visually-hidden" }, "Every instrument's range, by register"), legend,
         h("div", { className: "rows" }, scaleRow, voiceRows,
           h("ol", { className: "rows-groups" }, ...byVoice.map((g) => h("li", { className: "rows-part", dataset: { voice: g.v.id } }, h("h3", { className: "rows-label" }, h("span", { className: "rows-name" }, g.v.name),
             h("span", { className: "visually-hidden" }, spoken(`: ${said(g.v.low)} – ${said(g.v.high)}`)), track(midi(g.v.low), midi(g.v.high), [said(g.v.low), said(g.v.high)], "of-voice")),
@@ -194,11 +197,30 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
       about)];
   };
 
-  const body = h("div", { className: "home-body" });
+  // Each arrangement is made once and stays in the page: the one chosen shown, the others put away (inert: the
+  // styles), laid out all the same, so that a switch is only a matter of showing one. Those not chosen are made
+  // once the page is idle, before they're asked for, their drawings fetched with them (not where data is saved).
+  const ARRANGEMENTS = { family: families, "register-up": () => registers("up"), "register-across": () => registers("across") };
+  type Arrangement = keyof typeof ARRANGEMENTS;
+  const body = h("div", { className: "home-body" }), made = new Map<Arrangement, HTMLElement[]>();
+  const make = (key: Arrangement) => {
+    if (made.has(key)) return;
+    made.set(key, ARRANGEMENTS[key]());
+    for (const section of made.get(key)!) section.inert = true;
+    body.append(...made.get(key)!);
+  };
   const arrange = () => {
     root.dataset.by = choices.by;
     root.dataset.axis = choices.axis;
-    body.replaceChildren(...(choices.by === "register" ? registers() : families()));
+    const key: Arrangement = choices.by === "register" ? `register-${choices.axis}` : "family";
+    make(key);
+    for (const [of, sections] of made) for (const section of sections) section.inert = of !== key;
+  };
+  const ahead = () => {
+    const next = (Object.keys(ARRANGEMENTS) as Arrangement[]).find((key) => !made.has(key));
+    if (!next || !root.isConnected) return;
+    make(next);
+    idle(ahead);
   };
   const root = h("div", { className: "view home" },
     h("header", { className: "view-head" },
@@ -207,5 +229,6 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
       h("div", { className: "options" }, bySwitch, axisSwitch)),
     body);
   arrange();
+  if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) idle(ahead);
   return { root, arrange };
 }

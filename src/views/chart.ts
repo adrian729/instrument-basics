@@ -60,15 +60,21 @@ function groups(grid: HTMLElement) {
   return grid;
 }
 
-export function chart(i: Instrument, view: ChartView, open: boolean, onOpen: (n: Note<Shown>) => void): HTMLElement {
+// again(): the chart shown again after another view (the page keeps the views it has made: main.ts).
+export type Chart = { root: HTMLElement; again(): void };
+
+export function chart(i: Instrument, view: ChartView, open: boolean, onOpen: (n: Note<Shown>) => void): Chart {
   const full = view === "fingerings", picture = i.sketch();
-  picture.setAttribute("preserveAspectRatio", "xMaxYMid meet");
   // The options, at the head's foot: they stay under the bar as the page is scrolled, smaller (their names gone).
   // A mark in the head, as far above its foot as the bar is tall, leaves the window as they stick.
-  const options = h("div", { className: "options-bar" }, alternativesSwitch, coverageSwitch, sizeSliders[view]);
+  // The controls are the page's own, one of each (controls.ts): in the bar of the chart shown, so taken back
+  // when this one is shown again.
+  const options = h("div", { className: "options-bar" });
+  const again = () => options.replaceChildren(alternativesSwitch, coverageSwitch, sizeSliders[view]);
+  again();
   const mark = h("div", { className: "stick-mark", ariaHidden: "true" });
   new IntersectionObserver(([e]) => options.classList.toggle("stuck", !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mark);
-  return h("div", { className: `view chart ${view}` },
+  const root = h("div", { className: `view chart ${view}` },
     h("header", { className: "view-head pictured" },
       h("div", { className: "view-words" },
         h("h1", {}, `Fingerings for the ${i.chartName ?? i.name}`),
@@ -89,4 +95,5 @@ export function chart(i: Instrument, view: ChartView, open: boolean, onOpen: (n:
           ? h("div", { className: "mini-group", role: "group", ariaLabel: `${nameText(n.pitch, "letters")} and its alternatives` }, miniCard(n, onOpen), ...miniAlternatives(n, onOpen))
           : miniCard(n, onOpen)))));
     }));
+  return { root, again };
 }
