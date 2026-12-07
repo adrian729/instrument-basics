@@ -109,13 +109,14 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
       h("span", { className: `reach ${className}`, style: `--from: ${from}; --to: ${to}` },
         h("span", { className: "reach-end top" }, ends[1]), h("span", { className: "reach-name" }, name), h("span", { className: "reach-end bottom" }, ends[0])));
     const said = (p: Pitch) => nameText(p, "letters");
+    const wholeOf = (v: (typeof VOICES)[number]) => `${v.name}: ${said(v.low)} – ${said(v.high)}, ${Math.round(hertz(v.low))}–${Math.round(hertz(v.high))} Hz`;
     const octaves = Array.from({ length: top - low + 1 }, (_, n) => low + n).filter((n) => n % 12 === 0)
       .map((n) => ({ at: n, pitch: { letter: "C", sharp: false, octave: n / 12 - 1 } as Pitch }));
     const lines = h("div", { className: "ranges-lines", ariaHidden: "true" }, ...octaves.map((o) => h("span", { style: `--at: ${o.at}` })));
     const voicesPart = h("div", { className: "ranges-part voices-part" },
       h("h3", { className: "ranges-label" }, "Registers"),
       h("ul", { className: "range-columns" }, ...VOICES.map((v) => {
-        const whole = `${v.name}: ${said(v.low)} – ${said(v.high)}, ${Math.round(hertz(v.low))}–${Math.round(hertz(v.high))} Hz`;
+        const whole = wholeOf(v);
         return h("li", { title: whole, dataset: { voice: v.id } }, h("span", { className: "visually-hidden" }, spoken(whole)), bar(midi(v.low), midi(v.high), v.name, [said(v.low), said(v.high)], "of-voice"));
       })));
     const scale = h("div", { className: "ranges-part scale-part", ariaHidden: "true" },
@@ -125,8 +126,13 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
     // Boehm and German B♭ clarinets): their drawings one over the other, each opening its own, and one bar, named
     // without the system, opening the first.
     type Entry = (typeof all)[number];
+    // (its name, without the system where it's the same instrument in each; and what its bar's link says)
+    const told = ([x, ...more]: Entry[]) => {
+      const name = cap(more.length && x.i.system ? x.i.name.replace(`${x.i.system}-system `, "") : x.i.name);
+      return { x, name, said: `${name}: sounding pitch. ${rangeDescription(x.i)}. ${x.hz[0]}–${x.hz[1]} Hz` };
+    };
     const column = (xs: Entry[]) => {
-      const [x] = xs, name = cap(xs.length > 1 && x.i.system ? x.i.name.replace(`${x.i.system}-system `, "") : x.i.name), said = `${name}: sounding pitch. ${rangeDescription(x.i)}. ${x.hz[0]}–${x.hz[1]} Hz`;
+      const { x, name, said } = told(xs);
       if (xs.length === 1) return h("li", {}, link(x.i, "range-of", said, h("span", { className: "range-picture" }, x.i.sketch(true)), h("span", {className:"range-plot", ariaHidden:"true"}, ...instrumentBar(x.i, name, false))));
       return h("li", {},
         h("span", { className: "range-picture stacked" }, ...xs.map((y) => link(y.i, "range-pick", cap(y.i.name), h("span", {}, y.i.sketch(true))))),
@@ -151,12 +157,12 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
       const scaleRow = h("div", { className: "row scale-row", ariaHidden: "true" }, h("span", { className: "row-picture" }), h("span", { className: "row-name" }, "Pitch"),
         h("span", { className: "row-plot" }, ...octaves.map((o) => h("span", { className: "row-mark", style: `--at: ${o.at}` }, h("b", {}, said(o.pitch)), h("span", {}, ` ${Math.round(hertz(o.pitch))} Hz`)))));
       const voiceRows = h("div", { className: "rows-part voice-rows" }, h("h3", { className: "rows-label" }, "Registers"), h("ul", {}, ...VOICES.map((v) => {
-        const whole = `${v.name}: ${said(v.low)} – ${said(v.high)}, ${Math.round(hertz(v.low))}–${Math.round(hertz(v.high))} Hz`;
+        const whole = wholeOf(v);
         return h("li", { className: "row", title: whole, dataset: { voice: v.id } }, h("span", { className: "row-picture" }),
           h("span", { className: "row-name" }, v.name, h("span", { className: "visually-hidden" }, spoken(whole))), track(midi(v.low), midi(v.high), [said(v.low), said(v.high)], "of-voice"));
       })));
       const row = (xs: Entry[]) => {
-        const [x] = xs, name = cap(xs.length > 1 && x.i.system ? x.i.name.replace(`${x.i.system}-system `, "") : x.i.name), words = `${name}: sounding pitch. ${rangeDescription(x.i)}. ${x.hz[0]}–${x.hz[1]} Hz`;
+        const { x, name, said: words } = told(xs);
         const rest = [h("span", { className: "row-name" }, name), h("span", {className:"row-plot", ariaHidden:"true"}, ...octaves.map(o => h("span", {className:"row-line", style:`--at:${o.at}`})), ...instrumentBar(x.i, name, true))];
         if (xs.length === 1) return h("li", { className: "row" }, link(x.i, "range-of", words, h("span", { className: "row-picture" }, x.i.sketch(true)), ...rest));
         return h("li", { className: "row" }, h("span", { className: "row-picture stacked" }, ...xs.map((y) => link(y.i, "range-pick", cap(y.i.name), h("span", {}, y.i.sketch(true))))),

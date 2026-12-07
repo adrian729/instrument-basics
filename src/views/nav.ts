@@ -4,12 +4,13 @@
 // page's end, where a short last part can't scroll up that far, the part linked to (if its top is in sight) or
 // the last.
 import { clearance, h } from "../lib/dom";
-import { choices, hashId, viewHref, VALUES, watch, type View } from "../state";
+import { hashId, hasModel, shownView, viewHref, VALUES, watch, type View } from "../state";
 
 const TABS: Record<View, [text: string, title: string]> = {
   instrument: ["Instrument", "The instrument itself: what to know, its keys, how to read the diagrams"],
   fingerings: ["Fingerings", "Every note in full: its staff, its fingerings, drawn and in words, and what they're for"],
   overview: ["Overview", "Every note's standard fingering, small: a register at a glance"],
+  model: ["3D model", "The instrument in 3D, to turn around and to finger"],
 };
 export const viewName = (view: View) => TABS[view][0];
 
@@ -26,7 +27,8 @@ export function tabs(root: HTMLElement, go: (view: View) => void) {
   watch(["instrument", "view", "coverage"], () => {
     for (const a of links) {
       a.href = viewHref(a.dataset.view as View);
-      if (a.dataset.view === choices.view) a.setAttribute("aria-current", "page");
+      a.hidden = a.dataset.view === "model" && !hasModel(); // (an instrument without one: no tab for it)
+      if (a.dataset.view === shownView()) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
   });

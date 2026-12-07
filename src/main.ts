@@ -7,11 +7,12 @@ import { group, instrument, type InstrumentId, type Shown, type Source } from ".
 import type { Note } from "./data/types";
 import { clearance, h } from "./lib/dom";
 import { nameText, spoken } from "./lib/notes";
-import { choices, follow, GUIDE_PARTS, hashId, leave, open, traversal, traverse, watch, type View } from "./state";
+import { choices, follow, GUIDE_PARTS, hashId, isChart, leave, open, shownView, traversal, traverse, watch, type View } from "./state";
 import { fullCard } from "./views/card";
 import { chart } from "./views/chart";
 import { guide, type Guide } from "./views/guide";
 import { home, type Home } from "./views/home";
+import { modelView } from "./views/model";
 import { inPage, parts, tabs, viewName } from "./views/nav";
 import { techniqueNote } from "./views/technique";
 import { stepsFor } from "./views/staff";
@@ -25,8 +26,37 @@ const measure = (selector: string, name: string) =>
   new ResizeObserver(([entry]) => root.style.setProperty(name, `${entry.borderBoxSize[0].blockSize}px`)).observe($(selector));
 measure("body > header", "--header-height");
 measure(".viewbar", "--bar-height");
-// Where the view starts, when the page is scrolled to it: under what's stuck.
-const viewTop = () => main.getBoundingClientRect().top + scrollY - clearance();
+// The header and the bar get smaller as the page is first scrolled (the styles: --scrolled, how far of what they
+// lose of their height, from 0 to 1), so their foot moves up with the page under it. The header's parts shrink
+// towards its top, each from the corner on its side: where that is from each of them, measured.
+const header = $("body > header"), bar = $(".viewbar"), SHRINK = 0.82;
+const lost = () => (header.offsetHeight + bar.offsetHeight) * (1 - SHRINK);
+let scrolled = -1;
+const shrink = () => {
+  // (the page measured first, then changed: a change between two measures would lay it out twice)
+  const by = Math.min(1, Math.max(0, scrollY) / lost());
+  // The note picker (guide.ts) is smaller too, while it's stuck under them.
+  const stepper = main.querySelector<HTMLElement>(".stepper");
+  const stuck = !!stepper && stepper.getBoundingClientRect().top <= parseFloat(getComputedStyle(stepper).top) + 0.5;
+  if (by !== scrolled) { // (past the first few pixels it no longer changes: nothing to style again)
+    scrolled = by;
+    root.style.setProperty("--scrolled", String(by));
+    root.classList.toggle("scrolled", by > 0);
+  }
+  stepper?.classList.toggle("stuck", stuck);
+};
+addEventListener("scroll", shrink, { passive: true });
+new MutationObserver(shrink).observe(main, { childList: true }); // (another view shown)
+const corners = new ResizeObserver(() => {
+  const left = (header.firstElementChild as HTMLElement).offsetLeft;
+  for (const part of header.children as HTMLCollectionOf<HTMLElement>)
+    part.style.transformOrigin = `${part.matches(".header-end") ? "100%" : `${left - part.offsetLeft}px`} ${-part.offsetTop}px`;
+  shrink();
+});
+for (const e of [header, ...header.children]) corners.observe(e);
+// Where the view starts, when the page is scrolled to it: under what's stuck (the page's top, where that's no
+// further than the bars' shrinking).
+const viewTop = () => { const top = main.getBoundingClientRect().top + scrollY - clearance(); return top > lost() ? top : 0; };
 
 // A note's full card, in a dialog: closed by its button, Escape, or a click outside it.
 const dialog = $<HTMLDialogElement>("#note");
@@ -42,14 +72,14 @@ function openNote(n: Note<Shown>) {
 }
 
 // The page changed, said (for screen readers).
-const announce = () => { $("#announce").textContent = choices.home ? "Instrument Basics: every instrument" : spoken(`${cap(instrument(choices.instrument).name)}: ${viewName(choices.view)}`); };
+const announce = () => { $("#announce").textContent = choices.home ? "Instrument Basics: every instrument" : spoken(`${cap(instrument(choices.instrument).name)}: ${viewName(shownView())}`); };
 
 // A view's link followed (a tab; a register's, in the Instrument view): the view shown from its top, or at the
 // part linked; a chart's other view, at the register being read (in the address too: the link is to it).
 function go(view: View, part = "") {
-  const was = choices.view, top = viewTop();
+  const was = shownView(), top = viewTop();
   if (view === was && !part) return;
-  if (!part && was !== "instrument" && view !== "instrument") part = links.current();
+  if (!part && isChart(was) && isChart(view)) part = links.current();
   follow(view, part);
   const at = part ? document.getElementById(part) : null;
   if (at) at.scrollIntoView({ behavior: "instant" });
@@ -84,10 +114,15 @@ const sources = (name: string, rows: Source[]) => $("footer").replaceChildren(
   h("h2", { id: "sources-title" }, name),
   h("dl", { className: "sources" }, ...[...rows, SYMBOLS].map(([what, from]) => h("div", {}, h("dt", {}, what), h("dd", { html: from })))));
 
-let made = false, shown: Guide | undefined, front: Home | undefined;
-watch(["home", "instrument", "view", "coverage"], () => {
+// The page shown. The Instrument view is made around the instrument's drawing, which is fetched when it's first
+// wanted: the view before it stays until it's here (followed: the page is following the address, back or forward).
+let made = false, shown: Guide | undefined, front: Home | undefined, awaited: unknown;
+const needsDrawing = () => !choices.home && shownView() === "instrument" && instrument(choices.instrument).drawn();
+function show(followed = traversal.now) {
   const focused = document.activeElement as HTMLElement | null;
-  const i = instrument(choices.instrument), view = choices.view;
+  const i = instrument(choices.instrument), view = shownView(), drawn = needsDrawing();
+  awaited = drawn;
+  if (drawn instanceof Promise) return void drawn.then(() => { if (awaited === drawn) show(followed); });
   if (dialog.open) dialog.close();
   if (choices.home) {
     delete root.dataset.instrument;
@@ -106,23 +141,27 @@ watch(["home", "instrument", "view", "coverage"], () => {
   root.dataset.view = view;
   document.title = `Instrument Basics | ${cap(i.name)} fingering chart`;
   shown = view === "instrument" ? guide(i, openNote) : undefined;
-  main.replaceChildren(shown?.root ?? chart(i, view as Exclude<View, "instrument">, choices.alternatives === "open", openNote));
+  main.replaceChildren(shown?.root ?? (isChart(view) ? chart(i, view, choices.alternatives === "open", openNote) : modelView(i)));
   links.show(view === "instrument"
-    ? GUIDE_PARTS.map((id, n) => ({ id, text: ["Keys", "What to know", "Tuning", "Registers", "3D model"][n] }))
+    ? GUIDE_PARTS.map((id, n) => ({ id, text: ["Keys", "What to know", "Tuning", "Registers"][n] }))
         .filter(part => document.getElementById(part.id))
+    : view === "model" ? []
     : i.registers.filter(r => choices.coverage === "extended" || !r.technique).map((r) => ({ id: r.id, text: r.nav })));
   sources(`Sources: ${group(i.group).name.toLowerCase()}`, group(i.group).sources);
 
   // An address naming what this page hasn't (another instrument's register, another view's part, a malformed
   // "#%"), left without it; and, after an instrument is chosen (not back or forward), one naming a register:
   // it's in another place now.
-  const hash = hashId(), chosen = made && !traversal.now;
+  const hash = hashId(), chosen = made && !followed;
   if (location.hash && (!hash || !document.getElementById(hash) || (chosen && i.registers.some((r) => r.id === hash))))
     history.replaceState(history.state, "", location.pathname + location.search);
   if (focused?.dataset.coverage && focused.isConnected) focused.focus({preventScroll:true});
   if (chosen) announce();
   made = true;
-});
+}
+const first = needsDrawing();
+if (first instanceof Promise) await first; // (the page opened on it: made once, whole, and at the part its address names)
+watch(["home", "instrument", "view", "coverage"], () => show());
 watch(["names"], () => {
   root.dataset.names = choices.names;
   shown?.renamed();

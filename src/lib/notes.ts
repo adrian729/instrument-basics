@@ -20,6 +20,7 @@ const fromSemitone = (n: number): Pitch => {
 // A pitch as a number, a semitone a step (middle C, C4, is 60), and as it's heard: its frequency in hertz (A4 is
 // 440), moved by the instrument's transposition.
 export const midi = (p: Pitch) => (p.octave + 1) * 12 + NATURAL[p.letter] + (p.sharp ? 1 : 0);
+export const fromMidi = (m: number) => fromSemitone(m - 12);
 export const hertz = (p: Pitch, semitones = 0) => 440 * 2 ** ((midi(p) + semitones - 69) / 12);
 
 // The pitch's spellings: one for a natural, the sharp and then the flat for the others (C♯ and D♭).

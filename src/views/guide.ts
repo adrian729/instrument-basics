@@ -2,12 +2,10 @@
 // a photo with its keys named, beside the simplified diagram the cards use, so that one can be read against
 // the other (a key pointed at lights up in both; a note picked is fingered on both); how to read the diagrams;
 // and its registers on a line, each where it sits in the range and a link into the chart.
-import { concertFluteModel, piccoloModel } from "../data/woodwinds/flutes";
-import { brassModel } from "../data/brass/models";
 import type { Instrument, Shown } from "../data/instruments";
-import type { Note, Pitch } from "../data/types";
+import type { Note } from "../data/types";
 import { h } from "../lib/dom";
-import { intervalWords, keyOf, midi, nameText, rangeText, soundingRange } from "../lib/notes";
+import { fromMidi, intervalWords, keyOf, midi, nameText, rangeText, soundingRange } from "../lib/notes";
 import { press, pressed } from "../notations/art";
 import { viewHref } from "../state";
 import { inWords, noteHead, shortName } from "./card";
@@ -53,9 +51,7 @@ function ladder(i: Instrument) {
 
 // The note a group tunes to, concert A or B♭, as this instrument reads it: written so many semitones from what
 // it sounds, in the octave nearest the staff's middle (written C5).
-const CHROMATIC: [Pitch["letter"], boolean][] = [["C", false], ["C", true], ["D", false], ["D", true], ["E", false], ["F", false], ["F", true], ["G", false], ["G", true], ["A", false], ["A", true], ["B", false]];
-const pitchOf = (m: number): Pitch => { const [letter, sharp] = CHROMATIC[((m % 12) + 12) % 12]; return { letter, sharp, octave: Math.floor(m / 12) - 1 }; };
-const writtenFor = (concert: number, i: Instrument) => { const w = concert - i.transposition.semitones; return pitchOf(w + 12 * Math.round((72 - w) / 12)); };
+const writtenFor = (concert: number, i: Instrument) => { const w = concert - i.transposition.semitones; return fromMidi(w + 12 * Math.round((72 - w) / 12)); };
 
 // How to tune it: which way the part moves (sharp: out, lower; flat: in, higher: a tile each, an arrow the way
 // it goes), the steps in order (the note to tune to written as this instrument reads it); and, where its slides
@@ -171,9 +167,6 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   fill();
   show(-1);
 
-  // (a model is shared as a drawing is: the alto flute has the concert flute's, the D♭ piccolo the C piccolo's, as the brass share theirs)
-  const model = i.options.drawing === "flute" ? concertFluteModel : i.options.drawing === "piccolo" ? piccoloModel : brassModel(i.options.drawing, i.transposition.semitones, i.options.slides, i.system);
-  const modelUrl = model && (i.id === "alto-flute" || i.id === "db-piccolo" ? model.url + "?instrument=" + i.id : model.url);
   const root = h("div", { className: "view guide" },
     h("header", { className: "view-head" },
       h("div", { className: "view-title" },
@@ -183,7 +176,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
     h("section", { className: "legend", id: "legend", attrs: { "aria-labelledby": "legend-title" } },
       h("h2", { id: "legend-title" }, "The instrument, its keys, and how the diagrams show them"),
       h("div", { className: "stepper", role: "group", ariaLabel: "A note's fingering, on the instrument and its diagram" },
-        h("span", { className: "field-name" }, "Finger a note"), registerSwitch, noteRow),
+        h("div", { className: "stepper-in" }, h("span", { className: "field-name" }, "Finger a note"), registerSwitch, noteRow)),
       mapping,
       h("div", { className: "reading" },
         h("h3", {}, "Reading the diagrams"),
@@ -196,12 +189,6 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
     h("section", { className: "registers", id: "registers", attrs: { "aria-labelledby": "registers-title" } },
       h("h2", { id: "registers-title" }, "Its registers"),
       h("p", { className: "about" }, "Its written range on a line, from the lowest note to the highest, and where each register sits on it. A register opens its fingerings."),
-      ladder(i)),
-    model && h("section", { id: "model", attrs: { "aria-labelledby": "model-title" } },
-      h("h2", { id: "model-title" }, `The ${model.name} in 3D`),
-      h("p", { className: "about" }, `${model.make}. ${model.description}`),
-      h("iframe", { src: modelUrl, title: `Rotatable Yamaha ${model.name}`, loading: "lazy",
-        style: "display:block; width:100%; height:clamp(28rem,80svh,44rem); border:1px solid var(--line); border-radius:10px; margin:1rem 0" }),
-      h("a", { href: modelUrl }, "Open large view")));
+      ladder(i)));
   return { root, renamed: fill };
 }

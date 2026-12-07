@@ -5,8 +5,9 @@
 // lists them all.
 import type { DiagramMode, Notation } from "../notations/types";
 import type { Fingered, Pitch, Register } from "./types";
-import { ART, type ArtId } from "../notations/art/index";
-import { drawArt, drawSketch } from "../notations/art";
+import type { ArtId } from "../notations/art/index";
+import { drawArt, drawSketch, type Art } from "../notations/art";
+import { el } from "../lib/dom";
 import { midi, writtenC } from "../lib/notes";
 import { VOICE_OF, tagged, whole, type Voice } from "./voices";
 
@@ -74,9 +75,40 @@ export type Instrument = About & {
   mains: Voice[]; // that one, and another where it's described both ways (the euphonium: tenor and baritone)
   voices: Voice[]; // its tags, from high to low: its main ones, and every register it sounds three quarters of or more
   whole: Voice[]; // the registers it sounds every note of (the others of its tags: in part)
-  drawing(): SVGSVGElement | HTMLElement; // the instrument itself, its keys named (notations/art.ts)
+  drawn(): boolean | Promise<unknown>; // its drawing's here (true), or on its way: the Instrument view waits for it
+  drawing(): SVGSVGElement | HTMLElement; // the instrument itself, its keys named (notations/art.ts): once it's here
   sketch(tiny?: boolean): SVGSVGElement; // the same drawing alone, small (a card's, a view's head's) or tiny (over its bar, in the home page's chart)
 };
+
+// The drawings (notations/art/, a file each) are a hundred times the size of the rest of the page: each is
+// fetched when it's first shown, once for the instruments that share it.
+const arts = new Map<ArtId, Art>(), fetching = new Map<ArtId, Promise<Art>>();
+function fetchArt(id: ArtId): Promise<Art> {
+  if (!fetching.has(id)) fetching.set(id, import(`../notations/art/${id}.ts`).then((file: { default: Art }) => { arts.set(id, file.default); return file.default; }));
+  return fetching.get(id)!;
+}
+// A sketch is in a box of its own (the styles'), so it's there at once, empty. Its drawing is fetched, and it's
+// drawn, when it comes within a window's height of what's seen: the home page has every instrument's, most of
+// them further down; one that's never shown (a chart's head's, on a phone) is never fetched. One at that height
+// but out of a pane scrolled sideways (the home page's chart of ranges) is as near: a flick of the pane away.
+function sketch(id: ArtId, tiny?: boolean): SVGSVGElement {
+  const art = arts.get(id);
+  if (art) return drawSketch(art, tiny);
+  const svg = el("svg", { class: "keys sketch", "aria-hidden": "true" });
+  const near = new IntersectionObserver((entries) => {
+    const within = ({ isIntersecting, boundingClientRect: box, rootBounds: band }: IntersectionObserverEntry) =>
+      isIntersecting || (!!band && box.height > 0 && box.bottom >= band.top && box.top <= band.bottom);
+    if (!entries.some(within)) return;
+    near.disconnect();
+    void fetchArt(id).then((art) => {
+      const made = drawSketch(art, tiny);
+      svg.setAttribute("viewBox", made.getAttribute("viewBox")!);
+      svg.append(...made.childNodes);
+    });
+  }, { rootMargin: "100% 0px" });
+  near.observe(svg);
+  return svg;
+}
 // sources: the footer's credits for the group's data, each a row: what it's for, and where it's from (HTML). Its
 // default is its first instrument, unless another is named (the saxophones are listed by size, the alto the
 // usual first).
@@ -102,14 +134,20 @@ export function pitchBands<F>(registers: Register<F>[]): PitchBand[] {
 // know which notation a fingering is in). A fingering for other models only is left out, and a note left
 // with none unless its pitch is documented and its missing fingering explicitly identified.
 export function define<F extends Fingered>(about: About, notation: Notation<F>, registers: Register<F>[]): Instrument {
-  const show = (f: F, label = notation.label(f, about.options)): Shown => ({
-    note: f.note, source: f.source, words: notation.words(f, about.options), label, slides: notation.slides?.(f, about.options) ?? [],
-    diagram: (mode) => {
-      const svg = notation.diagram(f, about.options, label, mode);
-      svg.style.setProperty("--w", svg.getAttribute("viewBox")!.split(" ")[2]); // (its width in its own units: the styles size it from it)
-      return svg;
-    },
-  });
+  // (its words and its label are worked out when they're shown: every instrument is defined as the page opens)
+  const show = (f: F, named?: string): Shown => {
+    const label = () => named ?? notation.label(f, about.options);
+    return {
+      note: f.note, source: f.source, slides: notation.slides?.(f, about.options) ?? [],
+      get words() { return notation.words(f, about.options); },
+      get label() { return label(); },
+      diagram: (mode) => {
+        const svg = notation.diagram(f, about.options, label(), mode);
+        svg.style.setProperty("--w", svg.getAttribute("viewBox")!.split(" ")[2]); // (its width in its own units: the styles size it from it)
+        return svg;
+      },
+    };
+  };
   const charted = registers
     .map((r) => ({
       ...r,
@@ -133,7 +171,8 @@ export function define<F extends Fingered>(about: About, notation: Notation<F>, 
     mains: VOICE_OF[about.id],
     voices: tagged(VOICE_OF[about.id], low, high),
     whole: whole(low, high),
-    drawing: () => drawArt(ART[about.options.drawing], `A drawing of ${about.options.drawnAs ?? `the ${about.name}`}, its keys named`),
-    sketch: (tiny) => drawSketch(ART[about.options.drawing], tiny),
+    drawn: () => arts.has(about.options.drawing) || fetchArt(about.options.drawing),
+    drawing: () => drawArt(arts.get(about.options.drawing)!, `A drawing of ${about.options.drawnAs ?? `the ${about.name}`}, its keys named`),
+    sketch: (tiny) => sketch(about.options.drawing, tiny),
   };
 }

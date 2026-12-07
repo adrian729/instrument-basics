@@ -3,12 +3,15 @@
 // shown, and each chart view's card size. Changed only through set() (a link: open(), leave(), follow()), each
 // saved as it's made; what shows them watches them (watch()).
 import { defaultOf, GROUPS, INSTRUMENTS, instrument, type GroupId, type InstrumentId } from "./data/instruments";
+import { modelOf } from "./data/models";
 import type { Names } from "./lib/notes";
 
 // The page's views: the instrument itself (what to know, its drawing, how the diagrams map to it), every note's
-// card in full, or every note's standard fingering, small, for an overview.
-export type View = "instrument" | "fingerings" | "overview";
-export type ChartView = Exclude<View, "instrument">;
+// card in full, or every note's standard fingering, small, for an overview; and, for an instrument that has
+// one, its 3D model.
+export type View = "instrument" | "fingerings" | "overview" | "model";
+export type ChartView = "fingerings" | "overview";
+export const isChart = (view: View): view is ChartView => view === "fingerings" || view === "overview";
 export type Alternatives = "folded" | "open"; // under each note: folded away, or shown
 export type By = "family" | "register"; // the home page's instruments: cards by family, or their ranges by register
 export type Axis = "up" | "across"; // the register chart's pitch: up the page, the instruments side by side; or across it, a row each
@@ -19,7 +22,7 @@ type Kept = Exclude<keyof Choices, "home" | "coverage">; // (what's remembered: 
 // Each switch's choices, the first its default.
 export const VALUES = {
   instrument: INSTRUMENTS.map((i) => i.id),
-  view: ["instrument", "fingerings", "overview"] as View[],
+  view: ["instrument", "fingerings", "overview", "model"] as View[],
   names: ["letters", "solfege"] as Names[],
   alternatives: ["folded", "open"] as Alternatives[],
   by: ["family", "register"] as By[],
@@ -66,11 +69,14 @@ for (const name of ["instrument", "view"] as const) {
   }
 }
 // The Instrument view's parts (their ids: its links', and an old link's "#legend").
-export const GUIDE_PARTS = ["legend", "about", "tuning", "registers", "model"];
+export const GUIDE_PARTS = ["legend", "about", "tuning", "registers"];
+// The 3D model was the Instrument view's last part: a link to it there ("#model") is to its view now.
+const toModel = (view: string | null) => (view === null || view === "instrument") && hashId() === "model";
 // The view, when the address names none: the one its fragment is in (the Instrument view's parts; a register:
 // a chart, the one remembered if it's one), else the one remembered, else the first.
 function openingView(id: InstrumentId): View {
   const remembered = OLD_VIEWS[stored(KEY.view) ?? ""] ?? read("view");
+  if (toModel(null)) return "model";
   if (GUIDE_PARTS.includes(hashId())) return "instrument";
   if (!instrument(id).registers.some((r) => r.id === hashId())) return remembered;
   return remembered === "instrument" ? "fingerings" : remembered;
@@ -84,17 +90,20 @@ const linked = param("instrument"), linkedView = param("view");
 const opening = valid("instrument", linked) ? linked : read("instrument");
 // A link from before there was a home page, to a part of the page alone ("#legend", "#high"): the instrument
 // remembered, at that part, as it was then.
-const oldLink = !valid("instrument", linked) && (GUIDE_PARTS.includes(hashId()) || instrument(opening).registers.some((r) => r.id === hashId()));
+const oldLink = !valid("instrument", linked) && (GUIDE_PARTS.includes(hashId()) || toModel(null) || instrument(opening).registers.some((r) => r.id === hashId()));
 function linkedCoverage(id: InstrumentId): Coverage {
   return new URLSearchParams(location.search).get("range") === "extended" || instrument(id).registers.some(r => r.technique && r.id === hashId()) ? "extended" : "standard";
 }
 export const choices: Choices = {
   coverage: linkedCoverage(opening),
   home: !valid("instrument", linked) && !oldLink,
-  instrument: opening, view: valid("view", linkedView) ? linkedView : openingView(opening),
+  instrument: opening, view: toModel(linkedView) ? "model" : valid("view", linkedView) ? linkedView : openingView(opening),
   names: read("names"), alternatives: read("alternatives"), by: read("by"), axis: read("axis"), sizeFingerings: readSize("sizeFingerings"), sizeOverview: readSize("sizeOverview"),
 };
-if (oldLink) history.replaceState(history.state, "", `?instrument=${choices.instrument}&view=${choices.view}${location.hash}`);
+// The view shown: the one chosen, or the Instrument view where that's the 3D model's and the instrument has none.
+export const hasModel = (id = choices.instrument) => !!modelOf(instrument(id));
+export const shownView = (id = choices.instrument, view = choices.view): View => view === "model" && !hasModel(id) ? "instrument" : view;
+if (oldLink || toModel(linkedView)) history.replaceState(history.state, "", `?instrument=${choices.instrument}&view=${shownView()}${toModel(linkedView) ? "" : location.hash}`);
 
 // The instrument last chosen in each group, for the picker to come back to; the one the page opened on, too:
 // a link's always, a remembered one if its group has none yet. Kept here, and saved when storage allows.
@@ -137,7 +146,7 @@ export function set<K extends keyof Choices>(key: K, value: Choices[K]) {
   if (key === "instrument" && !traversal.now) {
     const url = new URL(location.href);
     url.searchParams.set("instrument", choices.instrument);
-    url.searchParams.set("view", choices.view);
+    url.searchParams.set("view", shownView());
     history.replaceState(history.state, "", url);
   }
   if (together) together.add(key);
@@ -171,7 +180,7 @@ export function traverse() {
 }
 
 // The address for a view of an instrument (the one shown: the tabs' links), at one of its parts.
-export const viewHref = (view: View, hash = "", id = choices.instrument) => `?instrument=${id}&view=${view}${view !== "instrument" && (choices.coverage === "extended" || instrument(id).registers.some(r => r.technique && r.id === hash)) ? "&range=extended" : ""}${hash ? `#${hash}` : ""}`;
+export const viewHref = (view: View, hash = "", id = choices.instrument) => `?instrument=${id}&view=${shownView(id, view)}${isChart(view) && (choices.coverage === "extended" || instrument(id).registers.some(r => r.technique && r.id === hash)) ? "&range=extended" : ""}${hash ? `#${hash}` : ""}`;
 // The entry being left names what it shows (the page's first may not), so that back comes back to it.
 const named = () => { if (!choices.home) history.replaceState(history.state, "", viewHref(choices.view) + location.hash); };
 
