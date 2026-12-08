@@ -1,6 +1,6 @@
 # Playable 3D models · optimization report
 
-The ten models now total **71.30 MB**, down from **94.17 MB** at the approved checkpoint (`5db2369`) and **198.11 MB** in the originals. This pass saves **22.87 MB (24.3%)** beyond the checkpoint, for a total reduction of **64.0%**.
+The ten models totaled **71.30 MB** at `4ac0dd8`, down from **94.17 MB** at the approved checkpoint (`5db2369`) and **198.11 MB** in the originals. This pass saved **22.87 MB (24.3%)** beyond the checkpoint, for a total reduction of **64.0%**.
 
 ## Per instrument
 
@@ -37,8 +37,12 @@ Across **228 paired renders**, including magnified keys and slides, water keys, 
 
 For transparent edges the audit measures visible color on black and white backdrops. This bounds the difference on solid colors between those extremes. The review fails if any sampled opacity changes, a visible channel changes by more than 2/255, or more than 0.05% of the foreground in a single frame changes by more than 1/255.
 
+## Revised piccolo mounting plates and posts
+
+The revised piccolo has 430,194 triangles and 320 meshes. Its editable GLB is 11,949,816 bytes. The delivery file went from 5,128,324 to **5,045,372 bytes** by storing 38 duplicate payloads once. All 1,114 buffer views read back byte-for-byte identically to the approved model with the revised posts. The two delivery files rendered identically in all 34 paired Chrome captures, and all 13 controls matched across 47 mechanism states.
+
 ## Reproduce the review
 
 - Run `pnpm dev --port 5187` from the repository root and open `/reviews/model-comparison.html`. Rotate either model and use the shared controls to move the mechanisms. **Compare pixels** measures the current view at full resolution.
 - Run `node scripts/models/review.mjs http://localhost:5187/` to repeat the browser inspection. Append instrument IDs such as `trumpet flute` for a smaller selection. The command uses local Chrome through Playwright.
-- `pnpm build` includes the packed models at their existing URLs. `pnpm build --mode model-review` also includes the comparison page, original GLBs, size table and this report. The editable source and comparison originals are from `0515b5e`.
+- `pnpm build` includes the packed models at their existing URLs. `pnpm build --mode model-review` also includes the comparison page, editable GLBs, current size table and this report. The ten-model benchmark above used the editable assets from `0515b5e`.

@@ -149,7 +149,7 @@ function verify(original, packed, narrowed, normalViews) {
   assert.deepEqual(canonical, original.doc);
 }
 
-export async function packModel(source, {normalBits = 20} = {}) {
+export async function packModel(source, {normalBits = 20, sharePayloads = false} = {}) {
   await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
   const original = readGlb(source), doc = structuredClone(original.doc);
   assert.ok(doc.buffers.length === 1 && !doc.buffers[0].uri && !doc.extensionsUsed?.includes(EXT));
@@ -158,6 +158,7 @@ export async function packModel(source, {normalBits = 20} = {}) {
   const users = doc.bufferViews.map(() => []);
   doc.accessors.forEach((a, i) => { if (a.bufferView !== undefined) users[a.bufferView].push(i); });
   const chunks = [], narrowed = new Set(), normalViews = new Map();
+  const offsetsByPayload = new Map();
   const normals = shadingNormals(doc);
   const reservedViews = new Set((doc.images ?? []).map(image => image.bufferView));
   for (const accessor of doc.accessors) if (accessor.sparse) {
@@ -165,6 +166,19 @@ export async function packModel(source, {normalBits = 20} = {}) {
     reservedViews.add(accessor.sparse.values.bufferView);
   }
   let length = 0, fallback = 0, indexSavings = 0;
+  function store(bytes) {
+    // Independent views can read the same bytes on disk and keep their own decoded buffers.
+    if (sharePayloads) {
+      const key = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
+      const existing = offsetsByPayload.get(key);
+      if (existing !== undefined) return existing;
+      offsetsByPayload.set(key, length);
+    }
+    const offset = length;
+    chunks.push({offset, bytes});
+    length += align(bytes.length);
+    return offset;
+  }
   for (const [i, view] of doc.bufferViews.entries()) {
     let bytes = viewBytes(original.bin, view);
     let stride, mode;
@@ -205,12 +219,10 @@ export async function packModel(source, {normalBits = 20} = {}) {
         const bounds = extrema(values);
         for (const key of ["min","max"]) if (key in a) a[key] = bounds[key];
       }
-      view.extensions = {...view.extensions, [EXT]: {buffer: 0, byteOffset: length,
+      view.extensions = {...view.extensions, [EXT]: {buffer: 0, byteOffset: store(data),
         byteLength: data.length, ...info}};
       view.buffer = 1; view.byteOffset = fallback; fallback += align(bytes.length);
-      bytes = data;
-    } else { view.buffer = 0; view.byteOffset = length; }
-    chunks.push({offset: length, bytes}); length += align(bytes.length);
+    } else { view.buffer = 0; view.byteOffset = store(bytes); }
   }
   doc.buffers[0].byteLength = length;
   if (fallback) {

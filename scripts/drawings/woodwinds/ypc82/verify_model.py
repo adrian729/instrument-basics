@@ -6,6 +6,7 @@
 
 import json
 import struct
+from itertools import combinations
 import numpy as np
 import trimesh
 from build import ASSETS, HINGES, KEYS, X, at, body_radius, bore_radius, normal, x
@@ -124,8 +125,71 @@ def pad_dimensions(parts, nodes):
     assert len(set(seats)) == len(seats) == 15
 
 
+def post_mounts(parts):
+    ribs = {
+        name: RayMeshIntersector(parts[name])
+        for name in ("Main post rib", "E-flat post rib")
+    }
+    feet = [name for name in parts if name.endswith(" foot") and " bearing " in name]
+    assert len(feet) == 12
+    mounts = {
+        n: trimesh.util.concatenate([parts[n], parts[n.removesuffix(" foot")]])
+        for n in feet
+    }
+    for (first, a), (second, b) in combinations(mounts.items(), 2):
+        if np.any((a.bounds[0] > b.bounds[1]) | (b.bounds[0] > a.bounds[1])):
+            continue
+        assert not edge_crossing(a, RayMeshIntersector(b)), (first, second)
+        assert not edge_crossing(b, RayMeshIntersector(a)), (first, second)
+    for name in feet:
+        # Derive the probe circle from the exported bearing, independently of
+        # the plate outline. Every side of the foot must land on solid silver.
+        center = parts[name.removesuffix(" foot")].bounds.mean(axis=0)
+        radial = center - center[0] * X
+        radial /= np.linalg.norm(radial)
+        tangent = np.cross(radial, X)
+        theta = np.arange(16) * np.pi / 8
+        edge = center + 1.65 * (
+            np.cos(theta)[:, None] * X + np.sin(theta)[:, None] * tangent
+        )
+        directions = np.tile(radial, (len(edge), 1))
+        rib = ribs["E-flat post rib" if name.startswith("end ") else "Main post rib"]
+        top, ti, _ = rib.intersects_location(
+            edge + 10 * radial, -directions, multiple_hits=False
+        )
+        foot, fi, _ = RayMeshIntersector(parts[name]).intersects_location(
+            edge - 12 * radial, directions, multiple_hits=False
+        )
+        assert len(ti) == len(fi) == len(edge), name
+        overlap = (top[np.argsort(ti)] - foot[np.argsort(fi)]) @ radial
+        assert np.all((overlap > 0.02) & (overlap < 0.16)), (name, overlap)
+    for key, rib in [("gs", "Main post rib"), ("eb", "E-flat post rib")]:
+        assert not edge_crossing(parts[key + " return spring"], ribs[rib]), (key, rib)
+        hinge = HINGES[key]
+        for stroke in np.linspace(0, 1, 11):
+            turn = trimesh.transformations.rotation_matrix(
+                stroke * np.deg2rad(hinge.degrees), X, hinge.origin
+            )
+            cradle = parts[key + " spring cradle"].copy().apply_transform(turn)
+            assert not edge_crossing(cradle, ribs[rib]), (key, stroke, rib)
+
+
 def lever_clearances(parts):
     """Measure the playable lever sweep against the exported body and barrels."""
+    for key, arm, post in [
+        ("gs", "G♯ · left little touch", "G sharp bearing 2299"),
+        ("fs", "F♯ forged back", "stack bearing 2340"),
+    ]:
+        hinge = HINGES[key]
+        mount = trimesh.util.concatenate([parts[post], parts[post + " foot"]])
+        rays = RayMeshIntersector(mount)
+        for stroke in np.linspace(0, 1, 11):
+            turn = trimesh.transformations.rotation_matrix(
+                np.deg2rad(hinge.degrees) * stroke, X, hinge.origin
+            )
+            arm_mesh = parts[arm].copy().apply_transform(turn)
+            assert not edge_crossing(arm_mesh, rays), (arm, post, stroke)
+
     # Each boot is soldered to a short E sleeve between independently
     # rotating keys. Its broad outer end must clear F's adjacent cup arm.
     for station, sleeve in [(2404, 2396), (2530, 2522)]:
@@ -193,6 +257,7 @@ if __name__ == "__main__":
     bore_and_vents(parts)
     pad_dimensions(parts, nodes)
     finger_plates(parts)
+    post_mounts(parts)
     lever_clearances(parts)
     mating_faces(parts, nodes, expected_contacts=10)
     finger_access(parts, nodes, expected_touches=13)

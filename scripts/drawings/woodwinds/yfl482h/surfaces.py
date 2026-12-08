@@ -252,7 +252,7 @@ class Flute(Workshop):
             name, np.asarray(origin), axis, [*dense, profile[-1]], material, sides
         )
 
-    def slotted_screw(self, name, face, axis, radius, slot_direction):
+    def slotted_screw(self, name, face, axis, radius, slot_direction, head_material=STEEL):
         """Two rounded metal lands above the recessed, continuous screw head."""
         axis = unit(np.asarray(axis))
         u = unit(slot_direction - axis * np.dot(axis, slot_direction))
@@ -287,7 +287,7 @@ class Flute(Workshop):
                     (0, 0.035 * radius),
                 ]
             ]
-            self.surface(f"{name} land {side}", np.array(rings), STEEL)
+            self.surface(f"{name} land {side}", np.array(rings), head_material)
 
     def spindle(self, name, x1, x2, y, z, radius):
         length = x2 - x1

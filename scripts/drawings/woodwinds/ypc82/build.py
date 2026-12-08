@@ -497,13 +497,141 @@ def shell(w):
     )
 
 
+def rail_angle(rail):
+    return np.rad2deg(np.arctan2(*RAILS[rail]))
+
+
+RIB_HEIGHT = 0.55  # mm above the wood
+
+
+def mounting_rib(w, name, first, last, rail, rear_posts=()):
+    # Developed outline from Thomann's YPC-82 rod side (16281431) and back
+    # (16281446). The main rib steps from the trill row to the stack. Its
+    # rear edge widens locally under the other bearings. The E-flat rib is
+    # a separate short rectangle with eased corners.
+    width = 2.42 if rail == "stack" else 2.37  # half-width on the wood
+    for_main = rail == "stack"
+    stations = np.linspace(x(first), x(last), int((last - first) / 4) + 1)
+    rings = []
+    for station in stations:
+        radius = body_radius(station)
+        angle = rail_angle(rail)
+        if for_main:
+            t = np.clip((station - x(1414)) / (x(1470) - x(1414)), 0, 1)
+            angle = rail_angle("trill") + (angle - rail_angle("trill")) * t * t * (
+                3 - 2 * t
+            )
+        low, high = -width, width
+        for other, px in rear_posts:
+            # Leave wood visible between the little feet. The rounded end of
+            # each lug surrounds its post with enough metal for the solder seat.
+            distance = abs(station - x(px))
+            seat = 2.18
+            offset = radius * np.deg2rad(rail_angle(other) - angle)
+            # Round the nose around the foot. A tangent shoulder joins it to
+            # the straight rib, as seen beneath the thumb bearings from behind.
+            join = seat * np.sqrt(3) / 2
+            if distance <= join:
+                lip = offset - np.sqrt(seat**2 - distance**2)
+            else:
+                shoulder = 2.15
+                t = np.clip((distance - join) / shoulder, 0, 1)
+                lip = offset - seat / 2
+                rise = max(0, -width - lip)
+                lip += (
+                    rise * t * t * (3 - 2 * t)
+                    + min(shoulder * np.sqrt(3), 3 * rise) * t * (1 - t) ** 2
+                )
+            low = min(low, lip)
+        end = min(station - stations[0], stations[-1] - station)
+        corner = 0.70
+        inset = corner - np.sqrt(corner**2 - max(0, corner - end) ** 2)
+        low, high = low + inset, high - inset
+        # A strip of constant thickness follows the tapered body. Separate
+        # edge samples give the silver a small bevel and a broad face.
+        top = RIB_HEIGHT - 0.07 * max(0, 1 - end / 0.12)
+        across = np.linspace(high - 0.13, low + 0.13, 13)
+        section = [(d, top) for d in across]
+        section += [
+            (low + 0.04, top - 0.03),
+            (low, top - 0.11),
+            (low, -0.035),
+            (low + 0.04, -0.055),
+        ]
+        section += [(d, -0.06) for d in across[::-1]]
+        section += [
+            (high - 0.04, -0.055),
+            (high, -0.035),
+            (high, top - 0.11),
+            (high - 0.04, top - 0.03),
+        ]
+        rings.append(
+            [
+                at(station, angle + np.rad2deg(d / radius), radius + h)
+                for d, h in section
+            ]
+        )
+
+    def cap(ring):
+        center = np.mean(ring, axis=0)
+        return np.broadcast_to(center, np.shape(ring))
+
+    w.surface(name, [cap(rings[0]), *rings, cap(rings[-1])], SILVER)
+
+
+def mount_screw(w, name, station, rail, slot):
+    axis = normal(rail_angle(rail))
+    face = X * x(station) + axis * (body_radius(x(station)) + RIB_HEIGHT + 0.025)
+    radius = 1.02
+    w.bores.append((face - axis, face + axis, radius + 0.025, {"Main post rib"}))
+    w.slotted_screw(
+        name,
+        face,
+        axis,
+        radius,
+        X * np.cos(slot) + normal(rail_angle(rail) + 90) * np.sin(slot),
+        head_material=SILVER,
+    )
+
+
+def post_foot(w, label, center, radial, head_clearance):
+    # The circular solder seat wraps the finished plate; its edge has contact
+    # all the way around, including on the taper. The head stays on its axle.
+    tangent = np.cross(radial, X)
+    station = center[0]
+    plate = X * station + radial * (body_radius(station) + RIB_HEIGHT)
+    height = (center - plate) @ radial - head_clearance
+    theta = np.linspace(0, 2 * np.pi, 64, endpoint=False)
+    circle = np.cos(theta)[:, None] * X + np.sin(theta)[:, None] * tangent
+    rings = []
+    for size, h, follow in [
+        (0, -0.09, 1),
+        (1.82, -0.09, 1),
+        (1.82, 0.02, 1),
+        (1.71, 0.12, 0.8),
+        (1.35, 0.24, 0.4),
+        (1.08, 0.36, 0),
+    ]:
+        pts = plate + size * circle
+        side = (pts - plate) @ tangent
+        crown = np.sqrt((body_radius(pts[:, 0]) + RIB_HEIGHT) ** 2 - side**2)
+        rings.append(
+            pts
+            + (min(h, height * 0.55) + follow * (crown - plate @ radial))[:, None]
+            * radial
+        )
+    for size, h in [(0.96, 0.76 * height), (1.08, height), (0, height)]:
+        rings.append(plate + size * circle + h * radial)
+    w.surface(label + " foot", rings, SILVER)
+
+
 def fittings(w):
     # Breaks in the close parallel barrels are independent key sleeves on steels.
     layouts = {
         "stack": (
-            [1397, 1731, 2340, 2932],
+            [1497, 1731, 2340, 2932],
             [
-                (1397, "index"),
+                (1497, "index"),
                 (1731, "bb"),
                 (1931, "a"),
                 (2090, "g"),
@@ -519,28 +647,24 @@ def fittings(w):
                 (2756, "d"),
             ],
         ),
-        "trill": ([1497, 2930], [(1497, "tds"), (1552, "td"), (2605, "tds")]),
+        "trill": ([1397, 2861], [(1397, "tds"), (1552, "td"), (2605, "tds")]),
         "thumb": ([1731, 2089], [(1731, "thumb"), (1825, "thumbBb"), (1898, "thumb")]),
-        "G sharp": ([2152, 2325], [(2152, "gs")]),
+        "G sharp": ([2152, 2299], [(2152, "gs")]),
         "end": ([2928, 3145], [(2928, "eb")]),
     }
-    # Narrow mounting ribs follow the tangent of the wooden body under each row of feet.
-    for title, a, b, angle, width in [
-        ("Main", 1305, 2995, -83, 1.85),
-        ("Thumb", 1710, 2110, -124, 1.36),
-        ("E-flat", 2905, 3163, -4.53, 2.4),
+    rear_posts = [
+        (rail, px) for rail in ("thumb", "G sharp") for px in layouts[rail][0]
+    ]
+    rear_posts.append(("trill", layouts["trill"][0][-1]))
+    mounting_rib(w, "Main post rib", 1305, 2995, "stack", rear_posts)
+    mounting_rib(w, "E-flat post rib", 2904, 3169, "end")
+    for px, rail, slot in [
+        (1340, "trill", 1.18),
+        (1555, "stack", -0.55),
+        (1777, "stack", 0.54),
+        (2972, "stack", -0.24),
     ]:
-        pts = [
-            at(x(px), angle, body_radius(x(px)) + 0.03) for px in (a, a + 6, b - 6, b)
-        ]
-        w.forging(
-            title + " post rib",
-            pts,
-            [width * 0.8, width, width, width * 0.8],
-            [0.13, 0.24, 0.24, 0.13],
-            normal(angle + 90),
-            profile=3.0,
-        )
+        mount_screw(w, f"Rib fixing {px}", px, rail, slot)
     for rail, (posts, breaks) in layouts.items():
         axle = np.array([0, *RAILS[rail]])
         direction = unit(axle)
@@ -574,36 +698,23 @@ def fittings(w):
                 w.members[owner].append(name)
         for i, px in enumerate(posts):
             center = axle + X * x(px)
-            surface = direction * body_radius(x(px)) + X * x(px)
             label = f"{rail} bearing {px}"
-            rise = np.linalg.norm(center - surface)
             cap = 1.83 if rail == "stack" else (2.19 if rail == "end" else 1.53)
-            w.lathe(
-                label + " foot",
-                surface - 0.14 * direction,
-                direction,
-                [
-                    (-0.40, 0),
-                    (-0.32, 2.1),
-                    (0, 2.08),
-                    (0.24, 1.88),
-                    (0.53, 1.18),
-                    (rise - 0.75, 0.97),
-                    (rise - 0.32, 1.15),
-                    (rise - 0.30, 0),
-                ],
-            )
+            post_foot(w, label, center, direction, r * 0.57 + 0.12)
             # Revolve about the axle so the end faces and sleeve bearings align.
             half = 1.57 if rail == "stack" else cap
+            # Leave a land around the bore even on the large E-flat steel.
+            bore = r * 0.57
+            tip = min(0.95, np.sqrt(1 - ((bore + 0.14) / cap) ** 2))
             surface = [
-                (t * half, cap * np.sqrt(1 - (t * 0.95) ** 2))
+                (t * half, cap * np.sqrt(1 - (t * tip) ** 2))
                 for t in np.linspace(-1, 1, 25)
             ]
             w.lathe(
                 label,
                 center,
                 X,
-                [(-half, r * 0.57), *surface, (half, r * 0.57), (-half, r * 0.57)],
+                [(-half, bore), *surface, (half, bore), (-half, bore)],
             )
             if i in (0, len(posts) - 1):
                 sign = -1 if i == 0 else 1
@@ -611,7 +722,7 @@ def fittings(w):
                     label + " pivot screw",
                     center + X * sign * (half + 0.09),
                     sign * X,
-                    0.66,
+                    max(0.66, bore + 0.07),
                     normal(45),
                 )
         stations = sorted(set(posts + [b for b, _ in breaks]))
@@ -753,6 +864,9 @@ def keycups(w):
         root = h.axle(k.station)
         if k.owner == "eb":
             root = h.axle(2975)
+        if k.owner == "fs":
+            # The heel seats on the sleeve beside the main centre post.
+            root = h.axle(2371)
         end = pos + 0.93 * face
         along = unit((root - end) - face * np.dot(root - end, face))
         lip = end + along * (radius - 0.25)
@@ -1093,9 +1207,9 @@ def g_sharp_spatula(w):
     sections = np.array(
         [
             # transverse y, headward and footward stations, z, half thickness (mm)
-            (-10.45, 2297, 2305, -0.75, 0.39),
-            (-9.1, 2292, 2310, 4.00, 0.91),
-            (-6.6, 2290, 2312, 8.25, 0.97),
+            (-10.45, 2271, 2279, -0.75, 0.39),
+            (-9.1, 2270, 2288, 4.00, 0.91),
+            (-6.6, 2279, 2301, 8.25, 0.97),
             (0.0, 2290, 2314, 12.30, 0.94),
             (5.9, 2289, 2314, 12.85, 0.86),
             (8.8, 2274, 2313, 13.00, 0.81),
@@ -1433,29 +1547,34 @@ def regulation(w):
 def springs(w):
     # Needle roots enter the fixed posts; their free tips flex with the
     # spring cradles. Neighbouring keys on the same steel return independently.
+    # On the two low axles the cradles turn beside the barrel to clear the mounting plate.
     for key, post, catch, clock in [
-        ("index", 1397, 1634, 0),
+        ("index", 1497, 1634, 0),
         ("bb", 1731, 1842, 35),
         ("a", 1731, 1948, -30),
         ("g", 2340, 2160, 25),
         ("lower", 2340, 2230, 16),
-        ("gs", 2152, 2230, 0),
+        ("gs", 2152, 2230, 70),
         ("fs", 2340, 2382, -35),
         ("f", 2340, 2460, 8),
         ("e", 2932, 2657, 18),
         ("d", 2932, 2800, -26),
-        ("td", 1497, 1602, 28),
-        ("tds", 1497, 1524, -28),
+        ("td", 1397, 1602, 28),
+        ("tds", 1397, 1524, -28),
         ("side", 2340, 2294, -18),
         ("thumb", 2089, 1970, 0),
         ("thumbBb", 1731, 1861, 16),
-        ("eb", 3145, 3058, 0),
+        ("eb", 3145, 3058, 55),
     ]:
         h = HINGES[key]
         radial = unit(h.origin)
         clock = np.deg2rad(clock)
         side = -radial * np.cos(clock) + np.cross(X, radial) * np.sin(clock)
-        root = h.axle(post) - 1.51 * radial + 0.28 * side
+        # Drill the root into the post above its solder seat. On the low
+        # G-sharp bearing the wire exits through the head near the shoulder.
+        root = h.axle(post) + 0.28 * side
+        room = root @ radial - body_radius(x(post)) - RIB_HEIGHT - 0.36
+        root -= min(1.51, room) * radial
         tip = h.axle(catch) + 2.12 * side
         w.arm(
             key,

@@ -22,7 +22,7 @@ export function compactModels() {
     const job = (async () => {
       // A newer edit must finish after an in-flight build of the same model.
       if (previous) await previous.job.catch(() => {});
-      const {packed, stats} = await packModel(await readFile(source));
+      const {packed, stats} = await packModel(await readFile(source), {sharePayloads: file === "piccolo.glb"});
       await mkdir(cache, {recursive: true});
       const path = join(cache, file);
       const temp = path + "." + randomUUID() + ".tmp";
