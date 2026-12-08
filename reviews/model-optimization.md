@@ -1,43 +1,44 @@
 # Playable 3D models · optimization report
 
-The ten playable models together went from **198.11 MB to 94.17 MB**, a saving of **103.95 MB (52.5%)**. All **8,326,053 triangles**, **1,524 meshes** and **1,597 scene nodes** are retained. The change reduces download size and index storage. Frame rate and time to first interaction were not measured.
+The ten models now total **71.30 MB**, down from **94.17 MB** at the approved checkpoint (`5db2369`) and **198.11 MB** in the originals. This pass saves **22.87 MB (24.3%)** beyond the checkpoint, for a total reduction of **64.0%**.
 
 ## Per instrument
 
-File sizes below are in MiB (1,048,576 bytes). Triangle counts refer to the triangles stored in each GLB, including parts that only appear when a mechanism opens.
+These are GLB file sizes in MiB (1,048,576 bytes). Shape, material assignments, embedded textures and playing mechanisms retain their source data. The size gain comes from how mesh connectivity and shading are stored.
 
-| Instrument | Original | Optimized | Smaller by | Triangles in both | Meshes in both | Nodes in both |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| B♭ trumpet | 9.08 | 4.59 | 49.5% | 443,266 | 122 | 127 |
-| Piccolo trumpet | 9.58 | 4.80 | 49.9% | 469,248 | 116 | 120 |
-| B♭ cornet | 12.57 | 6.23 | 50.5% | 587,748 | 121 | 126 |
-| B♭ flugelhorn | 23.83 | 11.29 | 52.6% | 1,057,519 | 151 | 161 |
-| F marching mellophone | 20.18 | 9.62 | 52.3% | 879,654 | 111 | 115 |
-| E♭ tenor horn | 22.66 | 10.64 | 53.1% | 986,492 | 95 | 98 |
-| B♭ baritone horn | 26.36 | 11.94 | 54.7% | 1,158,300 | 100 | 103 |
-| B♭ euphonium | 31.57 | 14.87 | 52.9% | 1,419,532 | 116 | 120 |
-| Concert flute | 21.94 | 10.34 | 52.9% | 902,744 | 283 | 301 |
-| Piccolo flute | 11.15 | 5.50 | 50.7% | 421,550 | 309 | 326 |
-| **Total** | **188.94** | **89.80** | **52.5%** | **8,326,053** | **1,524** | **1,597** |
+| Instrument | Original | Approved checkpoint | Current | Saved since checkpoint | Saved overall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| B♭ trumpet | 9.08 | 4.59 | 3.48 | 24.1% | 61.7% |
+| Piccolo trumpet | 9.58 | 4.80 | 3.60 | 24.9% | 62.4% |
+| B♭ cornet | 12.57 | 6.23 | 4.66 | 25.1% | 62.9% |
+| B♭ flugelhorn | 23.83 | 11.29 | 8.39 | 25.7% | 64.8% |
+| F marching mellophone | 20.18 | 9.62 | 7.14 | 25.9% | 64.6% |
+| E♭ tenor horn | 22.66 | 10.64 | 7.69 | 27.7% | 66.1% |
+| B♭ baritone horn | 26.36 | 11.94 | 8.56 | 28.3% | 67.5% |
+| B♭ euphonium | 31.57 | 14.87 | 10.84 | 27.1% | 65.7% |
+| Concert flute | 21.94 | 10.34 | 8.89 | 14.0% | 59.5% |
+| Piccolo flute | 11.15 | 5.50 | 4.75 | 13.7% | 57.4% |
+| **Total** | **188.94** | **89.80** | **67.99** | **24.3%** | **64.0%** |
 
-The GLBs total 198,114,340 bytes before and 94,167,344 bytes after packing. The optimized viewer also loads a shared, locally hosted **29,360-byte decoder**. With each GLB compressed separately using gzip level 6, the two sets total **94.94 MB and 52.98 MB**, a **44.2%** reduction before the decoder. Actual transfer sizes depend on the host’s HTTP settings.
+With each GLB independently gzipped at level 6, the totals are **94.94 MB → 52.98 MB → 45.54 MB**. That is a further **14.0%** saving for a host serving gzip. Actual network transfers depend on host settings. These figures exclude the common environment map and the shared 29,360-byte decoder.
 
-## What changed
+## Where the savings came from
 
-The build encodes mesh buffers with lossless meshopt compression. Positions, normals, textures, morph targets and animation keyframes retain their source values. Where every index in a buffer fits in 16 bits, the packer stores that buffer in 16 bits, saving **21,429,834 bytes** of decoded index data across the ten assets. It retains 32-bit indices wherever they are required. The source GLBs in the workshop remain editable. The packed downloads use the standard glTF extension and require a compatible reader. [Khronos extension specification](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Vendor/EXT_meshopt_compression/README.md) · [model-viewer decoder configuration](https://modelviewer.dev/examples/loading/)
+- **Mesh connectivity.** The curved tubes contain repeating patterns of triangle indices. The packer tries several group sizes and keeps the smallest encoding whose decoded indices and triangle corner order match the source. With all vertex data retained at full precision, this alone produced **82.43 MB** across the ten models.
+- **Reflections.** The directions used to shade metal surfaces account for much of the remaining size. A shared-exponent representation at 20-bit precision brings the total to **71.30 MB**. The build bounds the change in each normal component to 0.000002. It preserves vertex coordinates, bore profiles, rim edges, pivot axes, skinning, morph targets and animation tracks exactly. The flugelhorn’s deforming trigger spring also keeps its exact rest normals. [Khronos compression and filter specification](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Vendor/EXT_meshopt_compression/README.md)
+- **Decoder compatibility.** An alternative bitstream passed the encoder’s own round-trip check but produced an incorrect vertex in the concert flute in Chrome. The selected format passes both a build-time check with the viewer’s decoder and a browser comparison of all mesh index and attribute arrays. A 23-bit shading candidate measured **74.66 MB**. Across 63 trumpet and concert-flute views it reduced the peak color difference from 2/255 to about 1/255. The 20-bit files saved another 3.36 MB and passed the full-catalog appearance checks below.
+- **Runtime cost.** The models contain 8,326,053 triangles, 1,524 meshes and 1,597 scene nodes. The first pass saved 21,429,834 bytes of decoded index storage. This pass reduces delivery size further. We did not benchmark frame rate or load time.
 
-The packer reopens every generated GLB, decompresses every buffer view and compares it with the source. It checks every triangle corner in order, widens narrowed indices for comparison, and compares the complete scene metadata after accounting for the storage layout. That covers hinge and slide names, material assignments, alternate finishes, springs, hidden tubing and animation tracks. A mismatch fails the build.
+## Appearance and movement
 
-## Visual and mechanical review
+The Chrome audit exercised **70 controls** and compared **298 paired mechanism states** across all ten instruments. Local transforms, visibility, morph weights, the deformed trigger spring and return to rest matched. On each real instrument viewer, selecting and releasing a fingering also moved the model. Low written C♯ on the B♭ trumpet pressed all three valves and extended its third-valve slide.
 
-The browser audit compared **268 pairs of mechanical states** and **198 pairs of rendered frames** across all ten models. Every frame pair had **zero differing RGBA pixels** in Chrome on the review machine. The audit moved every exposed control individually through half travel, full travel and release, then exercised controls together. It compared each node’s transform, visibility and morph weights and the flugelhorn trigger spring’s deformed geometry. The camera checks included the back, underside and close views of the moving mechanisms.
+Across **228 paired renders**, including magnified keys and slides, water keys, front and rear surfaces, end-on views, and both brass finishes, every silhouette and opacity value matched. Among **26,466,030 foreground pixel samples**, **99.94%** matched exactly. **199** changed by more than one visible color level. The largest visible RGB-channel difference was **2/255**. These measurements cover the sampled views and poses in Chrome on the review machine.
 
-Each instrument’s normal **Notes** tab also pressed and released a playable fingering. On the B♭ trumpet, low written C♯ engaged all three valves and extended the third-valve slide. The comparison includes close views of the newly exposed inner tubes and the water keys with their slides extended. The report describes equivalence to the original models on the sampled views and poses. It does not measure total GPU memory, playback latency or frame rate across devices.
+For transparent edges the audit measures visible color on black and white backdrops. This bounds the difference on solid colors between those extremes. The review fails if any sampled opacity changes, a visible channel changes by more than 2/255, or more than 0.05% of the foreground in a single frame changes by more than 1/255.
 
-## Reproduce the comparison
+## Reproduce the review
 
-- Run `pnpm dev --port 5187` in the experiment worktree and open `/reviews/model-comparison.html`. Choose an instrument, rotate either model, toggle a key or slide, and adjust **Travel**. **Compare pixels** measures the two rendered canvases at the current view.
-- With that server running, `node scripts/models/review.mjs http://localhost:5187/` repeats the mechanism and pixel checks. Append instrument IDs such as `trumpet flute` for a smaller selection. The audit uses local Chrome through Playwright.
-- `pnpm build` produces the standard site with the packed files at their existing URLs. `pnpm build --mode model-review` also includes the comparison page, original GLBs and size table. Both builds serve the same optimized models.
-
-The comparison baseline is commit `0515b5e` on main.
+- Run `pnpm dev --port 5187` in the experiment worktree and open `/reviews/model-comparison.html`. Rotate either model and use the shared controls to move the mechanisms. **Compare pixels** measures the current view at full resolution.
+- Run `node scripts/models/review.mjs http://localhost:5187/` to repeat the browser inspection. Append instrument IDs such as `trumpet flute` for a smaller selection. The command uses local Chrome through Playwright.
+- `pnpm build` includes the packed models at their existing URLs. `pnpm build --mode model-review` also includes the comparison page, original GLBs, size table and this report. The editable source and comparison originals are from `0515b5e`.

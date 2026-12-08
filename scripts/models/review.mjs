@@ -22,7 +22,33 @@ try {
         const frame = () => new Promise(requestAnimationFrame);
         const camera = document.querySelector("#camera"), slider = document.querySelector("#travel");
         const choose = (input,value,event) => { input.value = value; input.dispatchEvent(new Event(event)); };
-        let images = 0, states = 0, maxPixelDelta = 0;
+        let images = 0, states = 0, maxPixelDelta = 0, visiblePeak = 0, changed = 0, overOne = 0, coverage = 0, alphaChanged = 0;
+        // Inspect what the browser actually decoded, including geometry outside the camera.
+        const meshes = scenes.map(scene => {
+          const result = [];
+          scene.model.traverse(o => { if (o.isMesh) result.push(o); });
+          return result;
+        });
+        if (meshes[0].length !== meshes[1].length) throw Error("Different mesh counts");
+        let normalError = 0;
+        for (const [i, original] of meshes[0].entries()) {
+          const after = meshes[1][i], a = original.geometry, b = after.geometry;
+          if (original.name !== after.name) throw Error("Missing geometry for "+original.name);
+          function checkArray(key, left, right, tolerance=0) {
+            if (!left || !right || left.array.length !== right.array.length)
+              throw Error("Different attribute layout on "+original.name+" "+key);
+            for (let j=0; j<left.array.length; j++) {
+              const delta = Math.abs(left.array[j] - right.array[j]);
+              if (!(delta <= tolerance)) throw Error(original.name+" "+key+" differs at "+j+" by "+delta);
+              if (tolerance && delta > normalError) normalError = delta;
+            }
+          }
+          if (a.index || b.index) checkArray("indices", a.index, b.index);
+          for (const key of Object.keys(a.attributes))
+            checkArray(key, a.attributes[key], b.attributes[key], key==="normal" ? 0.000002 : 0);
+          for (const [key,targets] of Object.entries(a.morphAttributes))
+            for (const [j,attr] of targets.entries()) checkArray("morph "+key, attr, b.morphAttributes[key][j]);
+        }
         function state(scene) {
           scene.model.updateMatrixWorld(true);
           const parts = [];
@@ -41,18 +67,22 @@ try {
           const left = state(scenes[0]), right = state(scenes[1]);
           if (left !== right) {
             const a = JSON.parse(left), b = JSON.parse(right);
-            const first = a.findIndex((v,i)=>JSON.stringify(v)!==JSON.stringify(b[i]));
-            throw Error("Different mechanical poses at "+label+" node "+first+": "+
-              JSON.stringify(a[first]).slice(0,320)+" / "+JSON.stringify(b[first]).slice(0,320));
+            const first = a.findIndex((part,i)=>JSON.stringify(part)!==JSON.stringify(b[i]));
+            throw Error("Different mechanical poses at "+label+" node "+first);
           }
           states++;
           if (image) {
             document.querySelector("#compare").click();
             while (document.querySelector("#compare").disabled) await frame();
-            const text = document.querySelector("#pixel-result").value;
-            const metrics = text.match(/^([\d,]+) differing pixels .* difference (\d+)\/255/);
-            if (!metrics || Number(metrics[1].replaceAll(",",""))) throw Error(label+": "+text);
-            maxPixelDelta = Math.max(maxPixelDelta,Number(metrics[2])); images++;
+            const result = document.querySelector("#pixel-result");
+            if (!result.dataset.metrics) throw Error(label+": "+result.value);
+            const d = JSON.parse(result.dataset.metrics);
+            if (d.alphaChanged || d.visiblePeak > 2.000001 || d.overOne > d.coverage * .0005)
+              throw Error(label+" exceeds the appearance limit: "+JSON.stringify(d));
+            maxPixelDelta = Math.max(maxPixelDelta, d.peak);
+            visiblePeak = Math.max(visiblePeak, d.visiblePeak); changed += d.changed;
+            overOne += d.overOne; coverage += d.coverage; alphaChanged += d.alphaChanged;
+            images++;
           }
           return left;
         }
@@ -70,6 +100,8 @@ try {
         const rest = await check("rest");
         choose(camera,"back","change"); await check("back");
         choose(camera,"underside","change"); await check("underside");
+        choose(camera,"end","change"); await check("end-on");
+        choose(camera,"top","change"); await check("top");
         for (const b of buttons) {
           if (b.value !== "water") choose(camera,b.value,"change");
           let before;
@@ -94,6 +126,10 @@ try {
           b.click();
           if (await check(b.value+" released",false) !== rest) throw Error(b.value+" did not return");
         }
+        const detail = buttons.find(b=>b.value==="s3") ?? buttons[0];
+        choose(camera,detail.value,"change"); detail.click();
+        for (const viewer of viewers) { viewer.cameraOrbit = "33deg 71deg 6%"; viewer.jumpCameraToGoal(); }
+        await check("magnified "+detail.value); detail.click();
         choose(camera,"overall","change");
         for (const b of buttons) b.click();
         await check("combined mechanisms");
@@ -104,7 +140,7 @@ try {
         }
         document.querySelector("#rest").click();
         if (await check("release all") !== rest) throw Error("Combined mechanisms did not return");
-        return {controls:buttons.length,states,images,maxPixelDelta,visibleSlidePixels};
+        return {controls:buttons.length,states,images,maxPixelDelta,visiblePeak,changed,overOne,coverage,alphaChanged,normalError,visibleSlidePixels};
       },id);
       // Exercise the real Notes tab, including any slide automatically called for by a fingering.
       const link = await page.locator("#play-link").getAttribute("href");

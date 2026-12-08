@@ -1,7 +1,8 @@
-// Pack the workshop's GLBs without changing a vertex, triangle corner or named joint.
+// Pack the workshop GLBs with exact geometry and bounded errors in surface shading.
 import assert from "node:assert/strict";
 import { MeshoptEncoder } from "meshoptimizer/encoder";
-import { MeshoptDecoder } from "meshoptimizer/decoder";
+// Use the decoder that model-viewer passes to Three's GLTFLoader.
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 const EXT = "EXT_meshopt_compression";
 const JSON_CHUNK = 0x4e4f534a, BIN_CHUNK = 0x004e4942;
@@ -36,25 +37,96 @@ function viewBytes(bin, view) {
   return bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength);
 }
 
-function decode(bytes, count, stride, mode) {
+function decode(bytes, count, stride, mode, filter) {
   const output = Buffer.alloc(count * stride);
-  MeshoptDecoder.decodeGltfBuffer(output, count, stride, bytes, mode);
+  MeshoptDecoder.decodeGltfBuffer(output, count, stride, bytes, mode, filter);
   return output;
 }
 
+// The flugelhorn animates its return spring by writing into its vertex buffers.
+// Its rest geometry, every morph target and every stream used for movement stay exact.
+function shadingNormals(doc) {
+  const deforming = new Set(), normals = new Set(), other = new Set();
+  function protect(node) {
+    if (node.mesh !== undefined) deforming.add(node.mesh);
+    for (const id of node.children ?? []) protect(doc.nodes[id]);
+  }
+  for (const node of doc.nodes) if (node.extras?.brassAction?.triggerSpring) protect(node);
+  for (const [id, mesh] of doc.meshes.entries()) for (const p of mesh.primitives) {
+    for (const [semantic, accessor] of Object.entries(p.attributes))
+      (semantic === "NORMAL" && !deforming.has(id) ? normals : other).add(accessor);
+    for (const target of p.targets ?? []) for (const a of Object.values(target)) other.add(a);
+    other.add(p.indices);
+  }
+  for (const skin of doc.skins ?? []) other.add(skin.inverseBindMatrices);
+  for (const clip of doc.animations ?? []) for (const sampler of clip.samplers) {
+    other.add(sampler.input); other.add(sampler.output);
+  }
+  for (const id of other) normals.delete(id);
+  return normals;
+}
+
+const floats = bytes => new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
+
+function extrema(values) {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i=0; i<values.length; i++) {
+    const axis = i % 3;
+    min[axis] = Math.min(min[axis], values[i]); max[axis] = Math.max(max[axis], values[i]);
+  }
+  return {min, max};
+}
+
+function encode(bytes, stride, mode, normalBits) {
+  let best;
+  // The codec groups bytes on disk independently of the decoded accessor layout.
+  function tryStream(input, step, kind, filter) {
+    const count = input.length / step;
+    if (!Number.isInteger(count)) return;
+    if (kind === "TRIANGLES" && count % 3) return;
+    const data = MeshoptEncoder.encodeGltfBuffer(input, count, step, kind, 0);
+    if (best && data.length >= best.data.length) return;
+    if (kind === "TRIANGLES" && !decode(data,count,step,kind).equals(input)) return;
+    best = {data, info: {byteStride: step, count, mode: kind, ...(filter && {filter})}};
+  }
+  tryStream(bytes, stride, mode);
+  if (mode === "INDICES") {
+    tryStream(bytes, stride, "TRIANGLES");
+    // Swept tubes tend to repeat the same index pattern every triangle pair.
+    for (const step of [4,8,12,24]) tryStream(bytes, step, "ATTRIBUTES");
+  }
+  if (normalBits) {
+    const input = MeshoptEncoder.encodeFilterExp(floats(bytes), bytes.length / 12, 12, normalBits, "SharedComponent");
+    tryStream(input, 12, "ATTRIBUTES", "EXPONENTIAL");
+  }
+  return best;
+}
+
 // Inspect the serialized output, including shared buffer views and offsets in material variants.
-// Layout may differ. The scene, every accessor value and the embedded images must match.
-function verify(original, packed, narrowed) {
+// Check exact data and scene metadata, with a separate bound for filtered shading normals.
+function verify(original, packed, narrowed, normalViews) {
   const {doc, bin} = readGlb(packed);
   const canonical = structuredClone(doc);
   for (let i = 0; i < doc.bufferViews.length; i++) {
     const view = doc.bufferViews[i], ext = view.extensions?.[EXT];
-    const raw = ext ? decode(viewBytes(bin, ext), ext.count, ext.byteStride, ext.mode) : viewBytes(bin, view);
+    const raw = ext ? decode(viewBytes(bin, ext), ext.count, ext.byteStride, ext.mode, ext.filter) : viewBytes(bin, view);
     const before = viewBytes(original.bin, original.doc.bufferViews[i]);
     if (narrowed.has(i)) {
       assert.equal(raw.length * 2, before.length);
       for (let j = 0; j < raw.length; j += 2)
         if (raw.readUInt16LE(j) !== before.readUInt32LE(j * 2)) throw Error("Changed triangle index");
+    } else if (ext?.filter === "EXPONENTIAL") {
+      const accessor = normalViews.get(i);
+      assert.notEqual(accessor, undefined, "Unexpected approximation outside the shading normals");
+      const actual = floats(raw), expected = floats(before);
+      assert.equal(actual.length, expected.length);
+      for (let j=0; j<actual.length; j++)
+        assert.ok(Math.abs(actual[j]-expected[j]) <= 0.000002, "Surface normal exceeded its error budget");
+      const bounds = extrema(actual);
+      for (const key of ["min","max"]) if (key in canonical.accessors[accessor]) {
+        assert.deepEqual(canonical.accessors[accessor][key], bounds[key]);
+        canonical.accessors[accessor][key] = original.doc.accessors[accessor][key];
+      }
     } else assert.ok(raw.equals(before), "Changed buffer view " + i);
     const v = canonical.bufferViews[i];
     if (ext) { delete v.extensions[EXT]; if (!Object.keys(v.extensions).length) delete v.extensions; }
@@ -77,7 +149,7 @@ function verify(original, packed, narrowed) {
   assert.deepEqual(canonical, original.doc);
 }
 
-export async function packModel(source) {
+export async function packModel(source, {normalBits = 20} = {}) {
   await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
   const original = readGlb(source), doc = structuredClone(original.doc);
   assert.ok(doc.buffers.length === 1 && !doc.buffers[0].uri && !doc.extensionsUsed?.includes(EXT));
@@ -85,7 +157,13 @@ export async function packModel(source) {
   const indices = new Set(primitives.map(p => p.indices));
   const users = doc.bufferViews.map(() => []);
   doc.accessors.forEach((a, i) => { if (a.bufferView !== undefined) users[a.bufferView].push(i); });
-  const chunks = [], narrowed = new Set();
+  const chunks = [], narrowed = new Set(), normalViews = new Map();
+  const normals = shadingNormals(doc);
+  const reservedViews = new Set((doc.images ?? []).map(image => image.bufferView));
+  for (const accessor of doc.accessors) if (accessor.sparse) {
+    reservedViews.add(accessor.sparse.indices.bufferView);
+    reservedViews.add(accessor.sparse.values.bufferView);
+  }
   let length = 0, fallback = 0, indexSavings = 0;
   for (const [i, view] of doc.bufferViews.entries()) {
     let bytes = viewBytes(original.bin, view);
@@ -113,23 +191,24 @@ export async function packModel(source) {
       if (stride % 4 === 0 && stride <= 256) mode = "ATTRIBUTES";
     }
     const count = bytes.length / stride;
-    let encoded;
-    if (mode && Number.isInteger(count) && bytes.length > 128) {
-      encoded = MeshoptEncoder.encodeGltfBuffer(bytes, count, stride, mode, 0);
-      if (mode === "INDICES" && count % 3 === 0) {
-        const triangles = MeshoptEncoder.encodeGltfBuffer(bytes, count, stride, "TRIANGLES");
-        // The triangle codec can cyclically rotate corners. Accept it only on an exact round trip.
-        if (triangles.length < encoded.length && decode(triangles,count,stride,"TRIANGLES").equals(bytes)) {
-          mode = "TRIANGLES"; encoded = triangles;
-        }
-      }
-    }
+    const pureNormal = refs.length === 1 && normals.has(refs[0]) && !reservedViews.has(i) &&
+      a.componentType === 5126 && a.type === "VEC3" && !a.byteOffset &&
+      !a.sparse && count === a.count && stride === 12;
+    const encoded = mode && Number.isInteger(count) && bytes.length > 128
+      ? encode(bytes, stride, mode, pureNormal ? normalBits : 0) : undefined;
     view.byteLength = bytes.length;
-    if (encoded && encoded.length + 128 < bytes.length) {
+    if (encoded && encoded.data.length + 128 < bytes.length) {
+      const {data, info} = encoded;
+      if (info.filter) {
+        normalViews.set(i,refs[0]);
+        const values = floats(decode(data,info.count,info.byteStride,info.mode,info.filter));
+        const bounds = extrema(values);
+        for (const key of ["min","max"]) if (key in a) a[key] = bounds[key];
+      }
       view.extensions = {...view.extensions, [EXT]: {buffer: 0, byteOffset: length,
-        byteLength: encoded.length, byteStride: stride, count, mode}};
+        byteLength: data.length, ...info}};
       view.buffer = 1; view.byteOffset = fallback; fallback += align(bytes.length);
-      bytes = encoded;
+      bytes = data;
     } else { view.buffer = 0; view.byteOffset = length; }
     chunks.push({offset: length, bytes}); length += align(bytes.length);
   }
@@ -139,7 +218,7 @@ export async function packModel(source) {
     for (const key of ["extensionsUsed","extensionsRequired"]) (doc[key] ??= []).push(EXT);
   }
   const packed = writeGlb(doc, chunks, length);
-  verify(original, packed, narrowed);
+  verify(original, packed, narrowed, normalViews);
   const triangles = primitives.reduce((sum,p) => {
     assert.equal(p.mode ?? 4, 4);
     return sum + doc.accessors[p.indices ?? p.attributes.POSITION].count / 3;

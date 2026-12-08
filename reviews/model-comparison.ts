@@ -1,6 +1,7 @@
 import { ModelViewerElement } from "./model-loader";
 import { $scene } from "@google/model-viewer/lib/model-viewer-base.js";
 import { Box3, Vector3 } from "three";
+import checkpointSizes from "./model-checkpoint.json";
 import reportUrl from "./model-optimization.md?url";
 import { comparePixels } from "./model-pixels";
 import { BrassAction } from "./brass-action";
@@ -18,15 +19,24 @@ const pose = document.querySelector<HTMLFieldSetElement>("#pose")!;
 const status = document.querySelector<HTMLElement>("#status")!;
 const actions = document.querySelector<HTMLElement>("#actions")!;
 const mib = (bytes: number) => (bytes / (1024 ** 2)).toFixed(2) + " MiB";
-const reduction = (s: Stats) => (100 * (1 - s.optimized / s.original)).toFixed(1) + "%";
+const reduction = (before: number, after: number) => (100 * (1 - after / before)).toFixed(1) + "%";
+const angles: Record<string, [string,string]> = {
+  overall: ["Three-quarter","24deg 76deg 98%"],
+  back: ["Back","174deg 97deg 98%"],
+  underside: ["Underside","-12deg 150deg 94%"],
+  end: ["End-on","89deg 86deg 94%"],
+  top: ["Top","8deg 4deg 94%"],
+};
 const name = (id: string) => brassModel(id)?.name ?? (id === "flute" ? "Concert flute" : "Piccolo");
 const compare = document.querySelector<HTMLButtonElement>("#compare")!;
 const result = document.querySelector<HTMLOutputElement>("#pixel-result")!;
 let revision = 0;
-function invalidate() { revision++; result.value = ""; }
+function invalidate() { revision++; result.value = ""; delete result.dataset.metrics; }
 const selected = new Set<string>();
 let pair: ModelViewerElement[] = [], rigs: Rig[] = [], stats: Record<string, Stats>;
 ModelViewerElement.modelCacheSize = 0;
+// Dynamic resolution can resize one capture in the middle of a comparison.
+ModelViewerElement.minimumRenderScale = 1;
 
 function applyPose() {
   invalidate();
@@ -47,10 +57,8 @@ function view() {
   invalidate();
   for (const [i, viewer] of pair.entries()) {
     const rig = rigs[i];
-    let orbit = "24deg 76deg 98%", target = "auto auto auto";
-    if (camera.value === "back") orbit = "174deg 97deg 98%";
-    else if (camera.value === "underside") orbit = "-12deg 150deg 94%";
-    else if (rig && !["overall","back","underside"].includes(camera.value)) {
+    let orbit = angles[camera.value]?.[1] ?? angles.overall[1], target = "auto auto auto";
+    if (rig && !angles[camera.value]) {
       const key = camera.value;
       const part = rig instanceof BrassAction ? rig.inputs.get(key)?.group : rig.touches.get(key)?.mesh;
       if (part) {
@@ -74,7 +82,7 @@ function bindPose() {
   const controls = rig instanceof BrassAction
     ? [...rig.inputs.keys()].map(id => [id,labelFor(id)])
     : [...rig.touches].map(([id,{touch}]) => [id,touch.label]);
-  camera.replaceChildren(new Option("Three-quarter","overall"), new Option("Back","back"), new Option("Underside","underside"));
+  camera.replaceChildren(...Object.entries(angles).map(([id,[label]]) => new Option(label,id)));
   for (const [id,label] of controls) camera.add(new Option(label,id));
   if (pair[0].availableAnimations.includes("Open water keys")) controls.push(["water","Water keys"]);
   for (const [id,label] of controls) {
@@ -135,10 +143,10 @@ function load() {
   }
 }
 
-function tableRow(title: string, s: Stats) {
+function tableRow(title: string, s: Stats, checkpoint?: number) {
   const tr = document.createElement("tr"), th = document.createElement("th");
   th.scope = "row"; th.textContent = title; tr.append(th);
-  for (const text of [mib(s.original),mib(s.optimized),reduction(s),s.triangles.toLocaleString(),s.meshes.toLocaleString(),mib(s.indexSavings)]) {
+  for (const text of [mib(s.original),checkpoint ? mib(checkpoint) : "—",mib(s.optimized),checkpoint ? reduction(checkpoint,s.optimized) : "—",reduction(s.original,s.optimized),s.triangles.toLocaleString(),s.meshes.toLocaleString(),mib(s.indexSavings)]) {
     const cell = tr.insertCell(); cell.textContent = text;
   }
   return tr;
@@ -149,15 +157,24 @@ async function start() {
   if (!response.ok) throw Error("The model size report could not be loaded.");
   stats = await response.json();
   const total: Stats = {original:0,optimized:0,triangles:0,meshes:0,indexSavings:0};
+  let checkpointTotal = 0;
+  // Historical measurements of the approved files at 5db2369, before this pass.
+  const approved: Record<string, number> = checkpointSizes;
   for (const [id,s] of Object.entries(stats)) {
+    checkpointTotal += approved[id] ?? 0;
     instrument.add(new Option(name(id),id));
-    document.querySelector("tbody")!.append(tableRow(name(id),s));
+    document.querySelector("tbody")!.append(tableRow(name(id),s,approved[id]));
     for (const k of Object.keys(total) as (keyof Stats)[]) total[k] += s[k];
   }
-  document.querySelector("tfoot")!.append(tableRow("Total",total));
-  document.getElementById("summary")!.textContent = mib(total.original)+" → "+mib(total.optimized)+" across "+instrument.length+" models, a "+reduction(total)+" reduction.";
+  document.querySelector("tfoot")!.append(tableRow("Total",total,Object.keys(stats).every(id=>approved[id]) ? checkpointTotal : undefined));
+  document.getElementById("summary")!.textContent = mib(total.original)+" → "+mib(total.optimized)+" across "+instrument.length+" models, a "+reduction(total.original,total.optimized)+" reduction.";
   instrument.value = Object.hasOwn(stats,location.hash.slice(1)) ? location.hash.slice(1) : "trumpet";
-  instrument.onchange = () => { history.replaceState(null,"","#"+instrument.value); load(); }; camera.onchange = view; travel.oninput = applyPose;
+  instrument.onchange = () => { history.replaceState(null,"","#"+instrument.value); load(); };
+  window.addEventListener("hashchange", () => {
+    const id = location.hash.slice(1);
+    if (Object.hasOwn(stats,id) && instrument.value !== id) { instrument.value = id; load(); }
+  });
+  camera.onchange = view; travel.oninput = applyPose;
   finish.onchange = () => { invalidate(); for (const viewer of pair) viewer.variantName = finish.value; };
   document.getElementById("rest")!.onclick = () => { selected.clear(); applyPose(); };
   compare.onclick = async () => {
@@ -168,8 +185,10 @@ async function start() {
       for (const viewer of current) { await viewer.updateComplete; viewer.jumpCameraToGoal(); }
       await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
       const version = revision, diff = await comparePixels(current);
-      if (pair === current && version === revision)
-        result.value = diff.changed.toLocaleString()+" differing pixels out of "+(diff.width*diff.height).toLocaleString()+". Maximum channel difference "+diff.peak+"/255.";
+      if (pair === current && version === revision) {
+        result.dataset.metrics = JSON.stringify(diff);
+        result.value = diff.changed.toLocaleString()+" of "+(diff.width*diff.height).toLocaleString()+" pixels differ. Largest visible channel change "+diff.visiblePeak.toFixed(2)+"/255. "+diff.alphaChanged.toLocaleString()+" pixels changed opacity.";
+      }
     } catch (error) { if (pair === current) result.value = String(error); }
     finally { if (pair === current) compare.disabled = false; }
   };

@@ -29,10 +29,10 @@
     <section id="report">
       <h2>Size report</h2><p id="summary"></p>
       <div class="scroll"><table>
-        <thead><tr><th>Instrument</th><th>Original</th><th>Optimized</th><th>Reduction</th><th>Triangles in both</th><th>Meshes in both</th><th>Index memory saved</th></tr></thead>
+        <thead><tr><th>Instrument</th><th>Original</th><th>Approved checkpoint</th><th>Current</th><th>Saved since checkpoint</th><th>Saved overall</th><th>Triangles in both</th><th>Meshes in both</th><th>Index memory saved</th></tr></thead>
         <tbody></tbody><tfoot></tfoot>
       </table></div>
-      <p>Sizes are GLB file sizes before HTTP compression. The packer decodes every buffer and checks the triangle indices, vertex attributes, textures and animation data against the original. Each model retains its scene hierarchy and playing mechanism.</p>
+      <p>Sizes are GLB file sizes before HTTP compression. The approved checkpoint is commit 5db2369. The build compares decoded geometry, material and movement data with the original and measures the maximum change in surface normals.</p>
       <a id="report-file" download="model-optimization.md">Download the full report (Markdown)</a>
     </section>
   </main>
