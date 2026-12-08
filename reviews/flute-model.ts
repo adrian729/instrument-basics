@@ -1,4 +1,4 @@
-import "@google/model-viewer";
+import "./model-loader";
 import type { ModelViewerElement } from "@google/model-viewer";
 import { $scene } from "@google/model-viewer/lib/model-viewer-base.js";
 import { Matrix4, Plane, Raycaster, Vector3 } from "three";
@@ -12,6 +12,7 @@ import type { FluteFingering } from "../src/notations/flute/notation";
 import { keysDiagram } from "../src/notations/flute/diagram";
 
 const flute = document.querySelector<ModelViewerElement>("model-viewer")!;
+flute.src = document.querySelector<HTMLAnchorElement>(".failure a")!.href;
 bindModelControls(flute, (aspect) =>
   Math.max(0.22, Math.min(1.04, 1.1 / aspect)),
 );

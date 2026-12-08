@@ -1,6 +1,6 @@
 import { bindModelControls } from "./model-controls";
 import { bindBrassPlayer } from "./brass-player";
-import "@google/model-viewer";
+import "./model-loader";
 import { brassModel } from "../src/data/brass/models";
 import type { ModelViewerElement } from "@google/model-viewer";
 

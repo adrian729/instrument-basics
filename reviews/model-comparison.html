@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D model comparison · Instrument Basics</title>
+  <link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="./model-comparison.css">
+</head>
+<body>
+  <header><a href="../">Instrument Basics</a><a href="#report">Size report ↓</a></header>
+  <main>
+    <h1>3D model comparison</h1>
+    <div class="toolbar">
+      <label>Instrument <select id="instrument"></select></label>
+      <label>Camera <select id="camera" disabled></select></label>
+      <label id="finish-field" hidden>Finish <select id="finish"></select></label>
+      <a id="play-link" href="./trumpet-model.html">Open playable viewer ↗</a>
+    </div>
+    <div class="stages">
+      <figure><figcaption>Original <span id="before-size"></span></figcaption><div class="stage" id="before"></div></figure>
+      <figure><figcaption>Optimized <span id="after-size"></span></figcaption><div class="stage" id="after"></div></figure>
+    </div>
+    <div class="comparison-result"><button type="button" id="compare" disabled>Compare pixels</button><output id="pixel-result" aria-live="polite"></output></div>
+    <p id="status" role="status">Loading model sizes…</p>
+    <fieldset id="pose" disabled>
+      <legend>Mechanism</legend>
+      <div id="actions"></div>
+      <div class="travel"><label>Travel <input id="travel" type="range" min="0" max="100" value="100"> <output id="amount" for="travel">100%</output></label><button id="rest" type="button">Release all</button></div>
+    </fieldset>
+    <section id="report">
+      <h2>Size report</h2><p id="summary"></p>
+      <div class="scroll"><table>
+        <thead><tr><th>Instrument</th><th>Original</th><th>Optimized</th><th>Reduction</th><th>Triangles in both</th><th>Meshes in both</th><th>Index memory saved</th></tr></thead>
+        <tbody></tbody><tfoot></tfoot>
+      </table></div>
+      <p>Sizes are GLB file sizes before HTTP compression. The packer decodes every buffer and checks the triangle indices, vertex attributes, textures and animation data against the original. Each model retains its scene hierarchy and playing mechanism.</p>
+      <a id="report-file" download="model-optimization.md">Download the full report (Markdown)</a>
+    </section>
+  </main>
+  <script type="module" src="./model-comparison.ts"></script>
+</body></html>
