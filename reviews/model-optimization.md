@@ -39,6 +39,6 @@ For transparent edges the audit measures visible color on black and white backdr
 
 ## Reproduce the review
 
-- Run `pnpm dev --port 5187` in the experiment worktree and open `/reviews/model-comparison.html`. Rotate either model and use the shared controls to move the mechanisms. **Compare pixels** measures the current view at full resolution.
+- Run `pnpm dev --port 5187` from the repository root and open `/reviews/model-comparison.html`. Rotate either model and use the shared controls to move the mechanisms. **Compare pixels** measures the current view at full resolution.
 - Run `node scripts/models/review.mjs http://localhost:5187/` to repeat the browser inspection. Append instrument IDs such as `trumpet flute` for a smaller selection. The command uses local Chrome through Playwright.
 - `pnpm build` includes the packed models at their existing URLs. `pnpm build --mode model-review` also includes the comparison page, original GLBs, size table and this report. The editable source and comparison originals are from `0515b5e`.
