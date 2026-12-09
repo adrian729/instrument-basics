@@ -5,14 +5,14 @@ import "./styles.css";
 import { namesSwitch, picker } from "./controls";
 import { group, instrument, type InstrumentId, type Shown, type Source } from "./data/instruments";
 import type { Note } from "./data/types";
-import { clearance, h } from "./lib/dom";
+import { clearance, h, idle } from "./lib/dom";
 import { nameText, spoken } from "./lib/notes";
 import { choices, follow, GUIDE_PARTS, hashId, isChart, leave, open, shownView, traversal, traverse, watch, type View } from "./state";
 import { fullCard } from "./views/card";
 import { chart, type Chart } from "./views/chart";
 import { guide, type Guide } from "./views/guide";
 import { home, type Home } from "./views/home";
-import { modelView } from "./views/model";
+import { modelAhead, modelView } from "./views/model";
 import { inPage, parts, tabs, viewName } from "./views/nav";
 import { techniqueNote } from "./views/technique";
 import { stepsFor } from "./views/staff";
@@ -119,7 +119,7 @@ const sources = (name: string, rows: Source[]) => $("footer").replaceChildren(
 // An instrument's views are kept once made, until another instrument or the home page is shown: a tab comes back
 // to its view as it was left (the note fingered, the alternatives opened), without making it again. Not the 3D
 // model's: taken out of the page, its frame is loaded again anyway.
-let made = false, front: Home | undefined, awaited: unknown;
+let made = false, front: Home | undefined, awaited: unknown, ahead = 0;
 const kept = new Map<string, Guide | Chart>();
 const needsDrawing = () => !choices.home && shownView() === "instrument" && instrument(choices.instrument).drawn();
 function show(followed = traversal.now) {
@@ -133,6 +133,7 @@ function show(followed = traversal.now) {
     root.dataset.view = "home";
     document.title = "Instrument Basics | Fingering charts";
     kept.clear();
+    clearTimeout(ahead);
     front = home((id: InstrumentId) => turn(() => open(id)));
     main.replaceChildren(front.root);
     links.show([]);
@@ -169,6 +170,10 @@ function show(followed = traversal.now) {
   if (focused?.dataset.coverage && focused.isConnected) focused.focus({preventScroll:true});
   if (chosen) announce();
   made = true;
+  // (its 3D model's files, if it has one, fetched ahead once this page has been shown a little while and is idle:
+  // the tab opens without the wait for them)
+  clearTimeout(ahead);
+  if (view !== "model") ahead = window.setTimeout(() => idle(() => { if (!choices.home && choices.instrument === i.id) modelAhead(i); }), 2000);
 }
 const first = needsDrawing();
 if (first instanceof Promise) await first; // (the page opened on it: made once, whole, and at the part its address names)

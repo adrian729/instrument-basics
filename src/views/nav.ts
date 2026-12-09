@@ -3,7 +3,7 @@
 // read marked: the last whose top has gone under what's stuck at the top of the page, else the first. At the
 // page's end, where a short last part can't scroll up that far, the part linked to (if its top is in sight) or
 // the last.
-import { clearance, h } from "../lib/dom";
+import { clearance, ends, h } from "../lib/dom";
 import { hashId, hasModel, shownView, viewHref, VALUES, watch, type View } from "../state";
 
 const TABS: Record<View, [text: string, title: string]> = {
@@ -22,7 +22,7 @@ export function tabs(root: HTMLElement, go: (view: View) => void) {
     if (!inPage(e)) return;
     e.preventDefault();
     go(view);
-  } }, TABS[view][0]));
+  } }, ...(view === "model" ? [h("span", { className: "tab-full" }, TABS[view][0]), h("span", { className: "tab-short" }, "3D")] : [TABS[view][0]]))); // (the 3D model's, in short for where its name doesn't fit: the styles show one of the two)
   root.replaceChildren(...links);
   watch(["instrument", "view", "coverage"], () => {
     for (const a of links) {
@@ -39,6 +39,7 @@ export function parts(root: HTMLElement) {
   let ids: string[] = [], queued = false, current = "", followed = "", release = 0;
   // The pill behind the part being read: one, slid from link to link (in place at once where there was none).
   const pill = h("span", { className: "parts-pill", ariaHidden: "true" });
+  ends(root);
   const place = (marked: HTMLElement | null, slide: boolean) => {
     pill.classList.toggle("sliding", slide);
     pill.style.opacity = marked ? "1" : "0";

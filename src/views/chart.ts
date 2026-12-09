@@ -5,7 +5,7 @@
 import type { Instrument, Shown } from "../data/instruments";
 import type { Note } from "../data/types";
 import { alternativesSwitch, coverageSwitch, sizeSliders } from "../controls";
-import { h } from "../lib/dom";
+import { ends, h } from "../lib/dom";
 import { nameText, rangeText } from "../lib/notes";
 import { techniqueNote } from "./technique";
 import { choices, type ChartView } from "../state";
@@ -69,21 +69,28 @@ export function chart(i: Instrument, view: ChartView, open: boolean, onOpen: (n:
   // A mark in the head, as far above its foot as the bar is tall, leaves the window as they stick.
   // The controls are the page's own, one of each (controls.ts): in the bar of the chart shown, so taken back
   // when this one is shown again.
-  const options = h("div", { className: "options-bar" });
-  const again = () => options.replaceChildren(alternativesSwitch, coverageSwitch, sizeSliders[view]);
+  // (in a row of their own: on a small screen it's scrolled sideways, over the bar's surface)
+  const row = ends(h("div", { className: "options-row" }));
+  const options = h("div", { className: "options-bar" }, row);
+  const again = () => row.replaceChildren(alternativesSwitch, coverageSwitch, sizeSliders[view]);
   again();
   const mark = h("div", { className: "stick-mark", ariaHidden: "true" });
-  new IntersectionObserver(([e]) => options.classList.toggle("stuck", !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mark);
+  // The picture is beside the head's words and as tall as they are (the styles: no shorter than its least), without
+  // being in the head: beside short words it reaches down beside the options, which needn't wait under it.
+  const words = h("div", { className: "view-words" },
+    h("h1", {}, `Fingerings for the ${i.chartName ?? i.name}`),
+    h("p", { className: "lede" }, LEDE[view]),
+    full && h("p", { className: "lede", html: i.tip }),
+    full && i.rangeNote && h("p", { className: "lede" }, i.rangeNote),
+    full && !!i.options.slides?.length && h("p", { className: "lede" }, "A slide drawn by a valve, with an arrow: push that valve slide out as you play the note."));
+  const pictured = h("div", { className: "view-picture" }, picture);
+  new ResizeObserver(([e]) => pictured.style.setProperty("--words", `${e.contentRect.height}px`)).observe(words);
+  new IntersectionObserver((seen) => { const e = seen.at(-1)!; options.classList.toggle("stuck", !e.isIntersecting && e.boundingClientRect.top < 0); }).observe(mark); // (the mark: the head down to where the options stick)
   const root = h("div", { className: `view chart ${view}` },
     h("header", { className: "view-head pictured" },
-      h("div", { className: "view-words" },
-        h("h1", {}, `Fingerings for the ${i.chartName ?? i.name}`),
-        h("p", { className: "lede" }, LEDE[view]),
-        full && h("p", { className: "lede", html: i.tip }),
-        full && i.rangeNote && h("p", { className: "lede" }, i.rangeNote),
-        full && !!i.options.slides?.length && h("p", { className: "lede" }, "A slide drawn by a valve, with an arrow: push that valve slide out as you play the note.")),
-      h("div", { className: "view-picture" }, picture), mark),
+      words, mark),
     options,
+    pictured, // (after the options: over their surface)
     ...i.registers.filter(r => choices.coverage === "extended" || !r.technique).map((r) => {
       const fit = stepsFor(r.notes.map((n) => n.pitch)); // (a register's staves at one height)
       return h("section", { className: "register", id: r.id, attrs: { "aria-labelledby": `${r.id}-title` } },

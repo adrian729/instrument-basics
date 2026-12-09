@@ -2,11 +2,11 @@
 // notes are named (the header's), the alternatives folded or shown, and each chart view's card size (the views
 // put those two where they belong).
 import { GROUPS, SECTIONS, instrument, type GroupId, type InstrumentId } from "./data/instruments";
-import { h } from "./lib/dom";
+import { centre, ends, h } from "./lib/dom";
 import { spoken } from "./lib/notes";
 import { choices, chooseGroup, set, SIZES, watch } from "./state";
 
-type Choice = { value: string; text: string; title: string };
+type Choice = { value: string; lead?: string; text: string; title: string }; // (lead: its first words, left unsaid where there's no room: a narrow phone)
 
 // A control with its name: "CARD SIZE", then the slider (named by it, for a screen reader). Under it in a view
 // (.field); beside it in the header (.pick), where there's room for the name.
@@ -17,9 +17,9 @@ const field = (name: string, id: string, control: HTMLElement, labelled: HTMLEle
 
 // A segmented switch for one of a few choices: the one chosen pressed.
 function switchFor(key: "coverage" | "names" | "alternatives" | "by" | "axis", list: Choice[]) {
-  const buttons = list.map((c) => h("button", { type: "button", title: c.title, dataset: { [key]: c.value }, onclick: () => set(key, c.value as never) }, c.text));
+  const buttons = list.map((c) => h("button", { type: "button", title: c.title, dataset: { [key]: c.value }, onclick: () => set(key, c.value as never) }, c.lead && h("span", { className: "lead" }, c.lead), c.text));
   watch([key], () => { for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset[key] === choices[key])); });
-  return h("div", { className: "switch", role: "group" }, ...buttons);
+  return ends(h("div", { className: "switch", role: "group" }, ...buttons));
 }
 
 // How notes are named, in every view: at the header's end.
@@ -35,7 +35,7 @@ export const alternativesSwitch = field("Alternatives", "field-alternatives", sw
 
 export const coverageSwitch = field("Range", "field-range", switchFor("coverage", [
   { value: "standard", text: "Standard", title: "Show standard notes" },
-  { value: "extended", text: "Include extended", title: "Show standard and documented extended notes in pitch order" },
+  { value: "extended", lead: "Include ", text: "extended", title: "Show standard and documented extended notes in pitch order" },
 ]));
 
 // The home page's: its instruments as cards, by family, or as their ranges on a pitch scale, by register.
@@ -51,18 +51,38 @@ export const axisSwitch = field("Pitch", "axis-name", switchFor("axis", [
 ]), undefined, "field field-axis");
 
 // A chart view's card size: a slider, from small to large (its value a card's least width, in rem: the styles
-// fit as many to a row as there's room for).
+// fit as many to a row as there's room for). Under a big screen's width the Fingerings' cards have few widths
+// to be (one to a row, two, three) and most of the slider's travel changed nothing: there it has a stop for each
+// of them instead, and where there's only the one it's gone.
 function sizeSlider(key: keyof typeof SIZES) {
-  const { min, max, step } = SIZES[key];
-  const input = h("input", { type: "range", min: String(min), max: String(max), step: String(step), oninput: () => set(key, Number(input.value)) });
-  watch([key], () => {
-    input.value = String(choices[key]);
-    input.setAttribute("aria-valuetext", `${choices[key]} rem`);
-    document.documentElement.style.setProperty(key === "sizeFingerings" ? "--card-fingerings" : "--card-overview", `${choices[key]}rem`);
-  });
+  const { min, max, step } = SIZES[key], small = matchMedia("(width < 58rem)");
+  let room = 0, gap = 0; // (the stops: the room the cards have and the gap between them, in rem; no room, no stops)
+  const toARow = (size: number) => Math.max(1, Math.floor((room + gap) / (size + gap)));
+  const input = h("input", { type: "range", oninput: () => {
+    const n = toARow(min) - Number(input.value); // (a stop: that many to a row, at a width midway between the ones that fit one more and one fewer)
+    set(key, room ? (Math.max(min, (room + gap) / (n + 1) - gap) + Math.min(max, (room + gap) / n - gap)) / 2 : Number(input.value));
+  } });
   // (a small and a large card, at the slider's ends)
   const end = (size: number) => h("span", { className: "size-end", ariaHidden: "true", style: `--s: ${size}` });
-  return field("Card size", `field-${key}`, h("div", { className: "slider" }, end(0.5), input, end(0.8)), input);
+  const made = field("Card size", `field-${key}`, h("div", { className: "slider" }, end(0.5), input, end(0.8)), input);
+  const show = () => {
+    const cards = key === "sizeFingerings" && small.matches ? document.querySelector<HTMLElement>(".fingerings .notes") : null;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    room = cards ? cards.getBoundingClientRect().width / rem : 0;
+    gap = cards ? parseFloat(getComputedStyle(cards).columnGap) / rem : 0;
+    const most = toARow(min), now = toARow(choices[key]);
+    Object.assign(input, room ? { min: "0", max: String(most - toARow(max)), step: "1", value: String(most - now) } : { min: String(min), max: String(max), step: String(step), value: String(choices[key]) });
+    input.setAttribute("aria-valuetext", room ? `${now} to a row` : `${choices[key]} rem`);
+    made.hidden = !!room && most === toARow(max);
+  };
+  watch([key], () => {
+    document.documentElement.style.setProperty(key === "sizeFingerings" ? "--card-fingerings" : "--card-overview", `${choices[key]}rem`);
+    show();
+  });
+  // (looked at again as the screen's width changes, and as the slider comes into a page with its cards)
+  addEventListener("resize", show);
+  new ResizeObserver(show).observe(input);
+  return made;
 }
 export const sizeSliders = { fingerings: sizeSlider("sizeFingerings"), overview: sizeSlider("sizeOverview") };
 
@@ -73,7 +93,7 @@ export const sizeSliders = { fingerings: sizeSlider("sizeFingerings"), overview:
 export function picker(): HTMLElement[] {
   const select = h("select", { onchange: () => chooseGroup(select.value as GroupId) },
     ...SECTIONS.map((s) => h("optgroup", { label: s.name }, ...s.groups.map((g) => h("option", { value: g.id }, g.name)))));
-  const kinds = h("div", { className: "switch", role: "group" }), systems = h("div", { className: "switch", role: "group" });
+  const kinds = ends(h("div", { className: "switch", role: "group" })), systems = ends(h("div", { className: "switch", role: "group" }));
   const fields = [
     field("Instrument", "pick-group", h("span", { className: "select" }, select), select, "pick"),
     field("Type", "pick-kind", kinds, kinds, "pick"),
@@ -114,10 +134,7 @@ export function picker(): HTMLElement[] {
     });
     if (held) kinds.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
     // (a row scrolled sideways, on a phone: the kind shown brought into it)
-    requestAnimationFrame(() => {
-      const on = kinds.querySelector<HTMLElement>('[aria-pressed="true"]');
-      if (on && kinds.scrollWidth > kinds.clientWidth) kinds.scrollLeft += on.getBoundingClientRect().left - kinds.getBoundingClientRect().left - (kinds.clientWidth - on.offsetWidth) / 2;
-    });
+    centre(kinds, () => kinds.querySelector<HTMLElement>('[aria-pressed="true"]'));
   });
   return fields;
 }

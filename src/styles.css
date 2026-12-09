@@ -138,6 +138,8 @@ body > header {
 .brand { display: flex; align-items: center; gap: 0.625rem; line-height: 1.25rem; text-decoration: none; }
 .brand img { flex: none; width: 1.25rem; height: 1.25rem; }
 .brand:is(:hover, :focus-visible) strong { text-decoration: underline; }
+/* (a finger's room over and under it, where there's no mouse: nothing moves for it) */
+@media (pointer: coarse) { .brand { position: relative; } .brand::after { content: ""; position: absolute; inset: -0.5rem 0; } }
 .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; font-size: 0.75rem; }
 .header-end { display: flex; align-items: center; gap: 1rem; margin-left: auto; font-size: 0.75rem; }
 .pick { display: flex; align-items: center; gap: 0.55rem; }
@@ -146,7 +148,10 @@ body > header {
 /* Each control's name beside it where there's room (a screen reader always has it). */
 @media (max-width: 76rem) { .pick .field-name { display: none; } }
 /* Narrower: the picker in a row of its own, under the name. */
-@media (max-width: 58rem) { .picker { order: 1; flex-basis: 100%; } }
+@media (max-width: 58rem) {
+  .picker { order: 1; flex-basis: 100%; min-width: 0; }
+  .pick { min-width: 0; max-width: 100%; } /* (a family of many kinds: its switch no wider than the row, scrolled inside its border) */
+}
 /* On a phone: the name; the family and how notes are named; which of the family, and
    its system. */
 @media (max-width: 600px) {
@@ -181,6 +186,7 @@ body > header {
 .parts a:hover { color: var(--fg); }
 .parts a[aria-current] { color: var(--card); }
 /* The pill behind the part being read (nav.ts): one, slid from link to link. */
+.parts:not(:has(a)) { display: none; } /* (a view with no parts, the 3D model's: no empty row of them on a phone) */
 .parts-pill { position: absolute; top: 0; left: 0; border-radius: 999px; background: var(--chosen); box-shadow: inset 0 0 0 1px var(--fg); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .parts-pill.sliding { transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.2, 1), width 0.3s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.15s; }
 @media (prefers-reduced-motion: reduce) { .parts a, .parts-pill.sliding { transition: none; } }
@@ -208,15 +214,41 @@ body > header {
   .tabs { transform-origin: 0.9rem 0; } /* (the first tab's name stays under the site's) */
   .parts { transform-origin: 100% 0; }
 }
-/* On a phone: the tabs across the bar, the parts in a row of their own under them (scrolled sideways, if long). */
+/* Under a big screen's width a tab's name is never broken over two lines, nor squeezed: the parts have the room
+   that's left, scrolled sideways if they're long, and the 3D model's tab says "3D" alone. */
+@media (width < 58rem) {
+  .tabs { flex: none; }
+  .tabs a { white-space: nowrap; }
+  .parts { min-width: 0; }
+}
+/* (a phone's tabs have the bar's width to themselves: the whole name from where it fits) */
+.tab-short { display: none; }
+@media (width < 23.5rem), (600px < width < 52rem) {
+  .tab-full { display: none; }
+  .tab-short { display: inline; }
+}
+/* On a phone: the tabs across the bar, the parts in a row of their own under them (scrolled sideways, if long).
+   That row is of the head's lightness, as the tab shown is: the tab joined to it, and it to the view's head. The
+   bar's own shade is the tabs' row's alone. */
 @media (max-width: 600px) {
-  .viewbar { flex-direction: column; gap: 0; }
-  .tabs { gap: 0; margin: 0; }
+  .viewbar { flex-direction: column; gap: 0; background: var(--head); }
+  .tabs { gap: 0; margin: 0 calc(-1 * var(--gutter)); padding-inline: var(--gutter); background: var(--frame); }
   .tabs a { flex: 1; justify-content: center; min-height: 2.5rem; }
   /* (four tabs, where the instrument has a 3D model: smaller, to fit; scrolled sideways on the narrowest) */
   .tabs:has(a[data-view="model"]:not([hidden])) { overflow-x: auto; scrollbar-width: none; }
   .tabs:has(a[data-view="model"]:not([hidden])) a { flex: 1 0 auto; padding: 0 0.4rem; font-size: 0.8rem; }
   .parts { margin: 0 calc(-1 * var(--gutter)); padding: 0.3rem var(--gutter); border-top: 1px solid var(--line); }
+  .parts:is(.more-before, .more-after) { /* (faded at an end: its line over it whole) */
+    mask-image: linear-gradient(#000, #000), linear-gradient(to right, transparent, #000 var(--fade-before, 0px), #000 calc(100% - var(--fade-after, 0px)), transparent);
+    mask-size: 100% 1px, 100% 100%; mask-repeat: no-repeat;
+  }
+}
+@media (max-width: 22.5rem) { .tabs a { padding: 0 0.4rem; font-size: 0.8rem; } } /* (the narrowest: every tab smaller, to fit) */
+/* On a small screen that's short too (a phone on its side) the bar goes up with the page: only a chart's options
+   and the note picker stay, at the top. */
+@media (width < 58rem) and (max-height: 30rem) {
+  :root { --stuck: 0px; }
+  .viewbar { position: static; }
 }
 
 /* ---- The controls (controls.ts) ---- */
@@ -227,10 +259,27 @@ body > header {
   padding: 0 0.75em; border: 0; background: none; color: var(--muted); cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
 }
-.switch button:hover:not(:disabled) { color: var(--fg); }
+.switch button:hover:not(:disabled, [aria-pressed="true"]) { color: var(--fg); } /* (not the one chosen: a tap leaves a phone's "pointer" on it, and its name would go dark on its dark ground) */
 .switch button:disabled { opacity: 0.4; cursor: default; }
 .switch button[aria-pressed="true"] { background: var(--chosen); color: var(--card); font-weight: 500; box-shadow: inset 0 0 0 1px var(--fg); }
 .switch button:focus-visible { outline-offset: 1px; }
+/* Under a big screen's width a switch too long for its place is scrolled sideways inside its border, never
+   wrapped: the header's kinds, a note picker's registers. */
+@media (width < 58rem) {
+  .switch { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .switch button { flex: none; white-space: nowrap; }
+  .switch button:focus-visible { outline-offset: -1px; } /* (within the switch, which cuts what's past its border now) */
+}
+/* Whatever is scrolled sideways in its place fades out where there's more of it past an end (dom.ts: ends): a
+   switch, a chart's options, the note picker's notes, the bar's parts. A switch isn't rounded off there, as if
+   it ended: it's cut straight. */
+.more-before { --fade-before: 1.75rem; }
+.more-after { --fade-after: 1.75rem; }
+:is(.more-before, .more-after) {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-before, 0px), #000 calc(100% - var(--fade-after, 0px)), transparent);
+}
+.switch.more-before { border-start-start-radius: 0; border-end-start-radius: 0; }
+.switch.more-after { border-start-end-radius: 0; border-end-end-radius: 0; }
 /* A list to choose from: a native select, drawn as a pill with a chevron. */
 .select { position: relative; display: inline-flex; }
 .select select {
@@ -253,7 +302,9 @@ body > header {
 @media (pointer: coarse) {
   .switch button { min-height: 2.25rem; padding: 0 0.9em; }
   .select select, .slider { min-height: calc(2.25rem + 6px); }
+  .slider input { height: 2.25rem; } /* (its line as it was, with room over and under it to take hold of) */
 }
+@media (pointer: coarse) and (width < 58rem) { .finger-note { min-height: 2.25rem; } } /* (a small screen's are drawn smaller when they're stuck) */
 
 /* ---- A view ---- */
 
@@ -278,32 +329,82 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
   display: flex; flex-direction: column; gap: 0.75rem; margin-top: -2.25rem; padding-block: 2.25rem;
   background: var(--head); box-shadow: 0 0 0 100vmax var(--head); clip-path: inset(0 -100vmax);
 }
-.view-head.pictured { flex-direction: row; align-items: stretch; gap: 3rem; }
 .view-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; }
-.view-picture { position: relative; flex: none; width: 15rem; min-height: 8.5rem; }
+/* Under a big screen's width, less room around a view's parts: a phone's screen is short. What's stuck there is
+   made wider as it's made smaller, to reach the screen's edge still: never the page with it. */
+@media screen and (width < 58rem) {
+  main { overflow-x: clip; }
+  .view-head { padding-block: 1.5rem; }
+  :is(.view, .home-body) > section { padding-block: 1.5rem; }
+  .fingerings.view > section { padding-block: 2.5rem 0.5rem; } /* (as much between two registers, most of it over each: its name clears the options stuck there) */
+}
+/* A chart's picture is at the view's top corner, beside its words and its options (which don't reach it), not a
+   row of the head: the options come right under the words. It's the view's (chart.ts), over the options' surface,
+   and goes up with the page under the bar. Only where there's room for it beside the options. */
+.chart.view { position: relative; }
+.view-picture { position: absolute; z-index: 2; top: 0; right: 0; width: 15rem; height: max(8.5rem, var(--words, 0px)); pointer-events: none; } /* (chart.ts: --words) */
 .view-picture .keys.sketch { inset: 0; width: 100%; height: 100%; object-position: right center; }
-@media (max-width: 52rem) { .view-picture { display: none; } }
+.view-head.pictured .view-words { padding-right: 18rem; }
+@media (width < 52rem) {
+  .view-picture { display: none; }
+  .view-head.pictured .view-words { padding-right: 0; }
+}
 .lede { color: var(--muted); }
 .options { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; margin-top: 0.5rem; }
 /* A chart's options, at its head's foot and of its surface: they stay under the bar as the page is scrolled,
    smaller (chart.ts: .stuck). Their box keeps its size, so nothing under it moves: the names fade, the controls
    move up into their room, and the surface is cut shorter. */
 .view-head:has(.stick-mark) { position: relative; padding-bottom: 1.25rem; }
-.stick-mark { position: absolute; left: 0; bottom: calc(var(--stuck) - 1px); width: 1px; height: 1px; visibility: hidden; pointer-events: none; }
+/* (kept inside the head's own box, where a head shorter than the bars are tall, or nothing stuck over it, would
+   have it out: the head is cut to its box, and a mark that's cut away is never seen to leave the window) */
+/* (as tall as the head down to there, not a dot at its foot: the page can jump from over a dot to under it, a
+   part's link followed from the top of a head taller than the screen, and a dot is never seen to cross) */
+.stick-mark { position: absolute; left: 0; top: 0; bottom: clamp(0px, var(--stuck) - 1px, 100% - 1px); width: 1px; visibility: hidden; pointer-events: none; }
 .options-bar {
   position: sticky; top: calc(var(--stuck) - 1px); z-index: 2;
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; margin-top: calc(-1px - var(--view-gap, 0px)); padding: 1px 0 2.25rem;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; margin-top: -1px; padding: 1px 0 2.25rem;
   background: var(--head); box-shadow: 0 0 0 100vmax var(--head); clip-path: inset(0 -100vmax);
   transform-origin: left top; transition: clip-path 0.2s ease-out, transform 0.2s ease-out;
 }
+.options-row { display: contents; } /* (a small screen's: below) */
 .options-bar .field { gap: 0; }
 .options-bar .field-name { display: block; height: 1rem; margin-bottom: 0.25rem; line-height: 1rem; transition: opacity 0.15s; }
 .options-bar .field > :not(.field-name) { transition: transform 0.2s ease-out; }
 .options-bar.stuck { clip-path: inset(0 -100vmax 2.6rem -100vmax); }
-@media (pointer: fine) { .options-bar.stuck { transform: scale(0.82); } } /* (the controls themselves smaller too, where a finger needn't find them) */
+@media (pointer: fine), (width < 58rem) { .options-bar.stuck { transform: scale(0.82); } } /* (the controls themselves smaller too: with a mouse, and where the screen is small) */
 .options-bar.stuck .field-name { opacity: 0; }
 .options-bar.stuck .field > :not(.field-name) { transform: translateY(-0.8rem); }
-@media (prefers-reduced-motion: reduce) { .options-bar, .options-bar * { transition: none; } }
+/* (the overview's small cards come closer under them: less of the surface under the controls, and as much less cut) */
+.overview .options-bar { padding-bottom: 1.25rem; }
+.overview .options-bar.stuck { clip-path: inset(0 -100vmax 1.6rem -100vmax); }
+/* Under a big screen's width they stay one row, from edge to edge, scrolled sideways where they don't fit (a
+   phone): wrapped, they'd be three rows stuck over the chart. */
+@media (width < 58rem) {
+  /* (the room under them is the first register's too: its name that much nearer) */
+  /* (its width changes with its size as it sticks and comes unstuck, in step: it's from edge to edge all the while) */
+  .options-bar {
+    display: block; width: calc(100% + 2 * var(--gutter)); margin: -1px calc(-1 * var(--gutter)) -1.25rem; padding: 1px 0 1.25rem;
+    transition: clip-path 0.2s ease-out, transform 0.2s ease-out, width 0.2s ease-out;
+  }
+  .options-row {
+    display: flex; align-items: flex-end; gap: 1rem; padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; transition: padding 0.2s ease-out;
+    margin-block: -4px; padding-block: 4px; /* (room in it for a focus ring, which it would cut) */
+  }
+  .options-bar .field { flex: none; }
+  .options-bar .field-name { white-space: nowrap; }
+  /* (stuck and smaller: as much wider, so the row still ends at the screen's edge) */
+  .options-bar.stuck { width: calc((100% + 2 * var(--gutter)) / 0.82); clip-path: inset(0 -100vmax 1.6rem -100vmax); }
+  .options-bar.stuck .options-row { padding-inline: calc(var(--gutter) / 0.82); }
+}
+/* (a phone's Range says "Extended" alone, its "Include" kept for a screen reader: the Fingerings' two switches
+   side by side on the narrowest, nothing of them past the screen's edge, and more of the Overview's slider in sight) */
+@media (max-width: 600px) {
+  .options-row { gap: 0.75rem; }
+  .options-bar .switch button { padding-inline: 0.7em; }
+  .switch .lead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .switch button:has(.lead) { text-transform: capitalize; }
+}
+@media (prefers-reduced-motion: reduce) { .options-bar, .options-bar .options-row, .options-bar .field-name, .options-bar .field > :not(.field-name) { transition: none; } }
 .view section { display: flex; flex-direction: column; gap: 1.25rem; }
 .about { color: var(--muted); }
 
@@ -415,6 +516,21 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .voices-part .reach::before { top: -1.5px; }
 .voices-part .reach::after { bottom: -1px; }
 @media (max-width: 600px) { .ranges { --picture: 3.25rem; --col: 2.25rem; } .range-plot.scale { width: 1.5rem; } .scale-mark span { display: none; } } /* (the octaves' C alone: room for the instruments) */
+/* Under a big screen's width the registers aren't a part of their own beside the scale (on a phone they and the
+   scale were over half the screen, the instruments a few columns in what was left): each register's bar is the
+   first column of its own instruments (home.ts), under its name, and the scale alone stays put. The lines from a
+   register's ends are the chart's there, not its bar's, which goes by with its instruments. */
+.voice-column, .ranges-lines .voice-line { display: none; }
+@media screen and (width < 58rem) {
+  .voices-part { display: none; }
+  .ranges-groups .voice-column { display: block; }
+  .ranges-groups .reach.of-voice { border-color: var(--voice); background: var(--voice); }
+  .ranges-groups .ranges-label { padding-left: 1rem; text-align: start; } /* (a register's name over its bar, at its instruments' start: in their middle it's off a phone's screen) */
+  .ranges-lines .voice-line {
+    display: block; bottom: calc((var(--at) - var(--low)) * var(--unit) - 0.5px); height: 1.5px;
+    background: repeating-linear-gradient(to right, color-mix(in srgb, var(--voice) 25%, transparent) 0 4.5px, transparent 4.5px 7.5px);
+  }
+}
 
 /* The same chart with pitch across (the Pitch switch's "Across"): a row an instrument (its drawing, its name, its
    bar), high notes at the left, low at the right; the scale's row stays at the top as the rows go by, and under it
@@ -515,10 +631,10 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
   margin: 0 calc(-1 * var(--gutter)); padding: 0.55rem var(--gutter); background: var(--bg); border-block: 1px solid var(--line); font-size: 0.75rem;
 }
 .stepper-in { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; }
-/* Stuck there (main.ts: .stuck), with a mouse, it's smaller, as a chart's options are and the bars over it: its
-   box keeps its size, so nothing under it moves; what's in it shrinks towards its top, and it's cut shorter, its
-   line drawn at its new foot. */
-@media (pointer: fine) {
+/* Stuck there (main.ts: .stuck), with a mouse or on a small screen, it's smaller, as a chart's options are and
+   the bars over it: its box keeps its size, so nothing under it moves; what's in it shrinks towards its top, and
+   it's cut shorter, its line drawn at its new foot. */
+@media (pointer: fine), (width < 58rem) {
   .stepper { clip-path: inset(0); transition: clip-path 0.2s ease-out; }
   .stepper::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--line);
@@ -554,10 +670,35 @@ main { max-width: var(--page); margin: 0 auto; padding: 2.25rem var(--gutter) 0;
 .finger-note[aria-pressed="true"] { border-color: var(--fg); background: var(--fg); color: var(--card); }
 .finger-note .other-name { color: inherit; font-weight: 400; }
 .stepper .field-name { margin-right: 0.3rem; white-space: nowrap; }
-@media (max-width: 600px) {
+/* Under a big screen's width its notes are one row, from edge to edge and scrolled sideways (wrapped, with the
+   registers wrapped too, they were up to five rows: a third of a phone's screen, stuck over the drawing); the
+   registers a switch scrolled inside its border, their key under it. */
+@media (width < 58rem) {
+  .stepper { padding-block: 0.4rem; }
   .stepper .field-name { display: none; } /* (the group is named for a screen reader) */
-  .stepper .switch { max-width: 100%; flex-wrap: wrap; }
-  .stepper .switch button { white-space: nowrap; }
+  .stepper-in { gap: 0.3rem; transform-origin: 0 -0.4rem; }
+  .register-picker:not([hidden]) { flex: 0 0 100%; grid-template-columns: minmax(0, 1fr); transition: flex-basis 0.2s ease-out, max-width 0.2s ease-out; }
+  .register-picker .switch { flex-wrap: nowrap; overflow-x: auto; }
+  .register-picker .extended-run { flex: none; flex-wrap: nowrap; max-width: none; }
+  .finger-notes {
+    flex: none; flex-wrap: nowrap; width: calc(100% + 2 * var(--gutter)); margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter);
+    overflow-x: auto; scrollbar-width: none;
+    margin-block: -4px; padding-block: 4px; /* (room in it for a note's focus ring, which it would cut) */
+  }
+  .finger-note { flex: none; }
+  /* (stuck, the registers' key goes, as the names of a chart's options do, and the notes come up into its room:
+     the bar that much shorter) */
+  .register-key { height: 1rem; transition: opacity 0.15s; }
+  .finger-notes { transition: transform 0.2s ease-out, width 0.2s ease-out, margin 0.2s ease-out, padding 0.2s ease-out; }
+  .stepper.stuck .register-key { opacity: 0; }
+  .stepper.stuck:has(.register-picker:not([hidden]) .register-key) { clip-path: inset(0 0 calc(18% + 1.025rem) 0); }
+  .stepper.stuck:has(.register-picker:not([hidden]) .register-key)::after { bottom: calc((100% + 2px) * 0.18 - 1px + 1.025rem); }
+  .stepper.stuck:has(.register-picker:not([hidden]) .register-key) .finger-notes { transform: translateY(-1.25rem); }
+  @media (prefers-reduced-motion: reduce) { .register-key, .finger-notes, .register-picker:not([hidden]) { transition: none; } }
+  /* (stuck and smaller: as much wider, so the switch has the screen's width still and the row still runs from edge
+     to edge; the width changing in step with the size, so they do all the while) */
+  .stepper.stuck .register-picker { flex-basis: calc(100% / 0.82); max-width: calc(100% / 0.82); }
+  .stepper.stuck .finger-notes { width: calc((100% + 2 * var(--gutter)) / 0.82); margin-inline: calc(-1 * var(--gutter) / 0.82); padding-inline: calc(var(--gutter) / 0.82); }
 }
 
 /* The instrument, and beside it its diagram (and the note fingered); a long instrument lying down (a flute, on
@@ -635,7 +776,13 @@ a.rung-name::after { content: ""; position: absolute; inset: 0; } /* (the whole 
 /* The cards, as many to a row as fit at the size chosen (the slider's: controls.ts). */
 .notes { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-fingerings, 19.5rem)), 1fr)); }
 .overview .notes { gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-overview, 4.5rem)), 1fr)); }
-.overview.view { --view-gap: 2rem; gap: var(--view-gap); }
+/* (its registers are a row or two of small cards each: close to one another, not a page's part each. The room is
+   over each, not under: a register's link brings its top under the bar, and its name must clear the options
+   stuck there) */
+@media screen { /* (printed, a register has no room of its own: the print's rules) */
+  .overview.view > section { padding-block: 2.5rem 0; }
+  .overview.view > section:last-child { padding-bottom: 2.5rem; }
+}
 .overview .register { gap: 0.6rem; }
 
 /* A card. What's in it is sized from its width (the diagrams, below). */
@@ -831,7 +978,7 @@ footer h2 { margin-bottom: 1rem; font-size: 0.65rem; font-weight: 400; letter-sp
   .mapping-panel { position: static !important; }
   /* A chart is its cards alone, register by register: each under its name and its range, three cards to a row
      (the overview's small ones, eight), each as tall as what's in it. No head, no footer. */
-  body:has(.chart) footer, .chart .view-head, .chart .register-head .about { display: none; }
+  body:has(.chart) footer, .chart .view-head, .chart .view-picture, .chart .register-head .about { display: none; }
   .chart.view { display: block; }
   .chart .register { display: block; margin: 0 0 1.75rem; padding: 0; background: none; box-shadow: none; clip-path: none; }
   .chart .register-head { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 0.75rem; margin-bottom: 0.6rem; }

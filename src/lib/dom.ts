@@ -19,6 +19,41 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props<HT
   return e;
 }
 
+// A row scrolled sideways in its place (a switch too long for it): marked where there's more of it past an end
+// (.more-before, .more-after), for the styles to end it straight there, faded. Looked at again as it's scrolled,
+// as its room changes and as what's in it does. What the keyboard goes to in it is brought clear of the fades (a
+// browser may leave it half under one).
+export function ends<E extends HTMLElement>(row: E): E {
+  const mark = () => {
+    const past = row.scrollWidth - row.clientWidth;
+    row.classList.toggle("more-before", row.scrollLeft > 1);
+    row.classList.toggle("more-after", past - row.scrollLeft > 1);
+  };
+  row.addEventListener("scroll", mark, { passive: true });
+  new ResizeObserver(mark).observe(row);
+  new MutationObserver(mark).observe(row, { childList: true });
+  row.addEventListener("focusin", (e) => {
+    const at = e.target as HTMLElement;
+    if (row.scrollWidth <= row.clientWidth || !at.matches(":focus-visible")) return;
+    const box = row.getBoundingClientRect(), on = at.getBoundingClientRect(), drawn = box.width / row.offsetWidth || 1;
+    const fade = (1.75 * parseFloat(getComputedStyle(document.documentElement).fontSize) + 4) * drawn; // (the styles' fade, and a focus ring)
+    row.scrollLeft += (Math.min(0, on.left - box.left - fade) + Math.max(0, on.right - box.right + fade)) / drawn;
+  });
+  return row;
+}
+
+// The one chosen in a row scrolled sideways, brought to the row's middle once it's laid out (the row may be drawn
+// smaller than it's laid out: a stuck bar's).
+export const centre = (row: HTMLElement, chosen: () => HTMLElement | null | undefined) => requestAnimationFrame(() => {
+  const on = chosen();
+  if (!on || row.scrollWidth <= row.clientWidth) return;
+  const box = row.getBoundingClientRect(), at = on.getBoundingClientRect();
+  row.scrollLeft += (at.left + at.width / 2 - box.left - box.width / 2) / (box.width / row.offsetWidth || 1);
+});
+
+// Once the page is idle: for what's made or fetched ahead of being asked for.
+export const idle = (run: () => void) => { if ("requestIdleCallback" in window) requestIdleCallback(run); else setTimeout(run, 1000); };
+
 export const clearance = () => parseFloat(getComputedStyle(document.querySelector("main")!).scrollMarginTop) || 0;
 
 const SVG = "http://www.w3.org/2000/svg";

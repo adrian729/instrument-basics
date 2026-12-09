@@ -4,7 +4,7 @@
 // and its registers on a line, each where it sits in the range and a link into the chart.
 import type { Instrument, Shown } from "../data/instruments";
 import type { Note } from "../data/types";
-import { h } from "../lib/dom";
+import { centre, ends, h } from "../lib/dom";
 import { fromMidi, intervalWords, keyOf, midi, nameText, rangeText, soundingRange } from "../lib/notes";
 import { press, pressed } from "../notations/art";
 import { viewHref } from "../state";
@@ -101,7 +101,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   // The note picker: the register chosen, and a button for each of its notes (pressed again, it lets go).
   const starts = i.registers.map((_, n) => i.registers.slice(0, n).reduce((sum, r) => sum + r.notes.length, 0));
   let picked = -1, register = i.registers.findIndex(r => !r.technique);
-  const switchBar = h("div", { className: "switch", role: "group", ariaLabel: "Register" });
+  const switchBar = ends(h("div", { className: "switch", role: "group", ariaLabel: "Register" }));
   let extendedRun: HTMLDivElement | undefined;
   const registerButtons = i.registers.map((r, n) => {
     const button = h("button", {
@@ -121,7 +121,7 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
     switchBar,
     i.registers.some(r => r.technique) && h("span", { className: "register-key" },
       h("span", { className: "register-key-swatch", ariaHidden: "true" }), "Extended range"));
-  const noteRow = h("div", { className: "finger-notes", role: "group", ariaLabel: "Note" });
+  const noteRow = ends(h("div", { className: "finger-notes", role: "group", ariaLabel: "Note" }));
   const mapping = h("div", { className: `mapping${drawing.querySelector(".wide") ? " wide" : ""}` }, drawing, h("div", { className: "mapping-panel" }, diagram, shown));
 
   // A key pointed at (or tapped: it stays, until another tap) lit on the drawing and the diagram, the rest dimmed.
@@ -141,6 +141,8 @@ export function guide(i: Instrument, onOpen: (n: Note<Shown>) => void): Guide {
   // The register's notes, in the naming chosen.
   function fill() {
     registerButtons.forEach((button, n) => button.setAttribute("aria-pressed", String(n === register)));
+    centre(switchBar, () => registerButtons[register]); // (a phone's registers, scrolled sideways: the next ones into sight)
+    noteRow.scrollLeft = 0; // (a phone's row of notes, scrolled sideways: another register's from its first)
     noteRow.replaceChildren(...i.registers[register].notes.map((n, at) => {
       const index = starts[register] + at;
       return h("button", { type: "button", className: "finger-note", dataset: { index: String(index) }, attrs: { "aria-pressed": String(index === picked) }, onclick: () => show(index === picked ? -1 : index) }, ...shortName(n.pitch));

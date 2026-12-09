@@ -10,14 +10,11 @@
 import { axisSwitch, bySwitch } from "../controls";
 import { INSTRUMENTS, SECTIONS, VOICES, type Instrument, type InstrumentId, type Voice } from "../data/instruments";
 import type { Pitch } from "../data/types";
-import { h } from "../lib/dom";
+import { h, idle } from "../lib/dom";
 import { hertz, intervalWords, keyOf, midi, nameText, soundingRange, spoken } from "../lib/notes";
 import { choices, lastOpened, viewHref, type Axis } from "../state";
 import { inPage } from "./nav";
 import { registerTags } from "./tags";
-
-// When the page has nothing else to do.
-const idle = (run: () => void) => { if ("requestIdleCallback" in window) requestIdleCallback(run); else setTimeout(run, 1000); };
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 // What an instrument sounds: its lowest and highest notes as numbers (a semitone a step), and in words.
@@ -115,13 +112,18 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
     const wholeOf = (v: (typeof VOICES)[number]) => `${v.name}: ${said(v.low)} – ${said(v.high)}, ${Math.round(hertz(v.low))}–${Math.round(hertz(v.high))} Hz`;
     const octaves = Array.from({ length: top - low + 1 }, (_, n) => low + n).filter((n) => n % 12 === 0)
       .map((n) => ({ at: n, pitch: { letter: "C", sharp: false, octave: n / 12 - 1 } as Pitch }));
-    const lines = h("div", { className: "ranges-lines", ariaHidden: "true" }, ...octaves.map((o) => h("span", { style: `--at: ${o.at}` })));
+    // (a small screen has no room for the registers beside the instruments: there each register's bar is the first
+    // column of its own instruments, and the lines from its ends are the chart's, not its bar's. The styles show
+    // the one or the other.)
+    const lines = h("div", { className: "ranges-lines", ariaHidden: "true" }, ...octaves.map((o) => h("span", { style: `--at: ${o.at}` })),
+      ...VOICES.flatMap((v) => [midi(v.low), midi(v.high) + 1].map((at) => h("span", { className: "voice-line", dataset: { voice: v.id }, style: `--at: ${at}` }))));
+    const voiceBar = (v: (typeof VOICES)[number], ...before: HTMLElement[]) => {
+      const whole = wholeOf(v);
+      return h("li", { className: before.length ? "voice-column" : "", title: whole, dataset: { voice: v.id } }, ...before, h("span", { className: "visually-hidden" }, spoken(whole)), bar(midi(v.low), midi(v.high), v.name, [said(v.low), said(v.high)], "of-voice"));
+    };
     const voicesPart = h("div", { className: "ranges-part voices-part" },
       h("h3", { className: "ranges-label" }, "Registers"),
-      h("ul", { className: "range-columns" }, ...VOICES.map((v) => {
-        const whole = wholeOf(v);
-        return h("li", { title: whole, dataset: { voice: v.id } }, h("span", { className: "visually-hidden" }, spoken(whole)), bar(midi(v.low), midi(v.high), v.name, [said(v.low), said(v.high)], "of-voice"));
-      })));
+      h("ul", { className: "range-columns" }, ...VOICES.map((v) => voiceBar(v))));
     const scale = h("div", { className: "ranges-part scale-part", ariaHidden: "true" },
       h("p", { className: "ranges-label" }, "Pitch"),
       h("div", { className: "range-plot scale" }, ...octaves.map((o) => h("span", { className: "scale-mark", style: `--at: ${o.at}` }, h("b", {}, said(o.pitch)), h("span", {}, ` ${Math.round(hertz(o.pitch))} Hz`)))));
@@ -182,7 +184,7 @@ export function home(onOpen: (id: InstrumentId) => void): Home {
     const groups = byVoice
       .map((g) => h("li", { className: "ranges-part", style: `flex-grow: ${g.of.length}`, dataset: { voice: g.v.id } },
         h("h3", { className: "ranges-label" }, h("span", {}, g.v.name)),
-        h("ul", { className: "range-columns" }, ...g.of.map(column))));
+        h("ul", { className: "range-columns" }, voiceBar(g.v, h("span", { className: "range-picture" })), ...g.of.map(column))));
     // The instruments, scrolling sideways: each edge faded where there's more past it.
     const pane = h("div", { className: "ranges-scroll" }, h("ol", { className: "ranges-groups" }, ...groups));
     const edges = () => {
