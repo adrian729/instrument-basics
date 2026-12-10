@@ -7,7 +7,7 @@ export default defineConfig(({mode}) => ({
   plugins: [compactDrawings(), compactModels()],
   build: {
     target: "es2022", assetsInlineLimit: 0,
-    rolldownOptions: { input: ["index.html", "palette.html", "reviews/trumpet-model.html", "reviews/flute-model.html", "reviews/piccolo-model.html", ...(mode === "model-review" ? ["reviews/model-comparison.html"] : [])] },
+    rolldownOptions: { input: ["index.html", "palette.html", "reviews/trumpet-model.html", "reviews/flute-model.html", "reviews/piccolo-model.html", "reviews/sound-lab.html", ...(mode === "model-review" ? ["reviews/model-comparison.html"] : [])] },
   },
   server: { port: 5174, strictPort: true },
   preview: { port: 8899, strictPort: true },

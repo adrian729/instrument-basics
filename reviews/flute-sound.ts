@@ -3,6 +3,8 @@ import { parsePitch, type Register } from "../src/data/types";
 import type { Transposition } from "../src/data/instrument";
 import { hertz, soundingRange } from "../src/lib/notes";
 import type { FluteFingering } from "../src/notations/flute/notation";
+import { modelSound } from "./model-sound";
+import { TIMBRES } from "./voice";
 
 // These are reference ventings for recognizing a written fingering. Only the
 // physical contact solver can rotate metal or change an observed pad state.
@@ -54,9 +56,9 @@ export function fluteSound(
       }
     }
   }
-  let context: AudioContext | undefined;
-  let tone: OscillatorNode | undefined;
-  let gain: GainNode | undefined;
+  // (the voice of the flute of its size: the piccolos' from an octave up, the alto flute's under the concert flute)
+  const size = transposition.semitones > 6 ? "piccolo" : transposition.semitones < 0 ? "alto-flute" : "flute";
+  const sound = modelSound(enabled, { ...TIMBRES[size], flute: transposition.semitones });
   let seats = "";
   let preset = "";
 
@@ -68,26 +70,8 @@ export function fluteSound(
     const pitch = note && parsePitch(note);
     output.value = !pitch ? "" : transposition.semitones
       ? "Written " + label + " · sounds " + soundingRange(pitch, pitch, transposition) : "Sounds " + label;
-    if (!context || !gain || !tone) return;
-    const time = context.currentTime;
-    gain.gain.cancelScheduledValues(time);
-    gain.gain.setTargetAtTime(enabled.checked && note && !document.hidden ? .075 : 0, time, .018);
-    if (pitch) tone.frequency.setTargetAtTime(hertz(pitch, transposition.semitones), time, .008);
+    sound(pitch ? hertz(pitch, transposition.semitones) : 0);
   }
-  enabled.addEventListener("change", () => {
-    if (enabled.checked && !context) {
-      context = new AudioContext();
-      tone = context.createOscillator();
-      gain = context.createGain();
-      gain.gain.value = 0;
-      tone.setPeriodicWave(context.createPeriodicWave(new Float32Array(4), new Float32Array([0, 1, .12, .055])));
-      tone.connect(gain).connect(context.destination);
-      tone.start();
-    }
-    if (enabled.checked && context) void context.resume();
-    render();
-  });
-  document.addEventListener("visibilitychange", render);
   return {
     prepare,
     observe(closed: string[], selected: string) {

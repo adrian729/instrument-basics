@@ -9,7 +9,9 @@ import { hertz, midi, nameText } from "../src/lib/notes";
 import { valvesAlone } from "../src/notations/valves/diagram";
 import type { ValveFingering } from "../src/notations/valves/notation";
 import { BrassAction, brassTouch } from "./brass-action";
-import { brassTone, freePitch, playingChart, slideDraw } from "./brass-music";
+import { freePitch, playingChart, slideDraw } from "./brass-music";
+import { modelSound } from "./model-sound";
+import { TIMBRES } from "./voice";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pitchLabel = (hz: number) => {
@@ -33,7 +35,7 @@ export function bindBrassPlayer(viewer: ModelViewerElement, model: BrassModelId,
   const noteList = element("note-list"), chart = element<HTMLFieldSetElement>("chart");
   const fingeringPanel = element("fingering");
   const soundEnabled = element<HTMLInputElement>("sound");
-  const sound = brassTone(soundEnabled);
+  const sound = modelSound(soundEnabled, TIMBRES[model]);
   const buttons = new Map<string, HTMLButtonElement>();
   const presets = new Map<string, {note: string; pitch: Pitch; fingering: ValveFingering}>();
   const shortcuts = new Map<string, string>();

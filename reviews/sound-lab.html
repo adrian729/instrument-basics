@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="./sound-lab.css">
+  <title>Sound lab</title>
+</head>
+<body>
+  <main>
+    <h1>Sound lab</h1>
+    <p class="about">The instruments' voices alone, to judge by ear: the ones the 3D models play. Everything is made in the browser as it plays: nothing is sampled or downloaded. Each is what was measured on recorded notes (none of the recordings is here: only numbers taken from them). Flutes: the harmonics of every note at every loudness, the breath and the vibrato, from 760 flute notes; the piccolo's low notes set against a dozen recorded piccolo notes. Brass: every note's wave from very soft to very loud, how it speaks and brightens, from 414 trumpet notes and 804 tuba notes; the other brass take after one of the two.</p>
+    <section>
+      <h2 id="instrument-label">Instrument</h2>
+      <div class="segmented" id="instruments" role="radiogroup" aria-labelledby="instrument-label"></div>
+    </section>
+    <section>
+      <h2>Layers</h2>
+      <div class="ticks" id="layers"></div>
+      <div class="chips">
+        <button type="button" id="none">None</button>
+        <button type="button" id="all">All</button>
+      </div>
+    </section>
+    <section id="tone" hidden>
+      <h2>Flute tone, to set by ear</h2>
+      <label class="slider wide"><span class="field-name">Upper harmonics</span><input id="tone-rich" type="range" min="-18" max="10" step="1" value="0"><output for="tone-rich"></output></label>
+      <label class="slider wide"><span class="field-name">Breath noise</span><input id="tone-air" type="range" min="-18" max="12" step="1" value="0"><output for="tone-air"></output></label>
+      <label class="slider wide"><span class="field-name">Time to speak</span><input id="tone-attack" type="range" min="20" max="250" step="5" value="100"><output for="tone-attack"></output></label>
+      <label class="slider wide"><span class="field-name">Unsteadiness</span><input id="tone-sway" type="range" min="0" max="200" step="5" value="100"><output for="tone-sway"></output></label>
+      <label class="slider wide"><span class="field-name">Vibrato depth</span><input id="tone-vibrato" type="range" min="0" max="150" step="5" value="100"><output for="tone-vibrato"></output></label>
+      <p class="about">Each starts where the model is now. Upper harmonics: lower is purer, higher is reedier. A change is heard as the slider moves, on the note sounding; the time to speak, on the next note.</p>
+    </section>
+    <section>
+      <h2>Playing</h2>
+      <label class="slider"><span class="field-name">Breath</span><input id="breath" type="range" min="0" max="1" step=".01" value=".6"><output for="breath"></output></label>
+      <label class="slider"><span class="field-name">Volume</span><input id="volume" type="range" min="0" max="1" step=".01" value=".6"><output for="volume"></output></label>
+    </section>
+    <section>
+      <h2 id="octave-label">Written octave</h2>
+      <div class="segmented" id="octaves" role="radiogroup" aria-labelledby="octave-label" aria-keyshortcuts="Z X"></div>
+      <div id="keys" role="group" aria-label="Notes"></div>
+      <output id="heard" aria-label="Sounding pitch" aria-live="polite"></output>
+      <div class="ticks">
+        <label><input id="latch" type="checkbox">Latch</label>
+        <label title="A note pressed while another sounds is slurred from it. Unticked, every note is tongued."><input id="slur" type="checkbox" checked>Slur held notes</label>
+      </div>
+      <div class="chips">
+        <button type="button" id="tongued">Arpeggio, tongued</button>
+        <button type="button" id="slurred">Arpeggio, slurred</button>
+        <button type="button" id="long">Long note</button>
+      </div>
+      <p class="about">Keys <kbd>A</kbd> to <kbd>K</kbd> play the white notes and <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> the black ones. <kbd>Z</kbd> and <kbd>X</kbd> change octave.</p>
+    </section>
+  </main>
+  <script type="module" src="./sound-lab.ts"></script>
+</body>
+</html>

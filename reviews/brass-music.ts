@@ -31,28 +31,3 @@ export function freePitch(fundamental: number, harmonic: number, down: Set<strin
   }
   return fundamental * harmonic / ratio;
 }
-
-export function brassTone(enabled: HTMLInputElement) {
-  let ctx: AudioContext | undefined, oscillator: OscillatorNode | undefined, volume: GainNode | undefined;
-  let hz = 0;
-  function update(frequency: number) {
-    hz = frequency;
-    if (!ctx || !volume || !oscillator) return;
-    if (hz) oscillator.frequency.setTargetAtTime(hz, ctx.currentTime, .008);
-    volume.gain.setTargetAtTime(hz && enabled.checked && !document.hidden ? .075 : 0, ctx.currentTime, .014);
-  }
-  enabled.addEventListener("change", () => {
-    if (enabled.checked && !ctx) {
-      ctx = new AudioContext();
-      oscillator = ctx.createOscillator();
-      oscillator.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .52, .31, .17, .08, .04])));
-      volume = ctx.createGain();
-      volume.gain.value = 0;
-      oscillator.connect(volume).connect(ctx.destination);
-      oscillator.start();
-    }
-    if (enabled.checked) void ctx?.resume();
-    update(hz);
-  });
-  return update;
-}

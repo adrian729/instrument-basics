@@ -1,0 +1,24 @@
+@import "./model-viewer.css";
+
+/* The sound lab: the models' controls, with no model. One column that scrolls, as a page does. */
+html, body { height: auto; }
+body { overflow: auto; background: var(--bg); }
+main { display: flex; flex-direction: column; gap: 1.5rem; height: auto; max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; overflow: visible; }
+h1 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--fg); }
+section { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; }
+section > h2 { margin: 0; }
+.segmented { flex-wrap: wrap; }
+.ticks { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; }
+.chips button { min-height: 2rem; border-radius: .5rem; }
+.slider { display: grid; grid-template-columns: 4.5rem minmax(0, 16rem) 2.5rem; align-items: center; gap: .75rem; width: 100%; }
+.slider.wide { grid-template-columns: 8.5rem minmax(0, 16rem) 4rem; }
+input[type="range"] { accent-color: var(--accent-35); }
+kbd { padding: 0 .3em; border: 1px solid var(--line); border-radius: 3px; font: inherit; color: var(--fg); }
+
+/* An octave of notes and the next one's first, the black notes darker; the one sounding filled. */
+#keys { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: .25rem; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+#keys button { min-height: 4rem; padding: 0; border: 1px solid var(--accent-35); border-radius: .5rem; background: var(--accent-95); color: var(--accent-35); touch-action: none; }
+#keys button.sharp { background: var(--accent-65); color: var(--accent-20); }
+#keys button[aria-pressed="true"] { background: var(--accent-20); border-color: var(--accent-20); color: var(--accent-95); font-weight: 500; }
+#keys button:disabled { opacity: .3; }
+#heard { min-height: 1.5em; font-weight: 500; color: var(--fg); }

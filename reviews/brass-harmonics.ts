@@ -1,0 +1,103 @@
+// A brass instrument's harmonics, as measured on the Philharmonia Orchestra's sound samples (the recordings
+// themselves are not here: only these numbers, taken from them). For every note, at each loudness it was
+// recorded at, the level of each harmonic that stands within 60 dB of the note: the median of the takes of the
+// note and of the notes a semitone either side, in decibels under the note's whole level, one character each
+// (0 to 9, A to Z, a to z: 0 to 61 dB). A row is a note; in it, a loudness after another, softest first.
+const DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+type Table = { first: number; at: number[]; notes: string[] }; // (first: the first row's MIDI note; at: how hard each loudness is blown, 0 to 1)
+const TABLES = {
+  // 414 plainly played notes, E3 to D6, very soft, loud and very loud
+  trumpet: { first: 52, at: [0, .8, 1], notes: `
+A64HFBDFISQUaXginilrpprvwzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzGH3HB9DCCGLJGJLNOQSVXWWaifgkjmnnonsoorsrtystxzzzzzzzzzzzzzzGJ3FCAFCEGHLDHLLIIORWVTYgZafhheYehfjninglmnmntutrssxwwzxzzw
+A93HE9CGMZUYZeiiolnrpqvzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzHI4I6BCCFHKMJJMNOQSVVUVdmnhkmmnmonqoorsstzvtyzzzzzzzzzzzzzzHJ4H7BHCDMILKILLFJPUXWTZgaahhhfYfifiojnhmlqmnuxusnsyxwzyzzx
+76GEB69DKQTYYagimmnqqwzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzLDAA77AEEJFHMFJLRPPTaeZghijlminompppqrvtwxzwzzzzzzzzzzzzzzzzL77B7DDDDKHIJKHLMKOSWUUXdZadfdeeefghhhmklknnmqwturrvvwxvzzyx
+K4K5E8EINPadccikqqqvvzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzR8G6A7AIEKFHOHKNSQPVfojkhjjnmjppmrrssuzxzzzzzzzzzzzzzzzzM69A8GBEEGIFJKFPNOPSUUXYcacdddegffihfijolmlpppqvvusvuyxw
+B3IE88CINVVfaekqsvwzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzK5G8C7DEDIFHLHLPQPVYekhifihlljnonmprrvxxzzzzzzzzzzzzJ5BABBCEDGIDJJFSMOPVVXbZcYcicfdffehgjijrmunnvqryxvuv
+F1LFAHDPRgXibnpvuzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzL3I7DCFEGHKGLILRQSVZcegifkfihjjlmmmnpqntpossuxuvwwyyI3F6GBEEPHLINJSTPUWYbffbggejkinlkllptrusuxzyyzzzzzzz
+F1EGBHERTgfkkpwvzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzN3J7DCIGIILGLLPRUVYadeejglfkgjhminkomqnsqtruvxvwvxyI2G6ICKFQJOJNMTSQWebdgfdkgjjlhomqprqutusvxzzzzzzzzz
+F28GEHRWdqiltvyzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzM2GCCEFHHILHLMSUXaYgehfjikjlgjgminkooqrtrusuvvxvL2FBICIHHKMJOMRQVWcbeYedeeihgflknmqpsstsvwyyzwzz
+E28BGIQWjpjlruzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzH37CDDEKFEIHMMVVbacdcefiijklnrqvsqtsttuuuzywxL38BKCIIFFMHMNSVYaXYeWZdcbdbhfhiljpqoqrptwyxu
+378AFGPWkjjmsvzzzzzzzzzzzzzzzzzzzzzzzzzzzzzC67CDBEGBDGLLMWYdacdccdghjjmnrqvytuuzzzxzzzF589ACJHBFLOIKSTXSXZbYXdbacikkinllpqpttvvzz
+3D87DLRbfhnotzzzzzzzzzzzzzzzzzzzzzzzzzzzBD58CACFCCGNNRWYaZcccbcefffgikjloprsttwuCB4ACAICCFIMILQTUVTZYbWYZZbhkljnmopoqxww
+2DA7DMadfhnouzzzzzzzzzzzzzzzzzzzzzzzzz9H789ACCDEINRUVYYabbbbdffffhklkloqsrttCA5ADAHACFIMKPTSUXUZTZWZZabgiijkmppnoo
+1DAFGRaihjqwzzzzzzzzzzzzzzzzzzzzzzzz8J9988CCCGJQXaYbYdfggflnmnoprrrtrttvBB69EAHAAFINPTTQUWVXWYZYZedfjiljmrpn
+1C9ELVcjipwzzzzzzzzzzzzzzzzzzzzzzz8LB678CDDMMSafbcdfiihjlnnnppqrstuvHJ74NI9BCEKPNUVTZZYYXbdadnhfpjpotu
+19BDOadopuzzzzzzzzzzzzzzzzzzzzzz7A77ACCDJLPUZgaehkgikljnmnoqqstvBA94IDBBEEPTMTVUZUXWXcfbelifklpp
+26AHTigprzzzzzzzzzzzzzzzzzzzzz938BDIFJMMUZaidhilhklllporqtux74D9FBHDGIUZTTXWbRZbhghfjmomir
+1CAKakluzzzzzzzzzzzzzzzzzzzz5589EFGMMNPTWZYghkgiijkomqut54CBFBHIIOQZVVXYWXeehhhlkrqv
+0BOUfkrxzzzzzzzzzzzzzzzzzzz35IAFFJNNOPTWZZggfgfiiilmou44BDDIMLKPQbYXXbXceejijmkpr
+0FOUeqwzzzzzzzzzzzzzzzzzz27HHFHKPQSTUZbcjjghiklonp44BDFGNQYUWeYbYiioghjkjno
+0FJVeqxzzzzzzzzzzzzzzzzz1ADEFKNTVVUXbgijkimmopqu27CEGFNRZYWdZcdijpkqquuw
+16JVbjuzzzzzzzzzzzzzzz2BADCJLSXWXahegellmlos2ACECENSZXUYZcghnppuvz
+26EWbjuzzzzzzzzzzzzzz4C5D9JLVZXabfehhnoqnp5689AIMXZVYYdcjmqstyz
+25DXbjtzzzzzzzzzzzzzA46D8KRUZXacfgjjmnmn6678BGMXVTXZdfiprszz
+25DXckzzzzzzzzzzzzzA388ELSSVXZcdhjjjlk946AAFNTPSWYdehglqy
+34FXfnzzzzzzzzzzzzA458KLSSVXZYcgeigkD2A7EOROQTWYdgignr
+33KZguzzzzzzzzzzzA549KMVYZdcYcfdjeG298JKUOYSYZfilqq
+33PYjzzzzzzzzzzz279EHOXYYehYgikk82A9KTZbcjnuxzzz
+1ATXozzzzzzzzzz1BDHGQZZYcejnmm26BGSUZbejrwxzz
+43WXuyzzzzzzzz34CGISQUbdelnn34BJSTXZfgptux
+43VWsyzzzzzzz18CHUYVWcehon17DNYbinltyzz
+25PWqzzzzzzz18CLRUVbeikp17CPZbjnsvyz
+0Gapzzzzzzzz17DLSWVeikor18COaegluwzz
+0Kcxzzzzzzz17DLUYaelkq52CPYeflqxz
+0CXxzzzzzz34CLRVaakj34IORWfmpv
+0BRrzzzzzz34CHPQZajp34IORWfmpv`.trim().split("\n") },
+  // 804 plainly played notes, D1 to F4, very soft, medium soft, loud and very loud
+  tuba: { first: 26, at: [0, .4, .8, 1], notes: `
+HA1BPTOUTgefeehmmswzzzzzzzzzzzzzzzzzzzzzzzzzFB2BGMB9KVYjbhchlnquxzzztqzzzzzzzzzzzzzzzzzzKE786A98JWUabbbfilmoxtsxsusvyvzzzzzzzzzzzzzzOE99ACA59XJTWQUSWYaYjggleghnnqqulmqpvzzxwwxy
+HA1BPTOUTgefeehmmswzzzzzzzzzzzzzzzzzzzzzzzzzFB2BGMB9KVYjbhchlnquxzzztqzzzzzzzzzzzzzzzzzzKE786A98JWUabbbfilmoxtsxsusvyvzzzzzzzzzzzzzzOE99ACA59XJTWQUSWYaYjggleghnnqqulmqpvzzxwwxy
+HA1BPTOUTgefeehmmswzzzzzzzzzzzzzzzzzzzzzzzzzFB2BGMB9KVYjbhchlnquxzzztqzzzzzzzzzzzzzzzzzzKE786A98JWUabbbfilmoxtsxsusvyvzzzzzzzzzzzzzzOE99ACA59XJTWQUSWYaYjggleghnnqqulmqpvzzxwwxy
+G91BPTPTTgefejonpvxzzzzzzzzzzzzzzzzzzzzzzzzFC2BEJCAMVYjbheimouvzzzztxzzzzzzzzzzzzzzzzzKE786A98JWUabbbfilmoxtsxsusvyvzzzzzzzzzzzzzMEB99C95BVKTUTSWWcadghmggjkpnroqlnsqwwzxwvy
+D53DPTVRYggfgkorvxzzzzzzzzzzzzzzzzzzzzzzzzAF3AAEDCPXZehehlnsyxzzzzuzzzzzzzzzzzzzzzzzIH9A48BBRQWZbacjllpryutvtxwzzzzzzzzzzzzzzzMGA98B85ERLTVVUWYdbghimgiknqntssqpuwxwzxww
+C43FHSXWgefegkpuxzzzzzzzzzzzzz5F699DCHXZhahdjorvyzzzzyvzzzzzFI98786DRRZUZZchjlpqvrsqtvxzzzEH978B6CSRYVZYYceiinjjomoqsypu
+B34IHQTabbfekpwvxyzzzzzzzzzzzz4F6AFC9OZbZaYfjouwyzzxyyzzzzzzDK87A85GPTYSVVYggjjomlpqtuzxzzFG88787IOYXYZZcgijslkmqsyttvuy
+C27JMQOaafhhryyyxyzzzzzzzzzz6A6ADA9VdbWcflqtzyyzzzzzzzzzDE567ACPNUQRUUXgfhnmloprxuzwHE89588VOYSYbYcfiivklpqqyttv
+B27FMQSacjiowzzzyzzzzzzzzzzC784AASYgcffruxzzzzzzzzzzzzEB9586JNQRaUZcakpnjlpsvxzuzGD9676IKUQSTaXdeigjkqstqxux
+929DMMSYgklryzzzyzzzzzzzzC695B9TWecfhrvzzzzzzzzzzzEA9694MMPRSRaasilhkrtzzyzFC9694SKVPSTZXkdnejnrztpt
+B1BIVUdovxzzzzzzzzzzzzzzzA28DEMelehqsyzzzzzzzzzzzzG9865CJQOTURZaihcgjqsrrwxFA9765RRQVSTYakikfkqyxspw
+B0JKVZiowzzzzzzzzzzzzzzzzD28BETelplrxzzzzzzzzzzzzzN9864FKXPUVVcgjhginusrsxzPAA73CGWQWRWYaljkhkqyxxvw
+91CKNcgovzzzzzzzzzzzzzzzzB44BEWiihmuzzzzzzzzzzzzzzNB773KRRQUWbhmfijopsruzzzIB873GKPTRTYadihjjqpuvxyw
+438LRZgntxzzzzzzzzzzzzzzz773AJWkmmrwzzzzzzzzzzzzzzFA44BGSKRRWcgcbinnppqwxzzFB26DHLNSSXcbeekosrorxzzx
+438SWXhoszzzzzzzzzzzzz35A9KVhinrzzzyzzzzzzzz9764GHMMTUfgecfsqtuyzzB854CHPPRTbddbilqqqryy
+42GSejiptzxzzzzzzzzz63C8UdginxzzzwzzzzzzD763JRPPUZgjhgrxzvzzGAE1KPQRSVckfcmrsrrw
+25KSekmuzzzzzzzzzzA458UjhlsyzwzzzzzzG844HTQRWahiiowvvwH953IQQQSYddekmrqs
+19KTbjrxzzzzzzzzzzzzzzzzB25GTddlwzyxzzzzzzzzzzzzG35ADNPRYYdaerwurwzzzzzzK44ABHQMTWbVbmfinpzqxvzy
+0EIUalszzzzzzzzzzzzzzzzzD25HaikryzzyzzzzzzzzzzzzH43BSMOUabebotwwzzzzzzzzO43DOMNNUZVXbffinoprxtux
+0EPZlvzzzzzzzzzzzzzzzz636PjmpyzzzzzzzzzzzzzzF43LXMLXacdlttyzzzzzzzI43JOMJQUXXdcejnnqsuxt
+0CQdqyzzzzzzzzzzzzzz52AamptzzzzzzzzzzzzzE43LTQTdfeguxxzzzzzzF33HNOQWaYbghkpqruyv
+0CTivzzzzzzzzzzzzz349flrtzzzzzzzzzzzA53LNTagioszzzzzzzD52HNORbYbiiosqtxx
+0Lclvzzzzzzzzzz18Khovzzzzzzzzz2A7MKPakjptyzzz466MIJSaXchkquv
+0Ljktzzzzzzzzzz16Vhowzzzzzzzzz2A7MJOZlinvwzzz72COJNZaZkllvyx
+0Jkkuzzzzzzzzz24Vcjwzzzzzzzz43GMNZbonqzxzz71FIJNZWgilltx
+0Ihjzzzzzzzzzzzz24Tdlzzzzzzzzzzz43GMNZbonqzxzzzz71FJISTWfcikpqvu
+0Maizzzzzzzzzzzz24aerzyzzzzzzzzzC0TSVqiwyzzzzzzz62GJQSUgaglktsvv
+0Ickzzzzzzzzzzz33ifwzzzzzzzzzzB0TSVniwyzzzzzz71MKObchdnmwuww
+0Fcszzzzzzzz33mizzzzzzzz91SRainwzzzz71PNYZfjopxy
+0Fbqvzzzz0Ccizzzzz25HNdcmqt42IObcmnr
+0CVfsuzzzzz0Gfkzzzzzzz1BHLXXajmuu16KRahmwvzz
+0Jenzzzzzzz0Mhszzzzzzz0IIOYdhorzw0GKSakqvzzz
+0Miwzzzz0Nhzzzzz0FNYZpty0DNXbnuw
+0Rixzzzz0Nczzzzz0FNYbpwz0ENXfjvy
+0Qhvzzzzz0Sczzzzzz0GGUXequw0FMXgjwzz
+0Shuzz0Wqzzz0PVdxz0LSWps
+0Vhvzz0Rqxzz0FVcpz0FSZnt
+0Veuzz0Sxyzz0FcZpw0GZdnu
+0Scqzz0Yvzzz0McZqw0Hcovz
+0Scn0apz0Rlz0Qes`.trim().split("\n") },
+} satisfies Record<string, Table>;
+export type BrassTable = keyof typeof TABLES;
+
+// The harmonics' amplitudes for a MIDI note of that instrument, blown from 0 (very soft) to 1 (very loud): their
+// squares add up to 1. Between two recorded loudnesses, each harmonic is between its two levels in decibels
+// (as a brass instrument's are: blown harder, each harmonic gains the more decibels the higher it is).
+export function brassHarmonics(of: BrassTable, note: number, blown: number): number[] {
+  const { first, at, notes }: Table = TABLES[of], row = notes[Math.min(notes.length - 1, Math.max(0, Math.round(note) - first))], count = row.length / at.length;
+  const x = Math.min(1, Math.max(0, blown)), over = Math.max(1, at.findIndex((position) => position >= x)), under = over - 1;
+  const part = Math.min(1, Math.max(0, (x - at[under]) / (at[over] - at[under])));
+  const dB = (loudness: number, harmonic: number) => -DIGITS.indexOf(row[loudness * count + harmonic]);
+  // (61 dB under, or more: not heard, and not there unless it's there at the other loudness)
+  const levels = Array.from({ length: count }, (_, i) => dB(under, i) < -60 && dB(over, i) < -60 ? 0 : 10 ** ((dB(under, i) * (1 - part) + dB(over, i) * part) / 20));
+  const whole = Math.sqrt(levels.reduce((sum, level) => sum + level * level, 0));
+  return levels.map((level) => level / whole);
+}
